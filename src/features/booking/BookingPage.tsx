@@ -104,6 +104,16 @@ export function BookingPage({ navigate }: BookingPageProps) {
       return;
     }
 
+    if (scheduledStartTime && new Date(scheduledStartTime).getTime() <= Date.now()) {
+      alert("Thời gian bắt đầu buổi hẹn phải nằm trong tương lai.");
+      return;
+    }
+
+    if (scheduledStartTime && scheduledEndTime && new Date(scheduledEndTime).getTime() <= new Date(scheduledStartTime).getTime()) {
+      alert("Thời gian kết thúc phải sau thời gian bắt đầu.");
+      return;
+    }
+
     setIsCreating(true);
     try {
       await bookingService.createBooking({
@@ -424,6 +434,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                   </label>
                   <input
                     type="datetime-local"
+                    min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     value={scheduledStartTime}
                     onChange={(e) => setScheduledStartTime(e.target.value)}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy font-sans"
@@ -435,6 +446,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                   </label>
                   <input
                     type="datetime-local"
+                    min={scheduledStartTime || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     value={scheduledEndTime}
                     onChange={(e) => setScheduledEndTime(e.target.value)}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy font-sans"
