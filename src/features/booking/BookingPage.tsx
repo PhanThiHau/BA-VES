@@ -137,6 +137,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
     }
   };
 
+  const normalizeStatus = (s: unknown): BookingStatus => (typeof s === 'number' ? (['Pending', 'Confirmed', 'InProgress', 'Completed', 'Cancelled'][s] as BookingStatus) : (s as BookingStatus));
   const getStatusBadge = (status: BookingStatus) => {
     switch (status) {
       case "Pending":
@@ -298,7 +299,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-bold text-slate">#{b.id}</span>
-                        {getStatusBadge(b.status)}
+                        {getStatusBadge(normalizeStatus(b.status))}
                         <span className="text-[11px] font-mono text-slate">
                           Yêu cầu chấm: #{b.reviewRequestId}
                         </span>
@@ -339,7 +340,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                       Vào phòng trao đổi
                     </button>
 
-                    {b.status === "Pending" && (
+                    {["Pending", "Confirmed", "InProgress"].includes(normalizeStatus(b.status)) && (
                       <button
                         onClick={() => handleCancelBooking(b.id)}
                         className="w-full text-center text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline"
