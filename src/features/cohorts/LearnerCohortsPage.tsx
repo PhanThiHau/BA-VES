@@ -141,7 +141,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
   const isStatusPending = (status: any) =>
     status === "Pending" || status === 3 || String(status).toLowerCase() === "pending";
 
-  const isStatusActive = (status: any) =>
+  const isDone=(x:any)=>x==="Completed"||x===2||String(x).toLowerCase()==="completed";const isOut=(x:any)=>x==="Removed"||x===1||String(x).toLowerCase()==="removed";const isStatusActive = (status: any) =>
     status === "Active" || status === 0 || String(status).toLowerCase() === "active";
 
   const activeJoinedCount = myCohorts.filter((c) => isStatusActive(c.memberStatus)).length;
@@ -473,12 +473,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
                               <Clock className="h-3.5 w-3.5" />
                               Đang chờ Giảng viên phê duyệt
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Học viên chính thức
-                            </span>
-                          )}
+                          ) : isDone(mc.memberStatus) ? (<span className="inline-flex items-center gap-1 rounded-full bg-sky-50 border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-700"><CheckCircle2 className="h-3.5 w-3.5" />Đã hoàn thành</span>) : isOut(mc.memberStatus) ? (<span className="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-700"><AlertCircle className="h-3.5 w-3.5" />Đã rời lớp</span>) : (<span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Học viên chính thức</span>)}
                         </div>
                         <h3 className="text-base font-bold text-slate-900">{mc.name}</h3>
                         {mc.description && (

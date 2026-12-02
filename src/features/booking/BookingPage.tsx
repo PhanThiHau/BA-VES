@@ -54,16 +54,30 @@ export function BookingPage({ navigate }: BookingPageProps) {
         assessmentService.getReviewRequests(),
       ]);
 
-      if (bookingsRes.status === "fulfilled") setBookings(bookingsRes.value);
-      if (conRes.status === "fulfilled") setConsultationCredits(conRes.value.credits);
-      if (revRes.status === "fulfilled") setReviewCredits(revRes.value.credits);
+      let loadedBookings: ExpertBookingDto[] = [];
+      if (bookingsRes.status === "fulfilled") {
+        loadedBookings = bookingsRes.value;
+        setBookings(loadedBookings);
+      }
+      if (conRes.status === "fulfilled") { const c = conRes.value as { totalCredits?: number; credits?: number }; setConsultationCredits(c.totalCredits ?? c.credits ?? 0); }
+      if (revRes.status === "fulfilled") { const r = revRes.value as { totalCredits?: number; credits?: number }; setReviewCredits(r.totalCredits ?? r.credits ?? 0); }
       if (reviewsRes.status === "fulfilled") {
         const completed = (reviewsRes.value || []).filter((item) =>
           String(item.status).toLowerCase().includes("completed")
         );
         setCompletedReviews(completed);
-        if (!reviewRequestId && completed[0]) {
-          setReviewRequestId(completed[0].id);
+        const bookedIds = new Set(
+          loadedBookings
+            .filter((b) => b.status !== "Cancelled")
+            .map((b) => b.reviewRequestId)
+        );
+        const available = completed.filter((item) => !bookedIds.has(item.id));
+        if (available.length > 0) {
+          if (!available.some((item) => item.id === reviewRequestId)) {
+            setReviewRequestId(available[0].id);
+          }
+        } else {
+          setReviewRequestId(0);
         }
       }
     } catch (err) {
@@ -87,6 +101,16 @@ export function BookingPage({ navigate }: BookingPageProps) {
 
     if (!reviewRequestId) {
       alert("Chọn một bài đã được chuyên gia chấm trước khi đặt lịch.");
+      return;
+    }
+
+    if (scheduledStartTime && new Date(scheduledStartTime).getTime() <= Date.now()) {
+      alert("Thời gian bắt đầu buổi hẹn phải nằm trong tương lai.");
+      return;
+    }
+
+    if (scheduledStartTime && scheduledEndTime && new Date(scheduledEndTime).getTime() <= new Date(scheduledStartTime).getTime()) {
+      alert("Thời gian kết thúc phải sau thời gian bắt đầu.");
       return;
     }
 
@@ -123,6 +147,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
     }
   };
 
+  const normalizeStatus = (s: unknown): BookingStatus => (typeof s === 'number' ? (['Pending', 'Confirmed', 'InProgress', 'Completed', 'Cancelled'][s] as BookingStatus) : (s as BookingStatus));
   const getStatusBadge = (status: BookingStatus) => {
     switch (status) {
       case "Pending":
@@ -139,6 +164,11 @@ export function BookingPage({ navigate }: BookingPageProps) {
         return <Badge tone="gray">{status}</Badge>;
     }
   };
+
+  const bookedReviewIds = new Set(
+    bookings.filter((b) => b.status !== "Cancelled").map((b) => b.reviewRequestId)
+  );
+  const availableReviews = completedReviews.filter((item) => !bookedReviewIds.has(item.id));
 
   return (
     <>
@@ -279,7 +309,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-bold text-slate">#{b.id}</span>
-                        {getStatusBadge(b.status)}
+                        {getStatusBadge(normalizeStatus(b.status))}
                         <span className="text-[11px] font-mono text-slate">
                           Yêu cầu chấm: #{b.reviewRequestId}
                         </span>
@@ -320,7 +350,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                       Vào phòng trao đổi
                     </button>
 
-                    {b.status === "Pending" && (
+                    {["Pending", "Confirmed", "InProgress"].includes(normalizeStatus(b.status)) && (
                       <button
                         onClick={() => handleCancelBooking(b.id)}
                         className="w-full text-center text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline"
@@ -371,14 +401,14 @@ export function BookingPage({ navigate }: BookingPageProps) {
                 <label className="block font-bold text-navy mb-1.5">
                   Bài đã được chuyên gia chấm (gắn đúng expert đã chấm):
                 </label>
-                {completedReviews.length > 0 ? (
+                {availableReviews.length > 0 ? (
                   <select
                     required
-                    value={reviewRequestId || completedReviews[0]?.id || ""}
+                    value={reviewRequestId || availableReviews[0]?.id || ""}
                     onChange={(e) => setReviewRequestId(Number(e.target.value))}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy"
                   >
-                    {completedReviews.map((item) => (
+                    {availableReviews.map((item) => (
                       <option key={item.id} value={item.id}>
                         REQ-{item.id} · Bài nộp #{item.submissionId} · Expert #
                         {item.assignedReviewerId ?? "—"}
@@ -387,7 +417,9 @@ export function BookingPage({ navigate }: BookingPageProps) {
                   </select>
                 ) : (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                    Chưa có yêu cầu chấm nào hoàn tất. Hãy gửi chuyên gia chấm trên trang Đánh giá trước khi đặt tư vấn.
+                    {completedReviews.length > 0
+                      ? "Tất cả bài đã chấm hiện đều đã có lịch hẹn tư vấn đang hoạt động. Bạn có thể vào phòng trao đổi ngay tại tab Danh sách lịch hẹn."
+                      : "Chưa có yêu cầu chấm nào hoàn tất. Hãy gửi chuyên gia chấm trên trang Đánh giá trước khi đặt tư vấn."}
                   </div>
                 )}
                 <span className="text-[11px] text-slate mt-1 block">
@@ -402,6 +434,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                   </label>
                   <input
                     type="datetime-local"
+                    min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     value={scheduledStartTime}
                     onChange={(e) => setScheduledStartTime(e.target.value)}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy font-sans"
@@ -413,6 +446,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
                   </label>
                   <input
                     type="datetime-local"
+                    min={scheduledStartTime || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     value={scheduledEndTime}
                     onChange={(e) => setScheduledEndTime(e.target.value)}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy font-sans"

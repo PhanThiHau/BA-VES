@@ -435,7 +435,7 @@ export function ExpertPage() {
                                   : "border-sky-500/20 bg-sky-500/15 text-sky-800"
                           )}
                         >
-                          {b.status}
+                          {{ Pending: "Chờ xác nhận", Confirmed: "Đã xác nhận", InProgress: "Đang diễn ra", Completed: "Đã hoàn thành", Cancelled: "Đã hủy" }[b.status] ?? b.status}
                         </span>
                       </div>
 

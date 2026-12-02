@@ -96,6 +96,7 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
     }
   };
 
+  const normalizeStatus = (s: unknown): BookingStatus => (typeof s === 'number' ? (['Pending', 'Confirmed', 'InProgress', 'Completed', 'Cancelled'][s] as BookingStatus) : (s as BookingStatus));
   const getStatusBadge = (status: BookingStatus) => {
     switch (status) {
       case "Pending":
@@ -157,7 +158,7 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
             <Card className="p-4 border-slate/15 bg-white">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate">Trạng thái buổi hẹn</span>
-                {dossier && getStatusBadge(dossier.booking.status)}
+                {dossier && getStatusBadge(normalizeStatus(dossier.booking.status))}
               </div>
 
               <div className="mt-3 space-y-2 text-xs">
@@ -184,7 +185,7 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
                     Thao tác Chuyên gia:
                   </span>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {dossier?.booking.status === "Pending" && (
+                    {normalizeStatus(dossier?.booking.status) === "Pending" && (
                       <button
                         onClick={() => handleUpdateStatus("Confirmed")}
                         disabled={isUpdatingStatus}
@@ -193,7 +194,7 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
                         <Check size={12} /> Xác nhận hẹn
                       </button>
                     )}
-                    {dossier?.booking.status === "Confirmed" && (
+                    {normalizeStatus(dossier?.booking.status) === "Confirmed" && (
                       <button
                         onClick={() => handleUpdateStatus("InProgress")}
                         disabled={isUpdatingStatus}
@@ -202,7 +203,7 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
                         <Play size={12} /> Bắt đầu buổi trao đổi
                       </button>
                     )}
-                    {dossier?.booking.status === "InProgress" && (
+                    {normalizeStatus(dossier?.booking.status) === "InProgress" && (
                       <div className="w-full space-y-2 mt-2">
                         <textarea
                           value={expertSummaryNote}
