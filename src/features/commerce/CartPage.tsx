@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import type { RouteKey } from "../../types/models";
+import { navigateToPath } from "../../constants/routes";
 import {
   commerceService,
   type CartDto,
@@ -116,8 +117,7 @@ export function CartPage({
                 variant="secondary"
                 className="gap-1.5 text-xs"
                 onClick={() => {
-                  window.location.hash = "#/payment?tab=cart";
-                  navigate("payment");
+                  navigateToPath("/payment?tab=cart");
                 }}
               >
                 <ArrowLeft size={13} /> Gói mô phỏng

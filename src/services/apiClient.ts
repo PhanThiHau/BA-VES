@@ -1,6 +1,7 @@
 // HTTP Client for BA-VES Platform
 // Supports Bearer Token, Silent Refresh on 401, BYOK headers, and standard error handling.
 import { isAdminRole, isExpertRole, isInstructorRole, isLearnerRole } from "../utils/roles";
+import { getCurrentRoute, navigateToPath, ROUTES } from "../constants/routes";
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5291";
 
@@ -208,8 +209,8 @@ function clearProactiveRefresh() {
 }
 
 function redirectToLogin() {
-  if (!window.location.hash.includes("/login")) {
-    window.location.hash = "#/login";
+  if (getCurrentRoute() !== "login") {
+    navigateToPath(ROUTES.login);
   }
 }
 
