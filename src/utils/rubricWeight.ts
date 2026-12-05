@@ -77,7 +77,7 @@ export function formatDisplayPercent(pct: number): string {
 
 /** Tổng % — luôn 100 khi trọng số hợp lệ. */
 export function sumWeightPercent(weights: Array<number | null | undefined>): number {
-  const totalFrac = weights.reduce((acc, w) => acc + toFraction(Number(w) || 0), 0);
+  const totalFrac = weights.reduce<number>((acc, w) => acc + toFraction(Number(w) || 0), 0);
   if (totalFrac <= 0) return 0;
   if (Math.abs(totalFrac - 1) <= 0.02 || Math.abs(totalFrac - 100) <= 0.2) {
     return 100;
@@ -89,7 +89,7 @@ export function isWeightSumHundred(
   weights: Array<number | null | undefined>,
   tolerance = 0.2
 ): boolean {
-  const totalFrac = weights.reduce((acc, w) => acc + toFraction(Number(w) || 0), 0);
+  const totalFrac = weights.reduce<number>((acc, w) => acc + toFraction(Number(w) || 0), 0);
   if (totalFrac <= 0) return false;
   const asPercent = totalFrac > 1.5 ? totalFrac : totalFrac * 100;
   return Math.abs(asPercent - 100) <= tolerance;

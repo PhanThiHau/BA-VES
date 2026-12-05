@@ -53,7 +53,7 @@ export function ExpertChatFab({ navigate }: ExpertChatFabProps) {
   // Instructor/Admin không dùng FAB chat Expert (booking). Chỉ Learner ↔ Expert.
   const asExpert = isExpertRole(roles) && role === "expert";
   const asLearner = isLearnerRole(roles) && role === "learner";
-  const visible = Boolean(user) && (asLearner || asExpert) && role !== "instructor" && role !== "admin";
+  const visible = Boolean(user) && (asLearner || asExpert);
 
   const [openPanel, setOpenPanel] = useState(false);
   const [loading, setLoading] = useState(false);

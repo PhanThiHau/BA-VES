@@ -350,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             scenarioVersionId: currentScenarioVersionId,
           });
           if (cancelled) return;
-          const active = sessions.find((s) => isSessionActive(s.status));
+          const active = sessions.find((s) => isSessionInProgress(s.status));
           const match = active || sessions[0];
           if (match?.id) setCurrentSessionId(match.id);
           return;
@@ -359,9 +359,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const sessions = await simulationService.getMySessions();
         if (cancelled || !sessions?.length) return;
         const activeWithMsgs = sessions.find(
-          (s) => isSessionActive(s.status) && s.messageCount > 0
+          (s) => isSessionInProgress(s.status) && s.messageCount > 0
         );
-        const active = sessions.find((s) => isSessionActive(s.status));
+        const active = sessions.find((s) => isSessionInProgress(s.status));
         const target = activeWithMsgs || active || sessions[0];
         if (target?.id) {
           setCurrentSessionId(target.id);

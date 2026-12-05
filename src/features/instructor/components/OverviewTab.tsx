@@ -126,7 +126,7 @@ export function OverviewTab({
       iconTone: "bg-navy/10 text-navy",
       cardTone: "border-navy/15 bg-gradient-to-br from-mist/70 via-white to-white",
       accent: "bg-navy",
-      go: (cohortAvgScore != null ? "analytics" : "cohorts") as const,
+      go: cohortAvgScore != null ? ("analytics" as const) : ("cohorts" as const),
       delay: "reveal-delay-4",
     },
   ];
