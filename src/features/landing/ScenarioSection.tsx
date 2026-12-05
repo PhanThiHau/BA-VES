@@ -1,5 +1,6 @@
 import type { RouteKey } from "../../types/models";
-import { scenarioChallenges, scenarioFacts, scenarioObjectives, conflicts } from "./data";
+import { scenarioChallenges, scenarioFacts } from "./data";
+import { scenarioObjectives, conflicts } from "../../constants/trainingScenario";
 import { Reveal } from "./Reveal";
 import { Eyebrow } from "./primitives";
 
