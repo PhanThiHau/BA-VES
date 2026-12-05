@@ -102,7 +102,7 @@ export function Header({
               {resolveAvatarUrl(user?.avatarUrl) ? (
                 <img
                   src={resolveAvatarUrl(user?.avatarUrl)}
-                  alt={user.fullName}
+                  alt={user?.fullName || "Avatar"}
                   className="h-9 w-9 rounded-xl object-cover shadow-sm border border-slate/20"
                 />
               ) : (

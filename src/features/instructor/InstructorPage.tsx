@@ -308,7 +308,7 @@ export function InstructorPage() {
               issueSummary: r.requestNote || "Yêu cầu giảng viên chấm điểm và hiệu chỉnh",
               submittedAt: r.requestedAt ? new Date(r.requestedAt).toLocaleString("vi-VN") : "Mới nộp",
               due: statusRaw === "Accepted" ? "Đang chấm" : statusRaw === "Completed" ? "Đã chốt" : "Chờ nhận",
-              tone: (status === "calibrated" ? "green" : status === "revision_requested" ? "red" : "amber") as const,
+              tone: status === "calibrated" ? ("green" as const) : status === "revision_requested" ? ("red" as const) : ("amber" as const),
               deliverablesSubmitted: ["Hồ sơ BA"],
               moderatorNotes: "",
               criteria: [],
@@ -359,11 +359,11 @@ export function InstructorPage() {
                 : statusRaw === "Completed"
                   ? "Đã chốt"
                   : "Chờ nhận",
-            tone: (status === "calibrated"
-              ? "green"
+            tone: status === "calibrated"
+              ? ("green" as const)
               : status === "revision_requested"
-                ? "red"
-                : "amber") as const,
+                ? ("red" as const)
+                : ("amber" as const),
             deliverablesSubmitted: ["Hồ sơ BA"],
             moderatorNotes: "",
             criteria: [],

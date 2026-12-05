@@ -62,7 +62,7 @@ export function InstructorMessengerModal({
 }) {
   const { user, role } = useApp();
   const asInstructor = role === "instructor" || role === "admin" || isInstructorRole(user?.roles);
-  const asLearner = role === "learner" || (isLearnerRole(user?.roles) && role === "learner");
+  const asLearner = role === "learner";
 
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<InstructorConversationDto[]>([]);
