@@ -44,7 +44,7 @@ import {
   normalizeDifficulty,
   type ScenarioDifficultyKey,
 } from "./scenarioPricing";
-import { hashQueryParam } from "../../constants/routes";
+import { hashQueryParam, navigateToPath } from "../../constants/routes";
 
 type OrderPreview = {
   plan: PlanDto;
@@ -608,7 +608,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
               className="relative gap-1.5 text-xs font-bold text-white"
               onClick={() => {
                 setActiveTab("cart");
-                window.location.hash = "#/payment?tab=cart";
+                navigateToPath("/payment?tab=cart", { replace: true });
               }}
             >
               <ShoppingCart size={13} />
@@ -680,7 +680,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
           onChange={(val) => {
             const next = val as "plans" | "cart" | "orders" | "entitlements";
             setActiveTab(next);
-            window.location.hash = next === "cart" ? "#/payment?tab=cart" : "#/payment";
+            navigateToPath(next === "cart" ? "/payment?tab=cart" : "/payment", { replace: true });
           }}
           label="Danh mục gói dịch vụ và đơn hàng"
           size="md"

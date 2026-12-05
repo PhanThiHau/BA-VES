@@ -14,9 +14,9 @@
     "preview": "vite preview",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "electron:dev": "concurrently -k \"cross-env NODE_ENV=development vite\" \"wait-on tcp:5173 && electron .\"",
-    "build:electron": "npm run build && electron-builder --win --x64",
-    "build:electron:mac": "npm run build && electron-builder --mac",
-    "build:electron:all": "npm run build && electron-builder -mw"
+    "build:electron": "cross-env ELECTRON_BUILD=true npm run build && electron-builder --win --x64",
+    "build:electron:mac": "cross-env ELECTRON_BUILD=true npm run build && electron-builder --mac",
+    "build:electron:all": "cross-env ELECTRON_BUILD=true npm run build && electron-builder -mw"
   },
   "build": {
     "appId": "com.baves.desktop",

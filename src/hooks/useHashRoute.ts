@@ -1,30 +1,52 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ROUTES, routeFromHash } from "../constants/routes";
+import { useCallback, useEffect, useState } from "react";
+import {
+  getCurrentRoute,
+  isHashRoutingMode,
+  NAVIGATE_EVENT,
+  navigateToPath,
+  normalizeCleanPath,
+  ROUTES,
+} from "../constants/routes";
 import type { RouteKey } from "../types/models";
 
 export function useHashRoute() {
-  const [route, setRoute] = useState<RouteKey>(() => routeFromHash(window.location.hash));
+  const [route, setRoute] = useState<RouteKey>(() => getCurrentRoute());
 
   useEffect(() => {
-    const sync = () => setRoute(routeFromHash(window.location.hash));
-    if (!window.location.hash) {
-      window.location.hash = ROUTES.landing;
+    const sync = () => setRoute(getCurrentRoute());
+
+    if (isHashRoutingMode()) {
+      if (!window.location.hash) {
+        window.location.hash = "#/";
+      } else {
+        sync();
+      }
     } else {
+      // Nếu mở link cũ có dạng /#/login hoặc /#/ → tự chuyển gọn về /login hoặc /
+      if (window.location.hash.startsWith("#/")) {
+        const cleanPath = normalizeCleanPath(window.location.hash);
+        window.history.replaceState(null, "", cleanPath);
+      }
       sync();
     }
+
+    window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    window.addEventListener(NAVIGATE_EVENT, sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener(NAVIGATE_EVENT, sync);
+    };
   }, []);
 
-  const navigate = (next: RouteKey) => {
-    const targetHash = ROUTES[next] ?? `#/${next}`;
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
-    }
+  const navigate = useCallback((next: RouteKey) => {
+    const targetPath = ROUTES[next] ?? `/${next}`;
+    navigateToPath(targetPath);
     setRoute(next);
-  };
+  }, []);
 
   return { route, navigate };
 }

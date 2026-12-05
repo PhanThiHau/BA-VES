@@ -6,6 +6,7 @@ import { simulationService, type SessionAgentDto } from "../services/simulationS
 import type { AppRole, ChatMessage, RouteKey } from "../types/models";
 import { resolveAppRole } from "../utils/roles";
 import { isSessionCompleted, isSessionInProgress } from "../utils/sessionStatus";
+import { navigateToPath, ROUTES } from "../constants/routes";
 
 export type SettingsTab = "profile" | "password" | "ai" | "usage";
 
@@ -425,7 +426,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     await authService.logout();
     setUser(null);
-    window.location.hash = "#/login";
+    navigateToPath(ROUTES.login);
   };
 
   const activeAgent = useMemo(() => {
