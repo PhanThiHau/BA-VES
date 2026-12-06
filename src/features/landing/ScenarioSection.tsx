@@ -37,10 +37,10 @@ export function ScenarioSection({ navigate }: ScenarioSectionProps) {
 
               <button
                 type="button"
-                onClick={() => navigate("scenario-detail")}
-                className="group mt-10 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite"
+                onClick={() => navigate("scenarios")}
+                className="group mt-10 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
               >
-                Vào kịch bản mô phỏng
+                Khám phá thư viện kịch bản
                 <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                   →
                 </span>
@@ -67,13 +67,13 @@ export function ScenarioSection({ navigate }: ScenarioSectionProps) {
         <div className="mt-14 lg:mt-16">
           <Reveal variant="up">
             <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-mist/60">
-              Mục tiêu đo lường · Căn cứ theo bằng chứng phỏng vấn (Baseline → Target)
+              Bài toán chuyển đổi nghiệp vụ · Từ hiện trạng đến mục tiêu (AS-IS → TO-BE)
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/15 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/15 sm:grid-cols-2 lg:grid-cols-4">
               {scenarioObjectives.map((objective) => (
                 <div key={objective.label} className="bg-navy-deep/80 p-5">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-mist/60">{objective.label}</p>
-                  <p className="mt-2 font-display text-lg font-extrabold tracking-tight">
+                  <p className="mt-2 font-display text-sm font-extrabold leading-snug tracking-tight sm:text-base">
                     {objective.baseline} <span className="text-brass">→</span> {objective.target}
                   </p>
                   <p className="mt-1.5 text-xs text-mist/60">{objective.owner}</p>
@@ -81,8 +81,8 @@ export function ScenarioSection({ navigate }: ScenarioSectionProps) {
               ))}
             </div>
             <p className="mt-5 text-sm leading-relaxed text-mist/70">
-              <span className="font-semibold text-brass">Xung đột đang mở — </span>
-              {scenarioOpenConflict.topic}. Ngưỡng phê duyệt và quy tắc ưu tiên theo phân loại SKU chưa được định nghĩa rõ ràng.
+              <span className="font-semibold text-brass">Xung đột nghiệp vụ trọng tâm — </span>
+              {scenarioOpenConflict.topic}
             </p>
           </Reveal>
         </div>

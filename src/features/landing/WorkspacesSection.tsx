@@ -1,6 +1,6 @@
 import type { RouteKey } from "../../types/models";
 import { assetUrl } from "../../utils/assetUrl";
-import { workspacePoints } from "./data";
+import { ecosystemRoles, workspacePoints } from "./data";
 import { Reveal } from "./Reveal";
 import { Photo } from "./Photo";
 import { Eyebrow } from "./primitives";
@@ -15,12 +15,12 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
       <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
-            <Eyebrow tone="brass">Hai không gian làm việc đồng bộ</Eyebrow>
+            <Eyebrow tone="brass">Hệ sinh thái không gian làm việc phân quyền</Eyebrow>
             <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-navy sm:text-4xl lg:text-5xl">
-              Thực hành nghiệp vụ. Đánh giá bằng chứng.
+              Thực hành nghiệp vụ. Thẩm định bằng chứng.
             </h2>
             <p className="mt-5 text-base leading-relaxed text-slate sm:text-lg">
-              Học viên làm bài tập trọn vẹn trong môi trường tương tác. Giảng viên kiểm tra lập luận đằng sau mỗi hồ sơ và theo dõi tiến độ năng lực.
+              Mỗi vai trò trong hệ thống BA-VES sở hữu không gian làm việc chuyên biệt, phối hợp khép kín từ thiết kế kịch bản, thực hành mô phỏng đến thẩm định năng lực chuẩn BABOK®.
             </p>
           </div>
         </Reveal>
@@ -78,10 +78,10 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
               <div className="flex flex-1 flex-col p-8 lg:p-10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-brass">Không gian giảng viên</p>
                 <h3 className="mt-3 font-display text-2xl font-bold tracking-tight lg:text-3xl">
-                  Kiểm tra bằng chứng. Hiệu chuẩn đánh giá.
+                  Thiết kế kịch bản. Quản lý lớp học.
                 </h3>
                 <p className="mt-4 leading-relaxed text-mist/80">
-                  Xem chuỗi bằng chứng phỏng vấn của học viên, kích hoạt sự kiện kịch bản và theo dõi tiến độ năng lực chuẩn BABOK.
+                  Biên soạn kịch bản mô phỏng đa miền, tổ chức lớp học, giao bài tập và theo dõi năng lực chuẩn BABOK® của từng học viên.
                 </p>
                 <ul className="mt-6 space-y-3">
                   {workspacePoints.instructor.map((point) => (
@@ -94,9 +94,9 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
                 <button
                   type="button"
                   onClick={() => navigate("login")}
-                  className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite"
+                  className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
                 >
-                  Vào không gian giảng viên
+                  Đăng nhập không gian giảng viên
                   <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                     →
                   </span>
@@ -105,6 +105,27 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
             </article>
           </Reveal>
         </div>
+
+        <Reveal variant="up" delay={140}>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {ecosystemRoles.map((item) => (
+              <div
+                key={item.badge}
+                className="rounded-2xl border border-slate/15 bg-offwhite/70 p-6 lg:p-7"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-brass">
+                  {item.badge}
+                </p>
+                <h4 className="mt-2 font-display text-lg font-bold tracking-tight text-navy">
+                  {item.title}
+                </h4>
+                <p className="mt-2 text-sm leading-relaxed text-slate">
+                  {item.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
