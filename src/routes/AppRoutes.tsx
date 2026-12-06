@@ -12,12 +12,10 @@ import { ApplicationsPage } from "../features/applications/ApplicationsPage";
 import { InstructorPage } from "../features/instructor/InstructorPage";
 import { AdminPage } from "../features/admin/AdminPage";
 import { ExpertPage } from "../features/expert/ExpertPage";
-import { PlanningPage } from "../features/planning/PlanningPage";
 import { ScenarioDetailPage } from "../features/scenarios/ScenarioDetailPage";
 import { LearnerCohortsPage } from "../features/cohorts/LearnerCohortsPage";
 import { SimulationPage } from "../features/simulation/SimulationPage";
 import { AnalysisHubPage } from "../features/analysis/AnalysisHubPage";
-import { RoleSelectionPage } from "../features/auth/RoleSelectionPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { LandingPage } from "../features/landing/LandingPage";
@@ -37,7 +35,7 @@ import {
 import type { RouteKey } from "../types/models";
 import { toast } from "../utils/systemToast";
 
-const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "login", "register", "role-selection"]);
+const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "login", "register"]);
 
 function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefined): boolean {
   if (route === "admin") return isAdminRole(roles);
@@ -85,7 +83,6 @@ export function AppRoutes() {
   if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
   if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
   if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
-  if (route === "role-selection") return <PageTransition route={route}><RoleSelectionPage navigate={navigate} /></PageTransition>;
 
   if (isWaitingAuth) {
     return (
@@ -94,7 +91,7 @@ export function AppRoutes() {
       </div>
     );
   }
-  if (isUnauthenticated || isForbiddenRole) {
+  if (isUnauthenticated || isForbiddenRole || route === "planning") {
     return null;
   }
 
@@ -103,13 +100,12 @@ export function AppRoutes() {
     landing: null,
     login: null,
     register: null,
-    "role-selection": null,
     dashboard: <DashboardPage navigate={navigate} />,
     applications: <ApplicationsPage navigate={navigate} initialTab="apps" />,
     scenarios: <ApplicationsPage navigate={navigate} initialTab="scenarios" />,
     "scenario-detail": <ScenarioDetailPage navigate={navigate} />,
     cohorts: <LearnerCohortsPage navigate={navigate} />,
-    planning: <PlanningPage navigate={navigate} />,
+    planning: null,
     simulation: <SimulationPage navigate={navigate} />,
     "simulation-review": <SimulationPage navigate={navigate} reviewFromHistory />,
     "session-artifacts-review": <SessionArtifactsReviewPage navigate={navigate} />,
