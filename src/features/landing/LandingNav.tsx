@@ -70,13 +70,13 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
             <button
               type="button"
               onClick={onOpenDownload}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
-                ? "border-brass/50 bg-brass/10 text-navy hover:bg-brass/20"
-                : "border-brass/60 bg-brass/15 text-brass hover:bg-brass/25"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
+                ? "text-navy hover:bg-slate-100"
+                : "text-white/90 hover:bg-white/10 hover:text-white"
                 }`}
             >
-              <Download size={14} />
-              Tải Desktop
+              <Download size={15} />
+              Tải ứng dụng
             </button>
           )}
           <button
@@ -153,7 +153,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
                   setOpen(false);
                   onOpenDownload();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-brass px-5 py-2.5 text-sm font-bold text-navy-deep"
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-navy/20 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-navy hover:bg-slate-100"
               >
                 <Download size={15} />
                 Tải ứng dụng Desktop (.exe)
