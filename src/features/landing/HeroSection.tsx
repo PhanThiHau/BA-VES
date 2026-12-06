@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Download } from "lucide-react";
 import type { RouteKey } from "../../types/models";
 import { assetUrl } from "../../utils/assetUrl";
 import { useParallax, useReducedMotion } from "./hooks";
@@ -7,10 +6,9 @@ import { scrollToSection } from "./primitives";
 
 interface HeroSectionProps {
   navigate: (route: RouteKey) => void;
-  onOpenDownload?: () => void;
 }
 
-export function HeroSection({ navigate, onOpenDownload }: HeroSectionProps) {
+export function HeroSection({ navigate }: HeroSectionProps) {
   const photoRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [coarsePointer, setCoarsePointer] = useState(false);
@@ -82,16 +80,6 @@ export function HeroSection({ navigate, onOpenDownload }: HeroSectionProps) {
                 →
               </span>
             </button>
-            {onOpenDownload && (
-              <button
-                type="button"
-                onClick={onOpenDownload}
-                className="inline-flex items-center gap-2 rounded-full bg-brass px-7 py-3.5 text-sm font-bold text-navy-deep shadow-lg shadow-navy-deep/30 transition hover:brightness-105 cursor-pointer"
-              >
-                <Download size={16} />
-                Tải bản Desktop (.exe)
-              </button>
-            )}
             <button
               type="button"
               onClick={() => scrollToSection("journey")}

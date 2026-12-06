@@ -4,7 +4,6 @@ import { scrollToSection } from "./primitives";
 
 interface FooterSectionProps {
   navigate: (route: RouteKey) => void;
-  onOpenDownload?: () => void;
 }
 
 const accessLinks = [
@@ -15,7 +14,7 @@ const accessLinks = [
   { label: "Lịch hẹn Chuyên gia", route: "booking" as const },
 ];
 
-export function FooterSection({ navigate, onOpenDownload }: FooterSectionProps) {
+export function FooterSection({ navigate }: FooterSectionProps) {
   return (
     <footer className="border-t border-slate/10 bg-white">
       <div className="mx-auto max-w-[1240px] px-6 py-16 lg:px-10">
@@ -63,17 +62,6 @@ export function FooterSection({ navigate, onOpenDownload }: FooterSectionProps) 
                   </button>
                 </li>
               ))}
-              {onOpenDownload && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenDownload}
-                    className="text-sm font-semibold text-navy transition-colors hover:text-brass cursor-pointer"
-                  >
-                    Tải BA-VES Desktop (Windows)
-                  </button>
-                </li>
-              )}
             </ul>
           </nav>
         </div>

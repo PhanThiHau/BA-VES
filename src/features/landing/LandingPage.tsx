@@ -106,15 +106,15 @@ export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void 
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
       <LandingNav navigate={navigate} onOpenDownload={openDownloadModal} />
       <main>
-        <HeroSection navigate={navigate} onOpenDownload={openDownloadModal} />
+        <HeroSection navigate={navigate} />
         <ContextSection navigate={navigate} />
         <WhySection />
         <JourneySection />
         <ScenarioSection navigate={navigate} />
         <WorkspacesSection navigate={navigate} />
-        <CtaSection navigate={navigate} onOpenDownload={openDownloadModal} />
+        <CtaSection navigate={navigate} />
       </main>
-      <FooterSection navigate={navigate} onOpenDownload={openDownloadModal} />
+      <FooterSection navigate={navigate} />
       <ScrollToTopWidget />
       {showDesktopDownload && (
         <DesktopDownloadModal
