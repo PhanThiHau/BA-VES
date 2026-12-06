@@ -21,10 +21,28 @@ function authoringStatus(reviewState: string | undefined, hasPublished: boolean)
   return hasPublished ? "Đã ban hành" : "Bản nháp";
 }
 
-function domainFromCode(code: string): ScenarioVersion["domain"] {
+function resolveScenarioDomain(
+  industryName: string | null | undefined,
+  code: string
+): ScenarioVersion["domain"] {
+  const ind = (industryName || "").toLowerCase();
+  if (ind.includes("tài chính") || ind.includes("finance") || ind.includes("fin")) return "Tài chính";
+  if (ind.includes("bán lẻ") || ind.includes("retail")) return "Bán lẻ";
+  if (ind.includes("chuỗi cung ứng") || ind.includes("supply") || ind.includes("logistics")) {
+    return "Chuỗi cung ứng";
+  }
   const codeUpper = code.toUpperCase();
-  if (codeUpper.startsWith("FIN")) return "Tài chính";
-  if (codeUpper.startsWith("RET") || codeUpper.startsWith("OMNI")) return "Bán lẻ";
+  if (codeUpper.startsWith("FIN") || codeUpper.includes("LOS") || codeUpper.includes("EKYC")) {
+    return "Tài chính";
+  }
+  if (
+    codeUpper.startsWith("RET") ||
+    codeUpper.startsWith("OMNI") ||
+    codeUpper.includes("PROMO") ||
+    codeUpper.includes("OMS")
+  ) {
+    return "Bán lẻ";
+  }
   return "Chuỗi cung ứng";
 }
 
@@ -149,7 +167,7 @@ export function AdminAuthoringTab() {
             versionNumber: `v${item.versionNo}.0`,
             scenarioId: item.code,
             scenarioTitle: item.title,
-            domain: domainFromCode(item.code),
+            domain: resolveScenarioDomain(item.industryName, item.code),
             status,
             reviewComment: item.reviewComment || def?.reviewComment || undefined,
             baselineProblem: def?.businessContext || item.businessContext || "",

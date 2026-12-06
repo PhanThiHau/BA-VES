@@ -43,10 +43,28 @@ function authoringStatus(reviewState: string | undefined, hasPublished: boolean)
   return hasPublished ? "Đã ban hành" : "Bản nháp";
 }
 
-function domainFromCode(code: string): ScenarioVersion["domain"] {
+function resolveScenarioDomain(
+  industryName: string | null | undefined,
+  code: string
+): ScenarioVersion["domain"] {
+  const ind = (industryName || "").toLowerCase();
+  if (ind.includes("tài chính") || ind.includes("finance") || ind.includes("fin")) return "Tài chính";
+  if (ind.includes("bán lẻ") || ind.includes("retail")) return "Bán lẻ";
+  if (ind.includes("chuỗi cung ứng") || ind.includes("supply") || ind.includes("logistics")) {
+    return "Chuỗi cung ứng";
+  }
   const codeUpper = code.toUpperCase();
-  if (codeUpper.startsWith("FIN")) return "Tài chính";
-  if (codeUpper.startsWith("RET") || codeUpper.startsWith("OMNI")) return "Bán lẻ";
+  if (codeUpper.startsWith("FIN") || codeUpper.includes("LOS") || codeUpper.includes("EKYC")) {
+    return "Tài chính";
+  }
+  if (
+    codeUpper.startsWith("RET") ||
+    codeUpper.startsWith("OMNI") ||
+    codeUpper.includes("PROMO") ||
+    codeUpper.includes("OMS")
+  ) {
+    return "Bán lẻ";
+  }
   return "Chuỗi cung ứng";
 }
 
@@ -94,13 +112,23 @@ export function InstructorPage() {
   useEffect(() => {
     async function loadInstructorData() {
       try {
-        const [cohortsRes, assignmentsRes, mineVersionsRes, libraryRes] =
+        const [cohortsRes, assignmentsRes, mineVersionsRes, libraryRes, appsRes] =
           await Promise.allSettled([
             cohortService.getCohorts(),
             assignmentService.getAssignments(),
             scenarioAuthoringService.listMyVersions(),
             catalogService.getScenarios(undefined, true),
+            catalogService.getApplications(),
           ]);
+
+        const industryNameByAppId = new Map<number, string>();
+        if (appsRes.status === "fulfilled" && appsRes.value) {
+          for (const app of appsRes.value) {
+            if (app.industry?.name) {
+              industryNameByAppId.set(app.id, app.industry.name);
+            }
+          }
+        }
 
         if (cohortsRes.status === "fulfilled" && cohortsRes.value) {
           const mappedCohorts: CohortItem[] = cohortsRes.value.map((c) => ({
@@ -246,7 +274,10 @@ export function InstructorPage() {
             versionNumber: `v${item.versionNo}.0`,
             scenarioId: item.code,
             scenarioTitle: item.title,
-            domain: domainFromCode(item.code),
+            domain: resolveScenarioDomain(
+              item.industryName || (item.applicationId ? industryNameByAppId.get(item.applicationId) : undefined),
+              item.code
+            ),
             status,
             reviewComment: item.reviewComment || def?.reviewComment || undefined,
             baselineProblem: def?.businessContext || item.businessContext || "",
@@ -279,7 +310,7 @@ export function InstructorPage() {
             versionNumber: "v1.0",
             scenarioId: s.code,
             scenarioTitle: s.title,
-            domain: domainFromCode(s.code),
+            domain: resolveScenarioDomain(industryNameByAppId.get(s.applicationId), s.code),
             status: "Đã ban hành" as const,
             baselineProblem: s.description || "",
             groundTruth: "",
