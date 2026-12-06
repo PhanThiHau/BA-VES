@@ -60,9 +60,15 @@ function startStaticServer(distDir) {
         if (!relPath) relPath = "index.html";
 
         const resolvedDist = path.resolve(distDir);
-        const candidatePath = path.resolve(resolvedDist, relPath);
-        const isInsideDist =
-          candidatePath === resolvedDist || candidatePath.startsWith(resolvedDist + path.sep);
+        const resolveDistFile = (rel) => {
+          const candidate = path.resolve(resolvedDist, rel);
+          const inside =
+            candidate === resolvedDist || candidate.startsWith(resolvedDist + path.sep);
+          if (inside && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+            return candidate;
+          }
+          return null;
+        };
 
         const serveFile = (filePath) => {
           fs.readFile(filePath, (err, data) => {
@@ -72,21 +78,35 @@ function startStaticServer(distDir) {
               return;
             }
             const ext = path.extname(filePath).toLowerCase();
-            res.writeHead(200, {
-              "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
-              "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=31536000",
-            });
+            res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
             res.end(data);
           });
         };
 
-        if (isInsideDist && fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
-          serveFile(candidatePath);
+        // Hỗ trợ đường dẫn tương đối ./assets/... khi reload ở route nhiều cấp như /learner/scenarios, /admin/scenarios
+        const directFile = resolveDistFile(relPath);
+        let strippedFile = null;
+        if (!directFile && path.extname(relPath)) {
+          let cursor = relPath;
+          while (cursor.includes("/")) {
+            cursor = cursor.slice(cursor.indexOf("/") + 1);
+            const found = resolveDistFile(cursor);
+            if (found) {
+              strippedFile = found;
+              break;
+            }
+          }
+        }
+
+        if (directFile) {
+          serveFile(directFile);
+        } else if (strippedFile) {
+          serveFile(strippedFile);
         } else if (path.extname(relPath)) {
           res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
           res.end("Not Found");
         } else {
-          // SPA fallback cho các clean route (/dashboard, /scenarios, ...)
+          // SPA fallback cho các clean route (/learner/scenarios, /admin/scenarios, /expert/bookings, ...)
           serveFile(indexPath);
         }
       } catch {
