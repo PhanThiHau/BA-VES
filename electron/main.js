@@ -128,7 +128,7 @@ async function createWindow() {
     minHeight: 640,
     title: "BA-VES Desktop — Business Analysis Virtual Enterprise Simulation",
     icon: path.join(__dirname, iconFile),
-    show: false,
+    show: true,
     backgroundColor: "#102a43",
     autoHideMenuBar: true,
     webPreferences: {
@@ -155,6 +155,14 @@ async function createWindow() {
     });
   }
 
+  // Đảm bảo cửa sổ luôn hiện lên foreground sau khi tải xong
+  mainWindow.webContents.once("did-finish-load", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
   // Tải trang từ Vite dev server (dev) hoặc server cục bộ phục vụ dist/ (production)
   if (isDev) {
     appBaseUrl = DEV_SERVER_URL;
@@ -170,13 +178,6 @@ async function createWindow() {
       mainWindow.loadFile(path.join(distDir, "index.html"));
     }
   }
-
-  // Hiển thị cửa sổ mượt sau khi render xong
-  mainWindow.once("ready-to-show", () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
-    }
-  });
 
   // Nếu điều hướng sang link ngoài (tài liệu, thanh toán, lấy API Key...), mở bằng trình duyệt mặc định
   mainWindow.webContents.on("will-navigate", (event, url) => {
