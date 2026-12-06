@@ -26,11 +26,29 @@ import { CartPage } from "../features/commerce/CartPage";
 import { BookingPage } from "../features/booking/BookingPage";
 import { useHashRoute } from "../hooks/useHashRoute";
 import { useApp } from "../contexts/AppContext";
-import { resolveAppRole } from "../utils/roles";
+import { getStoredTokens } from "../services/apiClient";
+import {
+  homeRouteForRoles,
+  isAdminRole,
+  isExpertRole,
+  isInstructorRole,
+  resolveAppRole,
+} from "../utils/roles";
+import type { RouteKey } from "../types/models";
+import { toast } from "../utils/systemToast";
+
+const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "login", "register", "role-selection"]);
+
+function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefined): boolean {
+  if (route === "admin") return isAdminRole(roles);
+  if (route === "instructor") return isInstructorRole(roles) || isAdminRole(roles);
+  if (route === "expert") return isExpertRole(roles) || isAdminRole(roles);
+  return true;
+}
 
 export function AppRoutes() {
   const { route, navigate } = useHashRoute();
-  const { user, setRole, setActiveDocTarget } = useApp();
+  const { user, isLoadingUser, setRole, setActiveDocTarget } = useApp();
 
   // Keep shell role aligned with account roles — never force "learner" just because
   // the hash is a learner route (that was sending Expert accounts into learner UI).
@@ -39,16 +57,47 @@ export function AppRoutes() {
     setRole(resolveAppRole(user.roles));
   }, [user, setRole]);
 
+  const isPublic = PUBLIC_ROUTES.has(route);
+  const hasStoredToken = Boolean(getStoredTokens().accessToken);
+  const isWaitingAuth = !isPublic && isLoadingUser && hasStoredToken && !user;
+  const isUnauthenticated = !isPublic && !isWaitingAuth && !user;
+  const isForbiddenRole = Boolean(!isPublic && user && !isRoleAllowedForRoute(route, user.roles));
+
+  // RBAC + Auth Route Guard (BUG-01): chặn truy cập trái phép vào /admin, /instructor, /expert
   useEffect(() => {
-    if (route === "planning") {
+    if (isUnauthenticated) {
+      navigate("login");
+      return;
+    }
+    if (isForbiddenRole && user) {
+      toast.error("Bạn không có quyền truy cập trang này.");
+      navigate(homeRouteForRoles(user.roles));
+    }
+  }, [isUnauthenticated, isForbiddenRole, user, navigate]);
+
+  useEffect(() => {
+    if (route === "planning" && !isUnauthenticated && !isWaitingAuth) {
       setActiveDocTarget({ templateId: "bap" });
       navigate("docs");
     }
-  }, [route, setActiveDocTarget, navigate]);
+  }, [route, isUnauthenticated, isWaitingAuth, setActiveDocTarget, navigate]);
+
   if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
   if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
   if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
   if (route === "role-selection") return <PageTransition route={route}><RoleSelectionPage navigate={navigate} /></PageTransition>;
+
+  if (isWaitingAuth) {
+    return (
+      <div className="grid h-[100dvh] place-items-center bg-[#f2f6fa] text-sm font-medium text-slate">
+        Đang xác thực phiên làm việc…
+      </div>
+    );
+  }
+  if (isUnauthenticated || isForbiddenRole) {
+    return null;
+  }
+
   if (route === "docs") return <DocsWorkspacePage navigate={navigate} />;
   const screens: Record<string, ReactNode> = {
     landing: null,

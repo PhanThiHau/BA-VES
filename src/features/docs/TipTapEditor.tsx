@@ -1260,6 +1260,23 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         setCurrentSubmissionId(submission.id);
       }
 
+      // Đồng bộ trạng thái đã nộp sang sessionStorage & danh sách ArtifactsPage ngay lập tức
+      try {
+        const key = `baves_submitted_artifacts::s${currentSessionId}`;
+        const prevRaw = sessionStorage.getItem(key);
+        const prevArr = prevRaw ? JSON.parse(prevRaw) : [];
+        const nextSet = new Set<number>(Array.isArray(prevArr) ? prevArr.map(Number).filter(Number.isFinite) : []);
+        nextSet.add(targetArtifactId);
+        sessionStorage.setItem(key, JSON.stringify(Array.from(nextSet)));
+      } catch {
+        /* ignore storage errors */
+      }
+      window.dispatchEvent(
+        new CustomEvent("baves:artifact-submitted", {
+          detail: { sessionId: currentSessionId, artifactId: targetArtifactId },
+        })
+      );
+
       setDocStatus("IN REVIEW");
       writeScopedDoc(STORAGE_STATUS_KEY, currentSessionId, "IN REVIEW", persistTemplateRef.current);
       setSubmitSuccessNotice(true);

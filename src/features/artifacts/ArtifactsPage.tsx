@@ -23,7 +23,35 @@ const tabs = [
 ] as const;
 type Tab = typeof tabs[number];
 
-type DeliverableStatus = "approved" | "needs-revision" | "ai-reviewed" | "missing";
+type DeliverableStatus = "approved" | "submitted" | "needs-revision" | "ai-reviewed" | "missing";
+
+const SUBMITTED_ARTIFACTS_STORAGE_PREFIX = "baves_submitted_artifacts::s";
+
+function readSubmittedArtifactIds(sessionId: number | null): Set<number> {
+  if (!sessionId) return new Set();
+  try {
+    const raw = sessionStorage.getItem(`${SUBMITTED_ARTIFACTS_STORAGE_PREFIX}${sessionId}`);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr.map(Number).filter(Number.isFinite) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function recordSubmittedArtifactId(sessionId: number | null, artifactId: number) {
+  if (!sessionId || !artifactId) return;
+  try {
+    const set = readSubmittedArtifactIds(sessionId);
+    set.add(artifactId);
+    sessionStorage.setItem(
+      `${SUBMITTED_ARTIFACTS_STORAGE_PREFIX}${sessionId}`,
+      JSON.stringify(Array.from(set))
+    );
+  } catch {
+    /* ignore storage errors */
+  }
+}
 
 interface Deliverable {
   id: string;
@@ -40,7 +68,8 @@ interface Deliverable {
 
 const statusBadge = (status: DeliverableStatus) => {
   if (status === "approved") return <Badge tone="green">Đã phê duyệt</Badge>;
-  if (status === "needs-revision") return <Badge tone="amber">Cần sửa đổi</Badge>;
+  if (status === "submitted") return <Badge tone="green">Đã nộp bài</Badge>;
+  if (status === "needs-revision") return <Badge tone="amber">Bản nháp</Badge>;
   if (status === "ai-reviewed") return <Badge tone="navy">AI đã phản biện</Badge>;
   return <Badge tone="red">Chưa nộp</Badge>;
 };
@@ -54,19 +83,41 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   const [templates, setTemplates] = useState<ArtifactTemplateDto[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Tải danh sách templates và artifacts thực tế từ backend
-  const loadArtifactsData = async () => {
+  // Tải danh sách templates, artifacts và đối chiếu bài nộp thực tế từ backend
+  const loadArtifactsData = async (extraSubmittedArtifactId?: number) => {
     try {
-      const [tmplsRes, artsRes] = await Promise.allSettled([
+      if (extraSubmittedArtifactId) {
+        recordSubmittedArtifactId(currentSessionId, extraSubmittedArtifactId);
+      }
+
+      const [tmplsRes, artsRes, subsRes] = await Promise.allSettled([
         artifactService.getTemplates(),
         currentSessionId ? artifactService.getSessionArtifacts(currentSessionId) : Promise.resolve([]),
+        currentSessionId ? artifactService.getSessionSubmissions(currentSessionId) : Promise.resolve([]),
       ]);
 
       const tmpls = tmplsRes.status === "fulfilled" && Array.isArray(tmplsRes.value) ? tmplsRes.value : [];
       const arts = artsRes.status === "fulfilled" && Array.isArray(artsRes.value) ? artsRes.value : [];
+      const subs = subsRes.status === "fulfilled" && Array.isArray(subsRes.value) ? subsRes.value : [];
 
       setTemplates(tmpls);
       setBackendArtifacts(arts);
+
+      // Đối chiếu các artifact đã có submission thực tế (POST /submissions 201 có thể không đổi artifact.status)
+      const submittedArtifactIds = readSubmittedArtifactIds(currentSessionId);
+      const submittedVersionIds = new Set(subs.map((s) => s.artifactVersionId));
+      if (submittedVersionIds.size > 0 && arts.length > 0) {
+        const versionLists = await Promise.allSettled(
+          arts.map((a) => artifactService.getArtifactVersions(a.id))
+        );
+        versionLists.forEach((res, idx) => {
+          if (res.status === "fulfilled" && Array.isArray(res.value)) {
+            if (res.value.some((v) => submittedVersionIds.has(v.id))) {
+              submittedArtifactIds.add(arts[idx].id);
+            }
+          }
+        });
+      }
 
       // Map real artifacts + uninstantiated templates into Deliverables list
       const mapped: Deliverable[] = [];
@@ -78,7 +129,12 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
         );
         if (found) {
           matchedArtIds.add(found.id);
-          const isSubmitted = String(found.status).toLowerCase() === "submitted";
+          const statusLower = String(found.status || "").toLowerCase();
+          const isSubmitted =
+            statusLower === "submitted" ||
+            statusLower === "reviewed" ||
+            statusLower === "finalized" ||
+            submittedArtifactIds.has(found.id);
           mapped.push({
             id: found.templateCode || String(found.id),
             title: found.title || tmpl.name,
@@ -86,7 +142,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             files: `${found.templateCode || "ARTIFACT"}_v${found.currentVersionNo}.0.json`,
             formats: "JSON · DOCX · PDF",
             version: `v${found.currentVersionNo}.0`,
-            status: isSubmitted ? "ai-reviewed" : "needs-revision",
+            status: isSubmitted ? "submitted" : "needs-revision",
             evidence: isSubmitted ? "Đã nộp bài" : "Bản nháp trên hệ thống",
             reviewer: "AI Assessor + Chuyên gia",
             required: true,
@@ -110,7 +166,12 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       // Include any extra artifacts not tied to listed templates
       for (const art of arts) {
         if (!matchedArtIds.has(art.id)) {
-          const isSubmitted = String(art.status).toLowerCase() === "submitted";
+          const statusLower = String(art.status || "").toLowerCase();
+          const isSubmitted =
+            statusLower === "submitted" ||
+            statusLower === "reviewed" ||
+            statusLower === "finalized" ||
+            submittedArtifactIds.has(art.id);
           mapped.push({
             id: art.templateCode || `ART-${art.id}`,
             title: art.title,
@@ -118,7 +179,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             files: `${art.templateCode || "ART"}_v${art.currentVersionNo}.0.json`,
             version: `v${art.currentVersionNo}.0`,
             formats: "JSON · DOCX · PDF",
-            status: isSubmitted ? "ai-reviewed" : "needs-revision",
+            status: isSubmitted ? "submitted" : "needs-revision",
             evidence: isSubmitted ? "Đã nộp bài" : "Bản nháp",
             reviewer: "AI Assessor + Chuyên gia",
             required: true,
@@ -136,7 +197,15 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   };
 
   useEffect(() => {
-    loadArtifactsData();
+    void loadArtifactsData();
+    const onSubmitted = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ sessionId?: number; artifactId?: number }>).detail;
+      if (!detail?.sessionId || detail.sessionId === currentSessionId) {
+        void loadArtifactsData(detail?.artifactId);
+      }
+    };
+    window.addEventListener("baves:artifact-submitted", onSubmitted);
+    return () => window.removeEventListener("baves:artifact-submitted", onSubmitted);
   }, [currentSessionId]);
 
   const selected = deliverablesList.find((item) => item.id === selectedId) ?? deliverablesList[0];
@@ -237,7 +306,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           onSelect={setSelectedId}
           backendArtifact={selectedBackendArtifact}
           currentSessionId={currentSessionId}
-          onRefresh={loadArtifactsData}
+          onRefresh={(submittedArtifactId?: number) => void loadArtifactsData(submittedArtifactId)}
         />
       )}
       {tab === "AI & Chuyên gia phản biện" && (
@@ -394,7 +463,7 @@ function UploadWorkspace({
   onSelect: (id: string) => void;
   backendArtifact?: ArtifactDto;
   currentSessionId: number | null;
-  onRefresh: () => void;
+  onRefresh: (submittedArtifactId?: number) => void;
 }) {
   const { setCurrentSubmissionId } = useApp();
   const [changeNote, setChangeNote] = useState("");
@@ -472,7 +541,7 @@ function UploadWorkspace({
         setCurrentSubmissionId(subRes.id);
       }
       alert(`🎉 Đã nộp gói tài liệu ${selected?.title || ""} thành công!`);
-      onRefresh();
+      onRefresh(backendArtifact?.id);
     } catch (e: any) {
       alert(`Lỗi nộp bài: ${e.message}`);
     } finally {

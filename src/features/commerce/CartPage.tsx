@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "../../utils/systemToast";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { ShoppingCart, Trash2, RefreshCcw, QrCode, ArrowLeft } from "lucide-react";
@@ -83,9 +83,13 @@ export function CartPage({
     setBusyId("checkout");
     setError(null);
     try {
+      const base =
+        window.location.protocol === "file:"
+          ? `${window.location.href.split("#")[0]}#/payment`
+          : `${window.location.origin}/payment`;
       const order = await commerceService.checkoutCart({
-        returnUrl: window.location.href,
-        cancelUrl: window.location.href,
+        returnUrl: `${base}?payos=return`,
+        cancelUrl: `${base}?payos=cancel`,
       });
       setShowPreview(false);
       const next = await commerceService.getCart();
@@ -95,6 +99,14 @@ export function CartPage({
         toast.alert("Đã kích hoạt các mục trong giỏ (miễn phí / đã thanh toán).");
         await load();
       } else {
+        try {
+          sessionStorage.setItem(
+            "baves_pending_payos_order",
+            JSON.stringify({ id: order.id, orderCode: order.orderCode })
+          );
+        } catch {
+          /* ignore */
+        }
         setCheckoutOrder(order);
       }
     } catch (err) {
