@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Download, ExternalLink, Monitor, ShieldCheck, X } from "lucide-react";
 import {
   DESKTOP_APP_VERSION,
@@ -17,25 +18,30 @@ interface DesktopDownloadModalProps {
 export function DesktopDownloadModal({ open, onClose, navigate }: DesktopDownloadModalProps) {
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-deep/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-navy-deep/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="desktop-download-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-slate/15 bg-white shadow-2xl"
+        className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-slate/15 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-navy-deep px-6 py-5 text-white">
@@ -147,6 +153,7 @@ export function DesktopDownloadModal({ open, onClose, navigate }: DesktopDownloa
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
