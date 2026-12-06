@@ -120,7 +120,7 @@ export function getStoredByokConfig(): ByokConfig | null {
       }
       return null;
     }
-    return { provider: "Gemini", model: "gemini-3.5-flash-lite", apiKey: parsed.apiKey };
+    return { provider: "Gemini", model: "gemini-2.5-flash-lite", apiKey: parsed.apiKey };
   } catch {
     return null;
   }
@@ -132,7 +132,7 @@ export function setStoredByokConfig(config: ByokConfig) {
     JSON.stringify({
       ...config,
       provider: "Gemini" satisfies ByokConfig["provider"],
-      model: "gemini-3.5-flash-lite",
+      model: "gemini-2.5-flash-lite",
     })
   );
 }

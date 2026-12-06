@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, Copy, ExternalLink, QrCode, ShieldCheck, X } from 
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { commerceService, type OrderDto } from "../../services/commerceService";
+import { toast } from "../../utils/systemToast";
 
 interface PayOsCheckoutModalProps {
   order: OrderDto;
@@ -41,7 +42,23 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
   const [currentOrder, setCurrentOrder] = useState<OrderDto>(order);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isPaid, setIsPaid] = useState(order.status === "Paid");
+  const [isCancelling, setIsCancelling] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  const handleCancelOrder = async () => {
+    if (isPaid || isCancelling) return;
+    setIsCancelling(true);
+    try {
+      await commerceService.cancelOrder(currentOrder.id);
+      sessionStorage.removeItem("baves_pending_payos_order");
+      toast.alert(`Đã hủy đơn hàng #${currentOrder.orderCode}.`);
+      onClose();
+    } catch (err) {
+      toast.alert(err instanceof Error ? err.message : "Không thể hủy đơn hàng.");
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   const handleCopy = (text: string, field: string) => {
     if (!text) return;
@@ -207,6 +224,16 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
                 Mở PayOS
                 <ExternalLink size={12} />
               </a>
+            )}
+            {!isPaid && currentOrder.status === "Pending" && (
+              <Button
+                variant="secondary"
+                disabled={isCancelling}
+                onClick={() => void handleCancelOrder()}
+                className="border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+              >
+                {isCancelling ? "Đang hủy…" : "Hủy đơn"}
+              </Button>
             )}
             <Button variant="secondary" onClick={onClose} className="border-slate/20 text-xs font-semibold">
               Đóng

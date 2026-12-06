@@ -132,8 +132,75 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
     }
   };
 
+  const buildPayOsUrls = () => {
+    const base =
+      window.location.protocol === "file:"
+        ? `${window.location.href.split("#")[0]}#/payment`
+        : `${window.location.origin}/payment`;
+    return {
+      returnUrl: `${base}?payos=return`,
+      cancelUrl: `${base}?payos=cancel`,
+    };
+  };
+
   useEffect(() => {
-    void loadAllData();
+    const syncPayOsCallback = async () => {
+      const cancelFlag = (hashQueryParam("cancel") || "").toLowerCase();
+      const statusFlag = (hashQueryParam("status") || "").toUpperCase();
+      const payosMode = (hashQueryParam("payos") || "").toLowerCase();
+      const urlOrderCode = (hashQueryParam("orderCode") || "").trim();
+
+      const isCancelCallback =
+        cancelFlag === "true" || statusFlag === "CANCELLED" || payosMode === "cancel";
+      const isReturnCallback = payosMode === "return" || statusFlag === "PAID";
+
+      if (isCancelCallback) {
+        try {
+          let pendingId: number | null = null;
+          let pendingCode = urlOrderCode;
+          const rawPending = sessionStorage.getItem("baves_pending_payos_order");
+          if (rawPending) {
+            const parsed = JSON.parse(rawPending) as { id?: number; orderCode?: string | number };
+            if (parsed.id) pendingId = Number(parsed.id);
+            if (!pendingCode && parsed.orderCode) pendingCode = String(parsed.orderCode);
+          }
+
+          const myOrders = await commerceService.getMyOrders().catch(() => [] as OrderDto[]);
+          const target =
+            myOrders.find(
+              (o) =>
+                (pendingCode && String(o.orderCode) === pendingCode) ||
+                (pendingId != null && o.id === pendingId)
+            ) ?? null;
+
+          const cancelId = target?.id ?? pendingId;
+          if (cancelId != null && (!target || target.status === "Pending")) {
+            await commerceService.cancelOrder(cancelId);
+          }
+          sessionStorage.removeItem("baves_pending_payos_order");
+          toast.alert(
+            pendingCode
+              ? `Đã hủy đơn hàng #${pendingCode}.`
+              : "Đã hủy đơn hàng thanh toán PayOS."
+          );
+        } catch (err) {
+          console.warn("Cancel PayOS order callback error:", err);
+        } finally {
+          if (window.location.protocol !== "file:") {
+            window.history.replaceState(null, "", "/payment");
+          }
+        }
+      } else if (isReturnCallback) {
+        sessionStorage.removeItem("baves_pending_payos_order");
+        if (window.location.protocol !== "file:") {
+          window.history.replaceState(null, "", "/payment");
+        }
+      }
+
+      await loadAllData();
+    };
+
+    void syncPayOsCallback();
   }, []);
 
   const sortedPlans = useMemo(
@@ -186,17 +253,26 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
   const placeOrder = async (plan: PlanDto, targetScopeId?: number) => {
     setIsOrdering(plan.id);
     try {
+      const { returnUrl, cancelUrl } = buildPayOsUrls();
       const order = await commerceService.createOrder({
         planId: plan.id,
         targetScopeId,
-        returnUrl: window.location.href,
-        cancelUrl: window.location.href,
+        returnUrl,
+        cancelUrl,
       });
 
       if (plan.price === 0 || order.status === "Paid") {
         toast.alert(`Đã kích hoạt gói ${plan.name}.`);
         await loadAllData();
       } else {
+        try {
+          sessionStorage.setItem(
+            "baves_pending_payos_order",
+            JSON.stringify({ id: order.id, orderCode: order.orderCode })
+          );
+        } catch {
+          /* ignore */
+        }
         setSelectedOrder(order);
       }
     } catch (err: unknown) {

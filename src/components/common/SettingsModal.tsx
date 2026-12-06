@@ -86,7 +86,7 @@ export function SettingsModal() {
 
   // API Key (BYOK) — chỉ Gemini, key miễn phí trên Google AI Studio.
   const provider = "Gemini" as const;
-  const model = "gemini-3.5-flash-lite";
+  const model = "gemini-2.5-flash-lite";
   const [aiPanel, setAiPanel] = useState<"key" | "guide">("key");
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
@@ -756,7 +756,7 @@ export function SettingsModal() {
                   </li>
                   <li>
                     <span className="font-bold text-navy">6. Dán vào BA-VES.</span> Chọn{" "}
-                    <strong>Gemini 3.5 Flash Lite</strong> sẵn có, dán key vào ô Nhập key, rồi bấm{" "}
+                    <strong>Gemini 2.5 Flash-Lite</strong> sẵn có, dán key vào ô Nhập key, rồi bấm{" "}
                     <strong>Kiểm tra &amp; Lưu</strong>. Key chỉ lưu trên trình duyệt máy này.
                   </li>
                 </ol>
@@ -780,7 +780,7 @@ export function SettingsModal() {
                   Mô hình
                 </label>
                 <p className="flex h-9 items-center rounded-xl border border-slate/15 bg-offwhite px-3 text-xs font-semibold text-navy">
-                  Gemini 3.5 Flash Lite
+                  Gemini 2.5 Flash-Lite
                 </p>
               </div>
 
