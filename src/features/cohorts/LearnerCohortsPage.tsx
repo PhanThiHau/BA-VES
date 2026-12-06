@@ -19,7 +19,7 @@ import {
   type LearnerCohortDto,
 } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
-import { hashQueryParam } from "../../constants/routes";
+import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
 import type { RouteKey } from "../../types/models";
 import { LearnerCohortDetailPage } from "./LearnerCohortDetailPage";
 
@@ -44,11 +44,11 @@ function isOfficialMember(status: unknown) {
 }
 
 function goToCohortDetail(cohortId: number) {
-  window.location.hash = `#/cohorts?cohortId=${cohortId}`;
+  navigateToPath(`/cohorts?cohortId=${cohortId}`);
 }
 
 function clearCohortDetailHash() {
-  window.location.hash = "#/cohorts";
+  navigateToPath("/cohorts", { replace: true });
 }
 
 function readCohortIdFromHash(): number | null {
@@ -118,7 +118,13 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
     };
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
-    return () => window.removeEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
+    window.addEventListener(NAVIGATE_EVENT, syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
+      window.removeEventListener(NAVIGATE_EVENT, syncFromHash);
+    };
   }, []);
 
   useEffect(() => {
