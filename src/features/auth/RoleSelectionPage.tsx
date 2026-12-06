@@ -73,22 +73,22 @@ export function RoleSelectionPage({ navigate }: { navigate: (route: RouteKey) =>
               </p>
               <h1 className="mt-6 max-w-xl font-display text-[clamp(2.4rem,4.8vw,4.6rem)] font-extrabold leading-[1.05] tracking-tight">
                 Một doanh nghiệp ảo.<br />
-                <span className="text-brass">Hai góc nhìn thực chiến.</span>
+                <span className="text-brass">Bốn vai trò đồng bộ.</span>
               </h1>
               <p className="mt-6 max-w-lg text-base leading-relaxed text-mist/85">
-                Thực hành phân tích yêu cầu trong môi trường doanh nghiệp giả lập trung thực, hoặc điều hành và theo dõi toàn bộ hoạt động đào tạo từ trung tâm kiểm soát giảng viên.
+                Thực hành phân tích yêu cầu trong môi trường doanh nghiệp giả lập trung thực, phối hợp đồng bộ giữa Học viên, Giảng viên, Chuyên gia BA và Quản trị hệ thống.
               </p>
             </div>
           </div>
 
           <div className="mt-14 grid grid-cols-3 gap-6 border-t border-white/10 pt-8">
             <div className="flex flex-col gap-1">
-              <strong className="font-display text-3xl font-bold tracking-tight text-white">04</strong>
+              <strong className="font-display text-3xl font-bold tracking-tight text-white">03</strong>
               <span className="text-xs font-medium uppercase tracking-wider text-mist/70">Lĩnh vực nghiệp vụ</span>
             </div>
             <div className="flex flex-col gap-1">
-              <strong className="font-display text-3xl font-bold tracking-tight text-white">24</strong>
-              <span className="text-xs font-medium uppercase tracking-wider text-mist/70">Ứng dụng mô phỏng</span>
+              <strong className="font-display text-3xl font-bold tracking-tight text-white">06</strong>
+              <span className="text-xs font-medium uppercase tracking-wider text-mist/70">Vùng tri thức BABOK®</span>
             </div>
             <div className="flex flex-col gap-1">
               <strong className="font-display text-3xl font-bold tracking-tight text-white">AI</strong>

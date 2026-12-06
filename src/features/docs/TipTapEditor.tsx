@@ -2373,7 +2373,7 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
               {guideTab === "sample" && (
                 <div className="space-y-3">
                   <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 leading-relaxed">
-                    <p className="font-bold text-slate-800">📖 Bài mẫu tham khảo của Dự án OMS VinaSupply:</p>
+                    <p className="font-bold text-slate-800">📖 Bài mẫu tham khảo chuẩn BA:</p>
                     <p className="mt-1 text-[11px]">
                       Xem trước cách hành văn, cấu trúc bảng biểu và lập luận của một Lead BA chuẩn để học hỏi tư duy phân tích mà không ảnh hưởng tới bài làm của bạn.
                     </p>
