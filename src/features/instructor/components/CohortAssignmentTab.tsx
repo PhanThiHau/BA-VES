@@ -85,6 +85,22 @@ export function CohortAssignmentTab({
     attemptLimit: 2,
   });
 
+  const selectedScenarioNumericId =
+    parseInt(String(assignForm.scenarioVersionId || "").replace(/\D/g, ""), 10) || 0;
+  const availableRubricsForAssign = rubrics.filter(
+    (r) =>
+      (r.status === "Published" || r.status === 1 || String(r.status).toLowerCase() === "published") &&
+      (!selectedScenarioNumericId || r.scenarioVersionId === selectedScenarioNumericId)
+  );
+  const editingScenarioNumericId =
+    parseInt(String(editingAssignment?.scenarioVersionId || "").replace(/\D/g, ""), 10) || 0;
+  const availableRubricsForEdit = rubrics.filter(
+    (r) =>
+      String(r.id) === editAssignForm.rubricId ||
+      ((r.status === "Published" || r.status === 1 || String(r.status).toLowerCase() === "published") &&
+        (!editingScenarioNumericId || r.scenarioVersionId === editingScenarioNumericId))
+  );
+
   const [editAssignForm, setEditAssignForm] = useState({
     title: "",
     instructions: "",
@@ -225,7 +241,10 @@ export function CohortAssignmentTab({
 
   const handleCreateAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignForm.title.trim()) return;
+    if (assignForm.title.trim().length < 3) {
+      toast.error("Tiêu đề bài tập cần từ 3 đến 200 ký tự.");
+      return;
+    }
 
     const targetCohort = localCohorts.find((c) => c.id === assignForm.cohortId) || localCohorts[0];
     const targetScenario =
@@ -313,7 +332,9 @@ export function CohortAssignmentTab({
         title: detail.title,
         instructions: detail.instructions || "",
         rubricId: detail.rubricId != null ? String(detail.rubricId) : "",
-        deadlineDate: due ? due.toISOString().slice(0, 10) : "",
+        deadlineDate: due
+          ? `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`
+          : "",
         deadlineTime: due
           ? `${String(due.getHours()).padStart(2, "0")}:${String(due.getMinutes()).padStart(2, "0")}`
           : "23:59",
@@ -327,6 +348,10 @@ export function CohortAssignmentTab({
   const handleSaveEditAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingAssignment) return;
+    if (editAssignForm.title.trim().length < 3) {
+      toast.error("Tiêu đề bài tập cần từ 3 đến 200 ký tự.");
+      return;
+    }
     const numericId = parseInt(editingAssignment.id.replace(/\D/g, ""), 10) || 0;
     if (!numericId) return;
 
@@ -738,6 +763,8 @@ export function CohortAssignmentTab({
                 </label>
                 <input
                   required
+                  minLength={3}
+                  maxLength={200}
                   placeholder="VD: Bài tập số 1: Phỏng vấn tìm hiểu quy trình kho"
                   value={assignForm.title}
                   onChange={(e) => setAssignForm({ ...assignForm, title: e.target.value })}
@@ -769,7 +796,13 @@ export function CohortAssignmentTab({
                   </label>
                   <select
                     value={assignForm.scenarioVersionId}
-                    onChange={(e) => setAssignForm({ ...assignForm, scenarioVersionId: e.target.value })}
+                    onChange={(e) =>
+                      setAssignForm({
+                        ...assignForm,
+                        scenarioVersionId: e.target.value,
+                        rubricId: "",
+                      })
+                    }
                     disabled={publishedScenarios.length === 0}
                     className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none disabled:bg-slate-50"
                   >
@@ -805,7 +838,7 @@ export function CohortAssignmentTab({
                   className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none"
                 >
                   <option value="">Dùng rubric mặc định của kịch bản</option>
-                  {rubrics.map((r) => (
+                  {availableRubricsForAssign.map((r) => (
                     <option key={r.id} value={String(r.id)}>
                       #{r.id} · {r.name} (v{r.version})
                     </option>
@@ -918,7 +951,7 @@ export function CohortAssignmentTab({
                   className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs outline-none"
                 >
                   <option value="">Không gắn / mặc định</option>
-                  {rubrics.map((r) => (
+                  {availableRubricsForEdit.map((r) => (
                     <option key={r.id} value={String(r.id)}>
                       #{r.id} · {r.name} (v{r.version})
                     </option>

@@ -21,7 +21,9 @@ import {
   type ScenarioEventConfig,
   type CohortItem,
   type AssignmentItem,
+  eventTriggerFromApi,
   knowledgeAccessTypeFromApi,
+  knowledgeCategoryFromApi,
   pickPreferredVersionsPerScenario,
   upsertScenarioByCode,
 } from "./instructorData";
@@ -159,7 +161,7 @@ export function InstructorPage() {
             attemptLimit: a.maxAttempts ?? 3,
             submissionsCount: 0,
             totalStudents: 0,
-            status: a.status === "Active" || a.status === 1 ? ("active" as const) : ("closed" as const),
+            status: a.status === "Active" || a.status === 2 ? ("active" as const) : ("closed" as const),
           }));
           setAssignments(mappedAssignments);
         }
@@ -232,14 +234,7 @@ export function InstructorPage() {
                 code: ks.code,
                 scenarioId: item.code,
                 title: ks.title,
-                category:
-                  ks.category === 1
-                    ? "Thực tế quy trình"
-                    : ks.category === 2
-                      ? "Ràng buộc dữ liệu"
-                      : ks.category === 4
-                        ? "Kiến trúc hệ thống"
-                        : "Quy tắc nghiệp vụ",
+                category: knowledgeCategoryFromApi(ks.category),
                 content: normalizeMultilineText(ks.content),
                 confidentiality: personaAccess.some((a) => a.isHidden) ? "Tuyệt mật" : "Nội bộ",
                 knownByStakeholders: personaAccess.map((a) => a.personaCode),
@@ -254,25 +249,21 @@ export function InstructorPage() {
                 /"afterSprintNo"\s*:\s*(\d+)/
               );
               const afterSprintNo = afterMatch ? Number(afterMatch[1]) : undefined;
-              const isAfterSprint =
-                ev.triggerType === 4 ||
-                String(ev.triggerType) === "AfterSprintEnds" ||
-                afterSprintNo != null;
+              const triggerType = eventTriggerFromApi(ev.triggerType, ev.triggerConditionJson);
               loadedEvents.push({
                 id: `EV-${ev.id}`,
                 scenarioId: item.code,
                 title: ev.title,
-                triggerType: isAfterSprint
-                  ? "after_sprint_ends"
-                  : ev.triggerType === 1
-                    ? "message_count"
-                    : ev.triggerType === 2
-                      ? "time_elapsed"
-                      : "manual_instructor",
+                triggerType,
                 afterSprintNo,
-                triggerCondition: isAfterSprint
-                  ? `Sau khi kết thúc Sprint ${afterSprintNo || 1}`
-                  : "Theo cấu hình thời điểm",
+                triggerCondition:
+                  triggerType === "after_sprint_ends"
+                    ? `Sau khi kết thúc Sprint ${afterSprintNo || 1}`
+                    : triggerType === "message_count"
+                      ? "Theo số tin nhắn"
+                      : triggerType === "time_elapsed"
+                        ? "Theo thời gian đã trôi"
+                        : "Theo cấu hình thời điểm",
                 description: normalizeMultilineText(ev.description),
                 impactedRequirements: [],
                 injectedFact: normalizeMultilineText(ev.eventContent),

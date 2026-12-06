@@ -7,7 +7,7 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -25,6 +25,8 @@ import {
 } from "../../services/assessmentService";
 import { catalogService } from "../../services/catalogService";
 import { resolveBabokAreaMeta, sortBabokAreas } from "./babokCatalog";
+import { BabokRadarChart } from "./BabokRadarChart";
+import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
 
 type AreaView = {
   code: string;
@@ -62,67 +64,6 @@ function toAreaViews(areas: CompetencyKnowledgeAreaDto[]): AreaView[] {
   });
 }
 
-function CompetencyRadar({ areas }: { areas: AreaView[] }) {
-  const size = 220;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = 78;
-  const n = Math.max(areas.length, 1);
-
-  const pointAt = (index: number, value: number) => {
-    const angle = (-Math.PI / 2) + (index * 2 * Math.PI) / n;
-    const r = (Math.max(0, Math.min(100, value)) / 100) * radius;
-    return {
-      x: cx + r * Math.cos(angle),
-      y: cy + r * Math.sin(angle),
-    };
-  };
-
-  const rings = [25, 50, 75, 100];
-  const polygon = areas
-    .map((area, i) => {
-      const p = pointAt(i, area.score ?? 0);
-      return `${p.x},${p.y}`;
-    })
-    .join(" ");
-
-  return (
-    <div className="relative mx-auto w-full max-w-[260px]">
-      <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full" role="img" aria-label="Biểu đồ năng lực BABOK">
-        {rings.map((ring) => (
-          <polygon
-            key={ring}
-            fill="none"
-            stroke="#d9e4ec"
-            strokeWidth="1"
-            points={Array.from({ length: n }, (_, i) => {
-              const p = pointAt(i, ring);
-              return `${p.x},${p.y}`;
-            }).join(" ")}
-          />
-        ))}
-        {areas.map((_, i) => {
-          const edge = pointAt(i, 100);
-          return <line key={i} x1={cx} y1={cy} x2={edge.x} y2={edge.y} stroke="#e5edf4" strokeWidth="1" />;
-        })}
-        <polygon points={polygon} fill="rgba(16,42,67,0.18)" stroke="#102a43" strokeWidth="2" />
-        {areas.map((area, i) => {
-          const p = pointAt(i, area.score ?? 0);
-          return <circle key={area.code} cx={p.x} cy={p.y} r="3.5" fill={area.score == null ? "#94a3b8" : "#102a43"} />;
-        })}
-      </svg>
-      <div className="mt-1 grid grid-cols-3 gap-1.5 text-center">
-        {areas.map((area) => (
-          <div key={area.code} className="rounded-md bg-mist/40 px-1 py-1">
-            <span className="block font-mono text-[10px] font-bold text-navy">{area.code}</span>
-            <span className="font-mono text-[10px] text-slate">{area.score != null ? `${area.score}%` : "—"}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function isCompletedSession(ses: CompetencySessionScoreDto): boolean {
   const status = String(ses.status || "").toLowerCase();
   return status.includes("completed") || status === "2" || ses.completedAt != null;
@@ -133,7 +74,6 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
   const [progress, setProgress] = useState<CompetencyProgressDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [scenarioTitles, setScenarioTitles] = useState<Record<number, string>>({});
-  const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function load() {
@@ -161,23 +101,53 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
   }, []);
 
   const exportPdf = () => {
-    const node = printRef.current;
-    if (!node) return;
-    const popup = window.open("", "_blank", "noopener,noreferrer,width=960,height=720");
-    if (!popup) {
-      window.print();
-      return;
-    }
-    popup.document.write(`<!doctype html><html><head><title>Hồ sơ năng lực BA-VES</title>
-      <style>
-        body{font-family:Segoe UI,Arial,sans-serif;color:#102a43;padding:24px;line-height:1.45}
-        h1{font-size:22px;margin:0 0 6px} h2{font-size:14px;margin:18px 0 8px}
-        .muted{color:#667d93;font-size:12px} .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e5edf4}
-        .kpi{font-size:28px;font-weight:800}
-      </style></head><body>${node.innerHTML}</body></html>`);
-    popup.document.close();
-    popup.focus();
-    popup.print();
+    if (!progress) return;
+    const areaRowsHtml = areas
+      .map(
+        (a) =>
+          `<tr><td><strong>${escapePrintHtml(a.code)}</strong> — ${escapePrintHtml(a.nameVi)}</td><td class="num">${a.score != null ? `${a.score}%` : "Chưa có"}</td></tr>`
+      )
+      .join("");
+    const sessionRowsHtml = sessions
+      .map((ses) => {
+        const ai = ses.aiSuggestedScore != null ? `${Math.round(Number(ses.aiSuggestedScore))}` : "—";
+        const exp = ses.expertFinalScore != null ? `${Math.round(Number(ses.expertFinalScore))}` : "—";
+        const delta =
+          ses.aiSuggestedScore != null && ses.expertFinalScore != null
+            ? Math.round(Number(ses.expertFinalScore)) - Math.round(Number(ses.aiSuggestedScore))
+            : null;
+        const deltaStr = delta == null ? "—" : delta > 0 ? `+${delta}` : String(delta);
+        const adj = ses.adjustedScore != null ? `${Math.round(Number(ses.adjustedScore))}/100` : ses.displayScore != null ? `${Math.round(Number(ses.displayScore))}/100` : "—";
+        return `<tr>
+          <td><strong>SES-${String(ses.sessionId).padStart(4, "0")}</strong> · ${escapePrintHtml(scenarioTitles[ses.scenarioVersionId] || `Kịch bản #${ses.scenarioVersionId}`)} (Lần ${ses.attemptNo})</td>
+          <td>${escapePrintHtml(difficultyLabel(ses.scenarioDifficulty))}</td>
+          <td class="num">${escapePrintHtml(ai)}</td>
+          <td class="num">${escapePrintHtml(exp)}</td>
+          <td class="num">${escapePrintHtml(deltaStr)}</td>
+          <td class="num">${escapePrintHtml(adj)}</td>
+        </tr>`;
+      })
+      .join("");
+
+    const bodyHtml = `
+      <div class="eyebrow">BA-VES · Hồ sơ năng lực dọc theo chuẩn BABOK® v3</div>
+      <h1>Chân dung &amp; Tiến bộ Năng lực BA</h1>
+      <p class="muted">Ngày xuất: ${escapePrintHtml(new Date().toLocaleString("vi-VN"))} · Mức năng lực: ${escapePrintHtml(level.label)}</p>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Điểm năng lực điều chỉnh</div><div class="kpi-value">${averageScore != null ? `${averageScore}/100` : "—"}</div></div>
+        <div class="kpi"><div class="kpi-label">Phiên hoàn thành</div><div class="kpi-value">${progress.completedSessions}/${progress.totalSessions}</div></div>
+        <div class="kpi"><div class="kpi-label">Vùng BABOK đã có điểm</div><div class="kpi-value">${coveredCount}/6</div></div>
+      </div>
+      <h2>1. Điểm theo 6 vùng tri thức BABOK® v3</h2>
+      <table><thead><tr><th>Vùng tri thức</th><th class="num">Điểm trung bình</th></tr></thead><tbody>${areaRowsHtml}</tbody></table>
+      <h2>2. Lịch sử tiến bộ &amp; hiệu chuẩn qua các phiên</h2>
+      ${
+        sessions.length > 0
+          ? `<table><thead><tr><th>Phiên / Kịch bản</th><th>Độ khó</th><th class="num">AI</th><th class="num">Chuyên gia</th><th class="num">Δ</th><th class="num">Điều chỉnh</th></tr></thead><tbody>${sessionRowsHtml}</tbody></table>`
+          : `<p class="muted">Chưa có phiên mô phỏng nào.</p>`
+      }
+    `;
+    printStructuredReport("Hồ sơ năng lực BA-VES", bodyHtml);
   };
 
   const averageScore =
@@ -197,17 +167,17 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
   };
 
   const openRecentSession = (ses: CompetencySessionScoreDto) => {
-    if (isCompletedSession(ses)) {
-      navigate("simulation-history");
-      return;
-    }
     void openSessionWorkspace(
       ses.sessionId,
       ses.scenarioVersionId,
       scenarioTitles[ses.scenarioVersionId] || `Kịch bản #${ses.scenarioVersionId}`
     );
     setCurrentSubmissionId(ses.latestSubmissionId ?? null);
-    navigate(ses.latestSubmissionId ? "assessment" : "simulation");
+    if (ses.latestSubmissionId) {
+      navigate("assessment");
+      return;
+    }
+    navigate(isCompletedSession(ses) ? "simulation-history" : "simulation");
   };
 
   const scoredAreas = areas.filter((a) => a.score != null) as Array<AreaView & { score: number }>;
@@ -257,7 +227,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
         }
       />
 
-      <div ref={printRef} className="mt-4 space-y-5">
+      <div className="mt-4 space-y-5">
         {/* Snapshot */}
         <section className="reveal-up learner-hero-sheen relative overflow-hidden rounded-2xl border border-slate/15 bg-gradient-to-br from-navy via-navy to-[#1a3a5c] p-5 text-white shadow-[0_18px_40px_-22px_rgba(16,42,67,0.55)] sm:p-6">
           <div
@@ -329,7 +299,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
 
             <div className="rounded-xl bg-white/95 p-4 text-navy shadow-inner">
               {areas.length > 0 ? (
-                <CompetencyRadar areas={areas} />
+                <BabokRadarChart areas={areas.map((a) => ({ code: a.code, name: a.nameVi, score: a.score }))} />
               ) : (
                 <p className="py-10 text-center text-xs text-slate">
                   {loading ? "Đang tải bản đồ năng lực…" : "Chưa có dữ liệu vùng tri thức."}
@@ -441,9 +411,11 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
                 <Sparkles size={12} /> {sessions.length} phiên
               </span>
             </div>
-            <div className="mt-4 max-h-48 space-y-2 overflow-y-auto pr-1">
-              {sessions.slice(0, 5).map((ses) => {
+            <div className="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
+              {sessions.slice(0, 10).map((ses) => {
                 const done = isCompletedSession(ses);
+                const ai = ses.aiSuggestedScore != null ? Math.round(Number(ses.aiSuggestedScore)) : null;
+                const exp = ses.expertFinalScore != null ? Math.round(Number(ses.expertFinalScore)) : null;
                 return (
                   <button
                     key={ses.sessionId}
@@ -461,6 +433,14 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
                         {" · "}
                         {difficultyLabel(ses.scenarioDifficulty)}
                       </span>
+                      {(ai != null || exp != null) && (
+                        <span className="mt-0.5 block font-mono text-[10px] text-slate">
+                          AI: {ai != null ? `${ai}` : "—"} · Chuyên gia: {exp != null ? `${exp}` : "Chờ"}
+                          {ai != null && exp != null
+                            ? ` · Δ ${exp - ai > 0 ? `+${exp - ai}` : exp - ai}`
+                            : ""}
+                        </span>
+                      )}
                     </div>
                     <Badge tone={ses.adjustedScore != null || ses.displayScore != null ? "green" : done ? "amber" : "gray"}>
                       {ses.adjustedScore != null

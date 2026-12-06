@@ -234,7 +234,7 @@ export function sprintsFromDefinition(
 export function toUpsertSprintPayload(sprints: SprintPlan[]) {
   return renumberSprints(sprints).map((s) => ({
     focus: s.focus.trim(),
-    durationValue: Math.max(1, Math.floor(s.durationValue || DEFAULT_DURATION_VALUE)),
+    durationValue: Math.min(365, Math.max(1, Math.floor(s.durationValue || DEFAULT_DURATION_VALUE))),
     durationUnit: (s.durationUnit === "days" ? "days" : "weeks") as SprintDurationUnit,
     templateCodes: s.templateCodes.map((c) => c.trim().toUpperCase()).filter(Boolean),
   }));
@@ -251,6 +251,7 @@ export function sprintsHaveDuration(sprints: SprintPlan[]): boolean {
       (s) =>
         Number.isFinite(s.durationValue) &&
         s.durationValue >= 1 &&
+        s.durationValue <= 365 &&
         (s.durationUnit === "days" || s.durationUnit === "weeks")
     )
   );

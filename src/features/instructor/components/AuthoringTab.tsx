@@ -42,8 +42,12 @@ import { catalogService, type ApplicationItem, type IndustryItem } from "../../.
 import { useApp } from "../../../contexts/AppContext";
 import { isAdminRole } from "../../../utils/roles";
 import {
+  difficultyFromApi,
+  eventTriggerFromApi,
+  importanceFromApi,
   knowledgeAccessTypeFromApi,
   knowledgeAccessTypeToApi,
+  knowledgeCategoryFromApi,
   dedupeScenarioCards,
   type ScenarioVersion,
   type StakeholderPersona,
@@ -134,12 +138,7 @@ function triggerFromApi(
   triggerType: number | string | undefined,
   conditionJson?: string | null
 ): ScenarioEventConfig["triggerType"] {
-  if (triggerType === 4 || triggerType === "AfterSprintEnds") return "after_sprint_ends";
-  if (triggerType === 1 || triggerType === "MessageCount") return "message_count";
-  if (triggerType === 2 || triggerType === "TimeElapsed") return "time_elapsed";
-  const after = parseAfterSprintNo(conditionJson);
-  if (after != null) return "after_sprint_ends";
-  return "manual_instructor";
+  return eventTriggerFromApi(triggerType, conditionJson);
 }
 
 /** DB bắt buộc ISJSON(TriggerConditionJson)=1 — bọc mô tả tiếng Việt thành JSON. */
@@ -534,6 +533,8 @@ export function AuthoringTab({
     setSelectedScenarioId("__new__");
     setActiveSubTab("blueprint");
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
+    setAppMode("existing");
+    setNewAppForm({ code: "", name: "" });
     setBlueprint(emptyBlueprint());
     setSprints(emptySprintPlans());
     setBusinessRules([]);
@@ -545,6 +546,8 @@ export function AuthoringTab({
     setCreatingScenario(false);
     setHasUnsavedChanges(false);
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
+    setAppMode("existing");
+    setNewAppForm({ code: "", name: "" });
     setSelectedScenarioId(scenarios[0]?.scenarioId || "");
   };
 
@@ -572,6 +575,8 @@ export function AuthoringTab({
     setCreatingScenario(false);
     setHasUnsavedChanges(false);
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
+    setAppMode("existing");
+    setNewAppForm({ code: "", name: "" });
     if (scenarios[0]?.scenarioId && selectedScenarioId === "__new__") {
       setSelectedScenarioId(scenarios[0].scenarioId);
     }
@@ -645,7 +650,7 @@ export function AuthoringTab({
       inScope: normalizeMultilineText(def.inScope || ""),
       outOfScope: normalizeMultilineText(def.outOfScope || ""),
       knownConstraints: normalizeMultilineText(def.knownConstraints || ""),
-      difficulty: typeof def.difficulty === "number" ? def.difficulty : 1,
+      difficulty: difficultyFromApi(def.difficulty),
       isFreeAccess: Boolean(def.isFreeAccess),
     });
     setSprints(resolvedSprints);
@@ -655,7 +660,7 @@ export function AuthoringTab({
         title: r.title,
         description: normalizeMultilineText(r.description),
         isHidden: Boolean(r.isHidden),
-        importance: r.importance ?? 2,
+        importance: importanceFromApi(r.importance),
       }))
     );
 
@@ -691,14 +696,7 @@ export function AuthoringTab({
         code: k.code,
         scenarioId: def.scenarioCode,
         title: k.title,
-        category:
-          k.category === 1
-            ? "Thực tế quy trình"
-            : k.category === 2
-              ? "Ràng buộc dữ liệu"
-              : k.category === 4
-                ? "Kiến trúc hệ thống"
-                : "Quy tắc nghiệp vụ",
+        category: knowledgeCategoryFromApi(k.category),
         content: normalizeMultilineText(k.content),
         confidentiality: personaAccess.some((a) => a.isHidden) ? "Tuyệt mật" : "Nội bộ",
         knownByStakeholders: personaAccess.map((a) => a.personaCode).filter(Boolean),
@@ -743,7 +741,7 @@ export function AuthoringTab({
       inScope: def.inScope || undefined,
       outOfScope: def.outOfScope || undefined,
       knownConstraints: def.knownConstraints || undefined,
-      difficulty: typeof def.difficulty === "number" ? def.difficulty : 1,
+      difficulty: difficultyFromApi(def.difficulty),
       baselineProblem: def.businessContext,
       groundTruth: def.businessProblem,
       stakeholdersCount: nextPersonas.length,
@@ -1492,10 +1490,12 @@ export function AuthoringTab({
 
   const openEditEvent = (ev: ScenarioEventConfig) => {
     setEditingEventId(ev.id);
+    const maxSprint = Math.max(1, sprints.length);
+    const rawSprint = ev.afterSprintNo || parseAfterSprintNo(ev.triggerCondition) || 1;
     setNewEventForm({
       title: ev.title,
       triggerType: "after_sprint_ends",
-      afterSprintNo: ev.afterSprintNo || parseAfterSprintNo(ev.triggerCondition) || 1,
+      afterSprintNo: Math.min(maxSprint, Math.max(1, rawSprint)),
       triggerCondition: ev.triggerCondition,
       description: ev.description,
       impactedRequirements: ev.impactedRequirements.join(", "),
@@ -1944,12 +1944,14 @@ export function AuthoringTab({
                     ) : (
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <input
+                          maxLength={80}
                           className={`${fieldClass} font-normal`}
                           value={newAppForm.code}
                           onChange={(e) => setNewAppForm({ ...newAppForm, code: e.target.value })}
                           placeholder="Mã ứng dụng, VD: WMS_NEW"
                         />
                         <input
+                          maxLength={200}
                           className={`${fieldClass} font-normal`}
                           value={newAppForm.name}
                           onChange={(e) => setNewAppForm({ ...newAppForm, name: e.target.value })}
@@ -2117,9 +2119,9 @@ export function AuthoringTab({
                                       i === idx
                                         ? {
                                             ...s,
-                                            durationValue: Math.max(
-                                              1,
-                                              Number(e.target.value) || 1
+                                            durationValue: Math.min(
+                                              365,
+                                              Math.max(1, Number(e.target.value) || 1)
                                             ),
                                           }
                                         : s
@@ -2731,7 +2733,7 @@ export function AuthoringTab({
                       personaAccess:
                         confidentiality === "Tuyệt mật"
                           ? prev.personaAccess.map((a) => ({ ...a, isHidden: true }))
-                          : prev.personaAccess,
+                          : prev.personaAccess.map((a) => ({ ...a, isHidden: false })),
                     }));
                   }}
                 >

@@ -549,6 +549,8 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
 
   useEffect(() => {
     async function loadContext() {
+      setStartError(null);
+      setMyAssignment(null);
       if (!versionId) {
         setContext(null);
         setLoading(false);
@@ -583,7 +585,7 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
           myAsgs.status === "fulfilled"
             ? myAsgs.value.find((a) => a.scenarioVersionId === versionId) ?? null
             : null;
-        if (matchedAssignment) setMyAssignment(matchedAssignment);
+        setMyAssignment(matchedAssignment);
 
         if (!matchedAssignment) {
           try {

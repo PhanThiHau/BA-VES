@@ -219,12 +219,27 @@ export function AuthoringRubricsManager({
       toast.error("Thiếu scenarioVersionId.");
       return;
     }
-    if (!rubricName.trim()) {
-      toast.error("Vui lòng nhập tên bộ tiêu chí Rubric.");
+    if (rubricName.trim().length < 3) {
+      toast.error("Tên bộ tiêu chí Rubric cần ít nhất 3 ký tự.");
       return;
     }
     if (criteriaList.length === 0) {
       toast.error("Vui lòng tạo ít nhất 1 tiêu chí.");
+      return;
+    }
+    const invalidCriterion = criteriaList.find(
+      (c) =>
+        !c.code.trim() ||
+        !c.name.trim() ||
+        !c.description.trim() ||
+        Number(c.weight) <= 0 ||
+        Number(c.maxScore) < 1 ||
+        Number(c.maxScore) > 1000
+    );
+    if (invalidCriterion) {
+      toast.error(
+        `Tiêu chí "${invalidCriterion.name || invalidCriterion.code}" cần đủ Code, Tên, Mô tả, Trọng số > 0% và Max score (1–1000).`
+      );
       return;
     }
     if (!weightOk) {
@@ -467,6 +482,8 @@ export function AuthoringRubricsManager({
                     <label className="mb-1 block font-bold text-[#132d49]">Tên bộ Rubric *</label>
                     <input
                       required
+                      minLength={3}
+                      maxLength={200}
                       type="text"
                       value={rubricName}
                       onChange={(e) => setRubricName(e.target.value)}
@@ -478,6 +495,7 @@ export function AuthoringRubricsManager({
                     <label className="mb-1 block font-bold text-[#132d49]">Mô tả</label>
                     <textarea
                       rows={2}
+                      maxLength={1000}
                       value={rubricDesc}
                       onChange={(e) => setRubricDesc(e.target.value)}
                       className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none focus:border-[#2f638c]"
@@ -538,6 +556,7 @@ export function AuthoringRubricsManager({
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Code</label>
                               <input
                                 required
+                                maxLength={80}
                                 value={crit.code}
                                 onChange={(e) => handleCriterionChange(idx, "code", e.target.value)}
                                 className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 font-mono text-xs"
@@ -547,6 +566,7 @@ export function AuthoringRubricsManager({
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Tên *</label>
                               <input
                                 required
+                                maxLength={200}
                                 value={crit.name}
                                 onChange={(e) => handleCriterionChange(idx, "name", e.target.value)}
                                 className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
@@ -554,8 +574,10 @@ export function AuthoringRubricsManager({
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Mô tả</label>
+                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Mô tả *</label>
                             <textarea
+                              required
+                              maxLength={2000}
                               rows={2}
                               value={crit.description}
                               onChange={(e) => handleCriterionChange(idx, "description", e.target.value)}
@@ -569,7 +591,7 @@ export function AuthoringRubricsManager({
                               </label>
                               <input
                                 type="number"
-                                min={0}
+                                min={1}
                                 max={100}
                                 step={1}
                                 value={Math.round(Number(crit.weight) || 0)}
@@ -590,6 +612,7 @@ export function AuthoringRubricsManager({
                               <input
                                 type="number"
                                 min={1}
+                                max={1000}
                                 value={crit.maxScore}
                                 onChange={(e) =>
                                   handleCriterionChange(idx, "maxScore", Number(e.target.value))
