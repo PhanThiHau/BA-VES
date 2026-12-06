@@ -7,6 +7,7 @@ import { Card } from "../../components/ui/Card";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 import type { RouteKey } from "../../types/models";
 import { classNames } from "../../utils/format";
+import { toast } from "../../utils/systemToast";
 import { useApp } from "../../contexts/AppContext";
 import {
   artifactService,
@@ -215,11 +216,11 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
 
   const handleGenerateSampleDraft = async () => {
     if (!currentSessionId) {
-      alert("Vui lòng bắt đầu phiên thực hành từ Thư viện kịch bản trước khi tạo hồ sơ.");
+      toast.info("Vui lòng bắt đầu phiên thực hành từ Thư viện kịch bản trước khi tạo hồ sơ.");
       return;
     }
     if (templates.length === 0) {
-      alert("Chưa có mẫu tài liệu (Artifact Templates) nào trên hệ thống.");
+      toast.info("Chưa có mẫu tài liệu (Artifact Templates) nào trên hệ thống.");
       return;
     }
     setIsGenerating(true);
@@ -234,9 +235,9 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
         }
       }
       await loadArtifactsData();
-      alert("✨ Đã khởi tạo hồ sơ bàn giao thành công trên Backend!");
+      toast.success("Đã khởi tạo hồ sơ bàn giao thành công!");
     } catch (err: any) {
-      alert(`Lỗi khi khởi tạo hồ sơ: ${err?.message || "Không xác định"}`);
+      toast.error(`Lỗi khi khởi tạo hồ sơ: ${err?.message || "Không xác định"}`);
     } finally {
       setIsGenerating(false);
     }
@@ -479,7 +480,7 @@ function UploadWorkspace({
 
   const handleSaveDraft = async () => {
     if (!backendArtifact?.id) {
-      alert("Chưa có hồ sơ trên máy chủ để lưu bản nháp.");
+      toast.info("Chưa có hồ sơ trên máy chủ để lưu bản nháp.");
       return;
     }
     setIsSavingDraft(true);
@@ -488,10 +489,10 @@ function UploadWorkspace({
         draftPlainTextContent: draftContent,
         draftStructuredContentJson: JSON.stringify({ note: changeNote, content: draftContent }),
       });
-      alert(`✅ Đã lưu bản nháp cho ${selected?.title || "tài liệu"}!`);
+      toast.success(`Đã lưu bản nháp cho ${selected?.title || "tài liệu"}!`);
       onRefresh();
     } catch (e: any) {
-      alert(`Lỗi lưu nháp: ${e.message}`);
+      toast.error(`Lỗi lưu nháp: ${e.message}`);
     } finally {
       setIsSavingDraft(false);
     }
@@ -499,7 +500,7 @@ function UploadWorkspace({
 
   const handleFreezeVersion = async () => {
     if (!backendArtifact?.id) {
-      alert("Vui lòng khởi tạo tài liệu mẫu trước khi đóng băng phiên bản.");
+      toast.info("Vui lòng khởi tạo tài liệu mẫu trước khi đóng băng phiên bản.");
       return;
     }
     setIsFreezing(true);
@@ -511,12 +512,12 @@ function UploadWorkspace({
           timestamp: new Date().toISOString(),
         }),
       });
-      alert(`✅ Đã đóng băng phiên bản v${v.versionNo}.0 thành công!`);
+      toast.success(`Đã đóng băng phiên bản v${v.versionNo}.0 thành công!`);
       const vList = await artifactService.getArtifactVersions(backendArtifact.id);
       setVersions(vList);
       onRefresh();
     } catch (e: any) {
-      alert(`Lỗi đóng băng: ${e.message}`);
+      toast.error(`Lỗi đóng băng: ${e.message}`);
     } finally {
       setIsFreezing(false);
     }
@@ -524,7 +525,7 @@ function UploadWorkspace({
 
   const handleSubmitArtifact = async () => {
     if (!currentSessionId || versions.length === 0) {
-      alert("Bạn cần đóng băng ít nhất 1 phiên bản trước khi nộp bài.");
+      toast.info("Bạn cần đóng băng ít nhất 1 phiên bản trước khi nộp bài.");
       return;
     }
     setIsSubmitting(true);
@@ -534,10 +535,10 @@ function UploadWorkspace({
       if (subRes?.id) {
         setCurrentSubmissionId(subRes.id);
       }
-      alert(`🎉 Đã nộp gói tài liệu ${selected?.title || ""} thành công!`);
+      toast.success(`Đã nộp gói tài liệu ${selected?.title || ""} thành công!`);
       onRefresh(backendArtifact?.id);
     } catch (e: any) {
-      alert(`Lỗi nộp bài: ${e.message}`);
+      toast.error(`Lỗi nộp bài: ${e.message}`);
     } finally {
       setIsSubmitting(false);
     }
