@@ -30,10 +30,6 @@ function notifyCatalogListeners() {
   catalogListeners.forEach((listener) => listener());
 }
 
-export async function reloadTemplateCatalog(): Promise<ArtifactTemplateDto[]> {
-  return loadSharedCatalog(true);
-}
-
 async function loadSharedCatalog(force = false): Promise<ArtifactTemplateDto[]> {
   if (!force && sharedCatalog.items.length > 0) return sharedCatalog.items;
   if (!force && sharedCatalogPromise) return sharedCatalogPromise;

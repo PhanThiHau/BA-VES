@@ -9,8 +9,6 @@ export interface BabokKnowledgeAreaMeta {
   order: number;
 }
 
-export const BABOK_KA_ORDER = ["BAPM", "EC", "RLCM", "SA", "RADD", "SE"] as const;
-
 export const BABOK_KNOWLEDGE_AREAS: Record<string, BabokKnowledgeAreaMeta> = {
   BAPM: {
     code: "BAPM",

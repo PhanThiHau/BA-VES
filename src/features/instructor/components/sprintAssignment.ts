@@ -9,7 +9,6 @@ export interface SprintPlan {
   templateCodes: string[];
 }
 
-const SPRINTS_SCHEMA = "baves.sprints.v1";
 const DELIVERABLES_RE = /\s*\[Deliverables:\s*([^\]]+)\]\s*$/i;
 /** Khớp "Sprint N:" cả giữa câu (seed starter: "... bên. Sprint 2: ..."). */
 const SPRINT_HEADER_SOURCE =
@@ -55,11 +54,6 @@ export function emptySprintPlans(): SprintPlan[] {
 
 export function renumberSprints(sprints: SprintPlan[]): SprintPlan[] {
   return sprints.map((s, idx) => ({ ...s, sprintNo: idx + 1 }));
-}
-
-export function sprintDurationToDays(value: number, unit: SprintDurationUnit): number {
-  const n = Math.max(1, Math.floor(value || 1));
-  return unit === "weeks" ? n * 7 : n;
 }
 
 export function formatSprintDuration(value: number, unit: SprintDurationUnit): string {
@@ -202,42 +196,6 @@ export function parseAssignmentToSprints(assignment: string | undefined | null):
   const text = assignment.trim();
   const parsed = tryParseJsonSprints(text) ?? parseLegacyText(text);
   return splitIfEmbeddedBlob(parsed);
-}
-
-/** Assignment đang chứa JSON sprint (legacy) thay vì brief free-text. */
-export function looksLikeSprintPayload(assignment: string | undefined | null): boolean {
-  if (!assignment?.trim()) return false;
-  const t = assignment.trim();
-  if (!t.startsWith("{") && !t.startsWith("[")) return false;
-  return tryParseJsonSprints(t) !== null;
-}
-
-/** @deprecated JSON nhét vào Assignment — chỉ còn dùng khi tương thích legacy. */
-export function composeAssignmentFromSprints(sprints: SprintPlan[]): string {
-  const payload = {
-    schema: SPRINTS_SCHEMA,
-    sprints: renumberSprints(sprints).map((s) => ({
-      sprintNo: s.sprintNo,
-      focus: s.focus.trim(),
-      durationValue: Math.max(1, Math.floor(s.durationValue || DEFAULT_DURATION_VALUE)),
-      durationUnit: s.durationUnit === "days" ? "days" : "weeks",
-      templateCodes: s.templateCodes.map((c) => c.trim().toUpperCase()).filter(Boolean),
-    })),
-  };
-  return JSON.stringify(payload);
-}
-
-/** Assignment bị đổ danh sách sprint — không phải brief free-text. */
-export function looksLikeSprintDump(assignment: string | undefined | null): boolean {
-  if (!assignment?.trim()) return false;
-  if (looksLikeSprintPayload(assignment)) return true;
-  return /\bSprint\s*\d+\s*(?:\([^)]*\))?\s*:/i.test(assignment);
-}
-
-/** Chỉ giữ brief thật; xóa JSON/dump sprint. */
-export function sanitizeAssignmentBrief(assignment: string | undefined | null): string {
-  if (!assignment?.trim()) return "";
-  return looksLikeSprintDump(assignment) ? "" : assignment.trim();
 }
 
 export function sprintsFromDefinition(

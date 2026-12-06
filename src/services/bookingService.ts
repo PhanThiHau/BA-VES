@@ -191,8 +191,6 @@ export interface ExpertBookingDto {
 
 /** Đặt lịch (learner) phải trước giờ bắt đầu tối thiểu 4 giờ. */
 export const MIN_BOOK_AHEAD_MS = 4 * 60 * 60 * 1000;
-/** Hủy / đổi lịch đã đặt phải trước giờ bắt đầu tối thiểu 2 giờ. */
-export const MIN_CANCEL_AHEAD_MS = 2 * 60 * 60 * 1000;
 /** Expert tạo/bỏ slot trống phải trước giờ bắt đầu slot ≥ 6 giờ. */
 export const MIN_AVAILABILITY_EDIT_AHEAD_MS = 6 * 60 * 60 * 1000;
 
