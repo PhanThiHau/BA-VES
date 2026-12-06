@@ -14,7 +14,6 @@ import { AdminPage } from "../features/admin/AdminPage";
 import { ExpertPage } from "../features/expert/ExpertPage";
 import { PlanningPage } from "../features/planning/PlanningPage";
 import { ScenarioDetailPage } from "../features/scenarios/ScenarioDetailPage";
-import { ScenarioLibraryPage } from "../features/scenarios/ScenarioLibraryPage";
 import { LearnerCohortsPage } from "../features/cohorts/LearnerCohortsPage";
 import { SimulationPage } from "../features/simulation/SimulationPage";
 import { AnalysisHubPage } from "../features/analysis/AnalysisHubPage";

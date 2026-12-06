@@ -102,37 +102,6 @@ export interface ScenarioEventConfig {
   injectedFact: string;
 }
 
-export interface CriterionReview {
-  id: string;
-  babokArea: string;
-  name: string;
-  weight: number;
-  aiScore: number;
-  humanScore: number;
-  aiEvidenceQuote: string;
-  status: "Đạt" | "Cần xem xét";
-}
-
-export interface ReviewItem {
-  id: string;
-  learner: string;
-  cohort: string;
-  scenarioId: string;
-  scenarioTitle: string;
-  stage: string;
-  aiScore: number;
-  aiConfidence: number;
-  humanScore: number | null;
-  status: "pending" | "calibrated" | "revision_requested";
-  issueSummary: string;
-  submittedAt: string;
-  due: string;
-  tone: "red" | "amber" | "navy" | "green";
-  deliverablesSubmitted: string[];
-  moderatorNotes: string;
-  criteria: CriterionReview[];
-}
-
 export interface CohortItem {
   id: string;
   code: string;
@@ -160,20 +129,6 @@ export interface AssignmentItem {
   totalStudents: number;
   status: "active" | "upcoming" | "closed";
 }
-
-export const initialScenarios: ScenarioVersion[] = [];
-export const initialPersonas: StakeholderPersona[] = [];
-export const initialKnowledgeItems: AgentKnowledgeItem[] = [];
-export const initialScenarioEvents: ScenarioEventConfig[] = [];
-export const initialReviewItems: ReviewItem[] = [];
-export const initialCohorts: CohortItem[] = [];
-export const initialAssignments: AssignmentItem[] = [];
-export const cohortCompetencyAverages: Array<{
-  area: string;
-  score: number;
-  benchmark: number;
-  status: string;
-}> = [];
 
 /** Ưu tiên version đang soạn (nháp/từ chối/chờ duyệt) hơn bản đã ban hành. */
 function authoringVersionRank(status: string | undefined): number {

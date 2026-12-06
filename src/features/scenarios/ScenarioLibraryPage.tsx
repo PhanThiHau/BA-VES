@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Boxes, Clock3, Filter, Loader2, Search, Sparkles, Tag, Users } from "lucide-react";
+import { ArrowRight, Clock3, Filter, Loader2, Search } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -14,7 +14,6 @@ import { commerceService, entitlementCoversScenario, type EntitlementDto } from 
 import { difficultyLabelVi } from "../commerce/scenarioPricing";
 import { useApp } from "../../contexts/AppContext";
 import type { RouteKey } from "../../types/models";
-import { classNames } from "../../utils/format";
 import { assetUrl } from "../../utils/assetUrl";
 
 interface LocalScenarioItem {

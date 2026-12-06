@@ -221,5 +221,4 @@ export const COMMON_BUILDING_BLOCKS: BuildingBlockItem[] = [
   }
 ];
 
-export const JIRA_DOC_TEMPLATES: JiraDocTemplate[] = [];
 // Document templates DEL-01..DEL-08 are stored in DB and loaded via GET /api/artifact-templates.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, MessageSquareText, Plus, Send, X } from "lucide-react";
 import { toast } from "../../utils/systemToast";
 import { useApp } from "../../contexts/AppContext";
-import { isInstructorRole, isLearnerRole } from "../../utils/roles";
+import { isInstructorRole } from "../../utils/roles";
 import { cohortService, type LearnerCohortDto } from "../../services/cohortService";
 import {
   instructorChatService,

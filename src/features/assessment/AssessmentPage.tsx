@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Award, BarChart3, CheckCircle2, Download, Eye, MessageSquare, Quote, RefreshCcw, Target, Loader2, ClipboardCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, BarChart3, CheckCircle2, Download, Eye, MessageSquare, RefreshCcw, Target, Loader2, ClipboardCheck, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";

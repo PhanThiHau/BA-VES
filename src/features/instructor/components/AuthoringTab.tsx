@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "../../../utils/systemToast";
 import { systemConfirm } from "../../../utils/systemConfirm";
 import { createPortal } from "react-dom";
@@ -153,21 +153,6 @@ function parseAfterSprintNo(raw?: string | null): number | undefined {
     /* ignore */
   }
   return undefined;
-}
-
-function parseTriggerConditionNote(raw?: string | null): string {
-  const text = (raw || "").trim();
-  if (!text) return "";
-  try {
-    const parsed = JSON.parse(text) as { note?: string; afterSprintNo?: number };
-    if (typeof parsed.afterSprintNo === "number") {
-      return `Sau khi kết thúc Sprint ${parsed.afterSprintNo}`;
-    }
-    if (parsed && typeof parsed.note === "string") return parsed.note;
-  } catch {
-    /* plain text legacy */
-  }
-  return text;
 }
 
 function formatEventTimingLabel(ev: ScenarioEventConfig): string {

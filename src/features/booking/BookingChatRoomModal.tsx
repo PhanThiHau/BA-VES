@@ -1,6 +1,6 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "../../utils/systemToast";
-import { AlertCircle, CheckCircle2, Clock, MessageSquare, Send, User, UserCheck, X, FileText, Award, RefreshCcw, Check, Play, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Clock, MessageSquare, Send, X, Award, RefreshCcw, Check, Play } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
@@ -32,7 +32,6 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
   const [messages, setMessages] = useState<ConsultationMessageDto[]>([]);
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [expertSummaryNote, setExpertSummaryNote] = useState("");
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
@@ -47,8 +46,6 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
       }
     } catch (err: any) {
       console.warn("Could not load chat dossier:", err);
-    } finally {
-      setIsLoading(false);
     }
   };
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Database, FileQuestion, Lightbulb, Loader2, Plus, Save, Target, Trash2, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList, FileQuestion, Lightbulb, Loader2, Plus, Save, Target, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { useApp } from "../../contexts/AppContext";
-import { planningService, type PlannedQuestionDto } from "../../services/planningService";
+import { planningService } from "../../services/planningService";
 import { catalogService, type ScenarioContextDto } from "../../services/catalogService";
 import type { RouteKey } from "../../types/models";
 

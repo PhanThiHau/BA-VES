@@ -1,21 +1,16 @@
-﻿import {
+import {
   AlertTriangle,
   ArrowLeft,
   CalendarPlus,
-  Check,
   CheckCircle2,
-  ChevronRight,
   BookOpen,
   ClipboardCheck,
-  Clock3,
-  FileText,
   History,
   MessageSquareQuote,
   RefreshCw,
   Send,
   StickyNote,
   UserCheck,
-  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -23,15 +18,11 @@ import { toast } from "../../utils/systemToast";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarStatusDot } from "@astryxdesign/core/Avatar";
-import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { List, ListItem } from "@astryxdesign/core/List";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { ProgressBar } from "../../components/ui/ProgressBar";
 import { ReadableProse } from "../../components/common/ReadableProse";
 import { useApp } from "../../contexts/AppContext";
 import type { RouteKey } from "../../types/models";
@@ -72,7 +63,6 @@ export function SimulationPage({
     setCurrentSessionId,
     setCurrentScenarioVersionId,
     loadAgentMessages,
-    setActiveDocTarget,
     isWorkspaceReadOnly,
     workspaceReturnRoute,
     setWorkspaceReturnRoute,
