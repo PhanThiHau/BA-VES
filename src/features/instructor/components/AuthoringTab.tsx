@@ -321,6 +321,7 @@ export function AuthoringTab({
   });
   const [loadingDefinition, setLoadingDefinition] = useState(false);
   const [savingDefinition, setSavingDefinition] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const syncSprints = (next: SprintPlan[]) => {
     setSprints(next);
@@ -819,9 +820,10 @@ export function AuthoringTab({
         setNewAppForm({ code: "", name: "" });
       }
 
+      const normalizedCode = newScenForm.code.trim().toUpperCase();
       const created = await scenarioAuthoringService.createScenario({
         applicationId,
-        code: newScenForm.code.toUpperCase(),
+        code: normalizedCode,
         title: newScenForm.title.trim(),
         description: blueprint.businessProblem.trim() || newScenForm.title.trim(),
         summary: blueprint.summary.trim() || newScenForm.title.trim(),
@@ -835,7 +837,7 @@ export function AuthoringTab({
       });
 
       const versionId = created.initialVersionId || created.currentDraftVersionId || created.id;
-      const scenarioCode = created.code || newScenForm.code.toUpperCase();
+      const scenarioCode = (created.code || normalizedCode).trim();
 
       try {
         await scenarioAuthoringService.updateDefinition(versionId, {
@@ -893,9 +895,10 @@ export function AuthoringTab({
       setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
       setAppMode("existing");
       setNewAppForm({ code: "", name: "" });
-      setActiveSubTab("blueprint");
-      toast.alert("Đã tạo kịch bản nháp. Tiếp tục thêm Personas / Knowledge / Events rồi lưu định nghĩa.");
-      setWorkspaceSection("list");
+      setWorkspaceSection("editor");
+      setActiveSubTab("personas");
+      document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+      toast.success("Đã tạo kịch bản nháp! Tiếp tục thêm Personas và Knowledge rồi gửi Expert duyệt.");
     } catch (err) {
       toast.alert(err instanceof Error ? err.message : "Không tạo được kịch bản trên máy chủ.");
     } finally {
@@ -934,18 +937,51 @@ export function AuthoringTab({
   };
 
   const handleSubmitForReview = async (scId: string) => {
-    if (!activeDbId) return;
+    if (!activeDbId || submittingReview) return;
+    if (!blueprint.businessContext.trim() || !blueprint.businessProblem.trim() || !blueprint.businessObjectives.trim()) {
+      toast.error("Cần điền đủ Bối cảnh, Vấn đề và Mục tiêu ở bước 1 trước khi gửi duyệt.");
+      setActiveSubTab("blueprint");
+      return;
+    }
+    if (!sprintsAreValid(sprints)) {
+      toast.error("Cần ít nhất 1 sprint hợp lệ (có nhiệm vụ và thời hạn) trước khi gửi duyệt.");
+      setActiveSubTab("blueprint");
+      return;
+    }
+    if (scenarioPersonas.length === 0) {
+      toast.error("Cần thêm ít nhất 1 Persona ở bước 2 trước khi gửi Expert duyệt.");
+      setActiveSubTab("personas");
+      return;
+    }
+    const payload = buildSavePayload();
+    const coveredPersonaCodes = new Set(
+      (payload.knowledgeItems || []).flatMap((k) => (k.accessList || []).map((a) => a.personaCode))
+    );
+    const missingKnowledgePersonas = (payload.personas || [])
+      .filter((p) => !coveredPersonaCodes.has(p.code))
+      .map((p) => p.name);
+    if (missingKnowledgePersonas.length > 0) {
+      toast.error(
+        `Mỗi Persona cần được gán ít nhất 1 Knowledge ở bước 3. Còn thiếu: ${missingKnowledgePersonas.join(", ")}.`
+      );
+      setActiveSubTab("knowledge");
+      return;
+    }
+
+    setSubmittingReview(true);
     try {
       // Persist latest draft before submit so Expert sees full definition.
       if (!readOnly) {
-        await scenarioAuthoringService.updateDefinition(activeDbId, buildSavePayload());
+        await scenarioAuthoringService.updateDefinition(activeDbId, payload);
       }
       await scenarioAuthoringService.submitForReview(activeDbId);
       onSubmitForReview(scId);
       onUpdateScenario?.(scId, { status: "Chờ duyệt" });
-      toast.alert("Đã gửi kịch bản cho Expert duyệt.");
+      toast.success("Đã gửi kịch bản cho Expert duyệt!");
     } catch (err) {
-      toast.alert(err instanceof Error ? err.message : "Không gửi được yêu cầu duyệt.");
+      toast.error(err instanceof Error ? err.message : "Không gửi được yêu cầu duyệt.");
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -1357,7 +1393,7 @@ export function AuthoringTab({
             {newScenForm.title.trim() || "Kịch bản mới (chưa lưu)"}
           </p>
           <p className="mt-1 text-[11px] text-slate">
-            Điền blueprint bên dưới rồi bấm Tạo kịch bản. Sau khi lưu sẽ chuyển về danh sách.
+            Điền Blueprint doanh nghiệp bên dưới rồi bấm Tạo kịch bản. Sau khi tạo sẽ chuyển thẳng sang bước thêm Personas & Knowledge.
           </p>
         </div>
       )}
@@ -1546,10 +1582,12 @@ export function AuthoringTab({
                     ) : (
                       <Button
                         size="sm"
+                        disabled={submittingReview || savingDefinition}
                         onClick={() => void handleSubmitForReview(currentScenario.scenarioId)}
                         className="gap-1.5 text-xs bg-navy text-white"
                       >
-                        <CheckCircle2 size={14} /> Gửi Expert duyệt
+                        <CheckCircle2 size={14} />
+                        {submittingReview ? "Đang gửi..." : "Gửi Expert duyệt"}
                       </Button>
                     )}
                   </>
@@ -1572,20 +1610,32 @@ export function AuthoringTab({
                 { id: "rules", label: `4. Business rules (${businessRules.length})` },
                 { id: "events", label: `5. Events (${scenarioEvents.length})` },
                 { id: "rubrics", label: "6. Rubrics" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveSubTab(tab.id as typeof activeSubTab)}
-                  className={classNames(
-                    "rounded-xl px-3.5 py-2 text-xs font-bold",
-                    activeSubTab === tab.id
-                      ? "bg-[#2f638c] text-white"
-                      : "border border-[#d9e4ec] bg-white text-slate"
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              ].map((tab) => {
+                const lockedUntilCreated = isCreatingNew && tab.id !== "blueprint";
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={lockedUntilCreated}
+                    title={
+                      lockedUntilCreated
+                        ? "Hãy bấm 'Tạo kịch bản' ở bước 1 trước để mở các bước tiếp theo"
+                        : undefined
+                    }
+                    onClick={() => setActiveSubTab(tab.id as typeof activeSubTab)}
+                    className={classNames(
+                      "rounded-xl px-3.5 py-2 text-xs font-bold transition",
+                      activeSubTab === tab.id
+                        ? "bg-[#2f638c] text-white"
+                        : lockedUntilCreated
+                          ? "cursor-not-allowed border border-[#d9e4ec] bg-slate-50 text-slate/45"
+                          : "border border-[#d9e4ec] bg-white text-slate hover:border-[#2f638c]/40 cursor-pointer"
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
