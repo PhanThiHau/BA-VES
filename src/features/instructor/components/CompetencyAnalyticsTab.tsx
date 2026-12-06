@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "../../../utils/systemToast";
 import {
   BarChart3,
@@ -69,9 +69,13 @@ export function CompetencyAnalyticsTab() {
     };
 
     const learnerHeader =
-      "LearnerId,FullName,Email,SessionsStarted,Submissions,FinalizedReviews,AvgAiScore,AvgFinalScore";
-    const learnerRows = (analytics.learnerSummaries || []).map((row) =>
-      [
+      "LearnerId,FullName,Email,SessionsStarted,Submissions,FinalizedReviews,AvgAiScore,AvgFinalScore,VarianceDelta";
+    const learnerRows = (analytics.learnerSummaries || []).map((row) => {
+      const delta =
+        row.averageAiScore != null && row.averageFinalScore != null
+          ? Math.round(row.averageFinalScore) - Math.round(row.averageAiScore)
+          : "";
+      return [
         row.learnerId,
         esc(row.fullName),
         esc(row.email),
@@ -80,8 +84,9 @@ export function CompetencyAnalyticsTab() {
         row.finalizedReviewsCount,
         row.averageAiScore ?? "",
         row.averageFinalScore ?? "",
-      ].join(",")
-    );
+        delta,
+      ].join(",");
+    });
 
     const benchHeader = "CriterionCode,CriterionName,MaxScore,AverageScore,AchievementPercent,EvaluatedCount";
     const benchRows = (analytics.criterionBenchmarks || []).map((b) =>
@@ -222,12 +227,18 @@ export function CompetencyAnalyticsTab() {
                 <th className="px-4 py-3.5 text-center">Bài đã nộp</th>
                 <th className="px-4 py-3.5 text-center">Đã thẩm định</th>
                 <th className="px-4 py-3.5 text-center">Điểm AI trung bình</th>
-                <th className="px-4 py-3.5 text-center">Điểm giảng viên</th>
+                <th className="px-4 py-3.5 text-center">Điểm chuyên gia / GV</th>
+                <th className="px-4 py-3.5 text-center">Độ lệch (Δ)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e6edf2]">
               {learners.length > 0 ? (
-                learners.map((row) => (
+                learners.map((row) => {
+                  const delta =
+                    row.averageAiScore != null && row.averageFinalScore != null
+                      ? Math.round(row.averageFinalScore) - Math.round(row.averageAiScore)
+                      : null;
+                  return (
                   <tr key={row.learnerId} className="hover:bg-[#f8fafc] transition-colors">
                     <td className="px-5 py-4">
                       <strong className="text-xs font-bold text-[#132d49]">{row.fullName}</strong>
@@ -270,11 +281,28 @@ export function CompetencyAnalyticsTab() {
                         {row.averageFinalScore != null ? `${Math.round(row.averageFinalScore)}đ` : "Chưa chấm"}
                       </span>
                     </td>
+                    <td className="px-4 py-4 text-center">
+                      <span
+                        className={classNames(
+                          "inline-flex min-w-10 justify-center rounded-lg px-2 py-1 font-mono text-xs font-bold",
+                          delta == null
+                            ? "text-slate"
+                            : delta > 0
+                              ? "bg-[#e8f5ef] text-[#2d7b60]"
+                              : delta < 0
+                                ? "bg-[#fff1dd] text-[#9b681d]"
+                                : "bg-slate/10 text-navy"
+                        )}
+                      >
+                        {delta == null ? "—" : delta > 0 ? `+${delta}` : String(delta)}
+                      </span>
+                    </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-xs text-[#667d93]">
+                  <td colSpan={7} className="py-12 text-center text-xs text-[#667d93]">
                     {loading
                       ? "Đang tải dữ liệu học viên..."
                       : "Chưa có dữ liệu thống kê năng lực cho lớp này. Học viên chưa nộp bài hoặc chưa có bài làm được chấm điểm."}

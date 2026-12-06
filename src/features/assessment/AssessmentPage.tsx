@@ -1,5 +1,6 @@
-import { ArrowLeft, ArrowRight, Award, BarChart3, CheckCircle2, Download, Eye, MessageSquare, RefreshCcw, Target, Loader2, ClipboardCheck, X } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { ArrowLeft, ArrowRight, Award, BarChart3, CheckCircle2, Clock, Download, Eye, MessageSquare, RefreshCcw, Scale, ShieldAlert, Target, Loader2, ClipboardCheck, X } from "lucide-react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -8,6 +9,7 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 import type { RouteKey } from "../../types/models";
 import { useApp } from "../../contexts/AppContext";
+import { ApiError } from "../../services/apiClient";
 import {
   assessmentService,
   type AIFeedbackCriterionScoreDto,
@@ -18,6 +20,32 @@ import { artifactService } from "../../services/artifactService";
 import { simulationService, type SprintBoardDto } from "../../services/simulationService";
 import { getAiGradeReadiness } from "../../utils/aiGradeReadiness";
 import { resolveBabokAreaMeta, sortBabokAreas } from "./babokCatalog";
+import { BabokRadarChart } from "./BabokRadarChart";
+import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
+
+function readSubmissionIdFromUrl(): number | null {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const fromSearch = searchParams.get("submissionId");
+    const hashQuery = window.location.hash.includes("?")
+      ? window.location.hash.slice(window.location.hash.indexOf("?"))
+      : "";
+    const fromHash = hashQuery ? new URLSearchParams(hashQuery).get("submissionId") : null;
+    const raw = fromSearch || fromHash;
+    if (!raw) return null;
+    const n = Number.parseInt(raw, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatDelta(delta: number | null): string {
+  if (delta == null) return "—";
+  const rounded = Math.round(delta * 10) / 10;
+  if (rounded > 0) return `+${rounded}`;
+  return String(rounded);
+}
 
 interface KnowledgeAreaScore {
   code: string;
@@ -154,13 +182,14 @@ export function AssessmentPage({
     isWorkspaceReadOnly,
     setHistoryReviewPanel,
   } = useApp();
-  const submissionId = currentSubmissionId;
-  const reportRef = useRef<HTMLDivElement>(null);
+  const urlSubmissionId = embedded ? null : readSubmissionIdFromUrl();
+  const submissionId = urlSubmissionId ?? currentSubmissionId;
   const autoGradeAttemptedRef = useRef<number | null>(null);
 
   const [report, setReport] = useState<FinalSubmissionReportDto | null>(null);
   const [aiFeedback, setAiFeedback] = useState<AIPracticeFeedbackDto | null>(null);
   const [babokAreas, setBabokAreas] = useState<KnowledgeAreaScore[]>([]);
+  const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [isRequestingReview, setIsRequestingReview] = useState(false);
@@ -177,24 +206,154 @@ export function AssessmentPage({
     }, 4500);
   };
 
-  const exportPdf = () => {
-    const node = reportRef.current;
-    if (!node) return;
-    const popup = window.open("", "_blank", "noopener,noreferrer,width=960,height=720");
-    if (!popup) {
-      window.print();
-      return;
+  const calibrationRows = useMemo(() => {
+    const aiList = aiFeedback?.criterionScores ?? report?.aiFeedback?.criterionScores ?? [];
+    const expertList = report?.expertReview?.criterionScores ?? [];
+    const map = new Map<
+      string,
+      {
+        key: string;
+        code: string;
+        name: string;
+        maxScore: number;
+        aiScore: number | null;
+        expertScore: number | null;
+        delta: number | null;
+        aiComment: string | null;
+        evidenceSnippet: string | null;
+        expertComment: string | null;
+      }
+    >();
+
+    for (const c of aiList) {
+      const key = String(c.rubricCriterionId || c.criterionCode);
+      map.set(key, {
+        key,
+        code: c.criterionCode,
+        name: c.criterionName,
+        maxScore: c.maxScore,
+        aiScore: Number(c.score),
+        expertScore: null,
+        delta: null,
+        aiComment: c.comment,
+        evidenceSnippet: c.evidenceSnippet,
+        expertComment: null,
+      });
     }
-    popup.document.write(`<!doctype html><html><head><title>Báo cáo năng lực BA-VES #${submissionId ?? ""}</title>
-      <style>
-        body{font-family:Segoe UI,Arial,sans-serif;color:#102a43;padding:24px;line-height:1.45}
-        h1{font-size:20px;margin:0 0 8px} h2{font-size:14px;margin:18px 0 8px}
-        .muted{color:#667d93;font-size:12px} .box{border:1px solid #d9e4ec;border-radius:8px;padding:12px;margin:8px 0}
-        ul{margin:6px 0 0 18px} strong.score{font-size:28px}
-      </style></head><body>${node.innerHTML}</body></html>`);
-    popup.document.close();
-    popup.focus();
-    popup.print();
+
+    for (const e of expertList) {
+      const key = String(e.rubricCriterionId || e.criterionCode);
+      const existing = map.get(key);
+      const expertScore = Number(e.score);
+      if (existing) {
+        existing.expertScore = expertScore;
+        existing.delta = existing.aiScore != null ? expertScore - existing.aiScore : null;
+        existing.expertComment = e.comment;
+      } else {
+        map.set(key, {
+          key,
+          code: e.criterionCode,
+          name: e.criterionName,
+          maxScore: e.maxScore,
+          aiScore: null,
+          expertScore,
+          delta: null,
+          aiComment: null,
+          evidenceSnippet: null,
+          expertComment: e.comment,
+        });
+      }
+    }
+
+    return Array.from(map.values());
+  }, [aiFeedback, report]);
+
+  const overallDelta = useMemo(() => {
+    const ai = aiFeedback?.suggestedScore;
+    const exp = report?.expertReview?.finalScore;
+    if (ai == null || exp == null) return null;
+    return Math.round(Number(exp)) - Math.round(Number(ai));
+  }, [aiFeedback?.suggestedScore, report?.expertReview?.finalScore]);
+
+  const exportPdf = () => {
+    if (!report && !aiFeedback) return;
+    const aiTotal =
+      aiFeedback?.suggestedScore != null ? `${Math.round(Number(aiFeedback.suggestedScore))}/100` : "—";
+    const expTotal =
+      report?.expertReview?.finalScore != null
+        ? `${Math.round(Number(report.expertReview.finalScore))}/100`
+        : "Chưa chấm";
+    const finalDisplay = currentScore != null ? `${currentScore}/100` : "—";
+
+    const babokRowsHtml = babokAreas
+      .map(
+        (a) =>
+          `<tr><td><strong>${escapePrintHtml(a.code)}</strong> — ${escapePrintHtml(a.name)}</td><td class="num">${a.score != null ? `${a.score}%` : "—"}</td><td class="num">${a.evidenceCount}</td></tr>`
+      )
+      .join("");
+
+    const calRowsHtml = calibrationRows
+      .map((row) => {
+        const deltaClass = row.delta == null ? "" : row.delta > 0 ? "pos" : row.delta < 0 ? "neg" : "";
+        return `<tr>
+          <td><strong>${escapePrintHtml(row.code)}</strong> · ${escapePrintHtml(row.name)}</td>
+          <td class="num">${row.aiScore != null ? `${row.aiScore}/${row.maxScore}` : "—"}</td>
+          <td class="num">${row.expertScore != null ? `${row.expertScore}/${row.maxScore}` : "Chờ chấm"}</td>
+          <td class="num ${deltaClass}">${escapePrintHtml(formatDelta(row.delta))}</td>
+          <td>${escapePrintHtml(row.expertComment || row.aiComment || "—")}${
+            row.evidenceSnippet
+              ? `<div class="evidence">Bằng chứng: ${escapePrintHtml(row.evidenceSnippet)}</div>`
+              : ""
+          }</td>
+        </tr>`;
+      })
+      .join("");
+
+    const strengthsHtml = learnerStrengths.length
+      ? `<ul>${learnerStrengths.map((s) => `<li>${escapePrintHtml(s)}</li>`).join("")}</ul>`
+      : `<p class="muted">Chưa có ghi nhận điểm mạnh.</p>`;
+    const weaknessesHtml = learnerWeaknesses.length
+      ? `<ul>${learnerWeaknesses.map((w) => `<li>${escapePrintHtml(w)}</li>`).join("")}</ul>`
+      : `<p class="muted">Chưa có ghi nhận cơ hội cải thiện.</p>`;
+
+    const bodyHtml = `
+      <div class="eyebrow">BA-VES · Báo cáo đánh giá năng lực &amp; hiệu chuẩn điểm số (BABOK® v3)</div>
+      <h1>Báo cáo Tổng kết Năng lực Thực chiến</h1>
+      <p class="muted">Bài nộp #${escapePrintHtml(submissionId ?? "—")} · Phiên #${escapePrintHtml(report?.sessionId ?? currentSessionId ?? "—")} · Ngày xuất: ${escapePrintHtml(new Date().toLocaleString("vi-VN"))}</p>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Điểm hiển thị</div><div class="kpi-value">${escapePrintHtml(finalDisplay)}</div></div>
+        <div class="kpi"><div class="kpi-label">Điểm đề xuất AI</div><div class="kpi-value">${escapePrintHtml(aiTotal)}</div></div>
+        <div class="kpi"><div class="kpi-label">Điểm Chuyên gia (Δ ${escapePrintHtml(formatDelta(overallDelta))})</div><div class="kpi-value">${escapePrintHtml(expTotal)}</div></div>
+      </div>
+
+      <h2>1. Nhận xét tổng quan</h2>
+      <div class="box">
+        <p><strong>${escapePrintHtml(overallDetail.headline)}</strong></p>
+        ${overallDetail.sections.map((s) => `<p><strong>${escapePrintHtml(s.label)}:</strong> ${escapePrintHtml(s.body)}</p>`).join("")}
+        ${report?.expertReview?.overallFeedback ? `<p><strong>Nhận xét Chuyên gia:</strong> ${escapePrintHtml(report.expertReview.overallFeedback)}</p>` : ""}
+      </div>
+
+      <h2>2. Hồ sơ 6 vùng tri thức BABOK® v3</h2>
+      ${
+        babokAreas.length > 0
+          ? `<table><thead><tr><th>Vùng tri thức</th><th class="num">Điểm</th><th class="num">Số tiêu chí</th></tr></thead><tbody>${babokRowsHtml}</tbody></table>`
+          : `<p class="muted">Chưa có dữ liệu điểm vùng tri thức.</p>`
+      }
+
+      <h2>3. Ma trận hiệu chuẩn điểm số (AI vs. Chuyên gia) &amp; Bằng chứng</h2>
+      ${
+        calibrationRows.length > 0
+          ? `<table><thead><tr><th>Tiêu chí Rubric</th><th class="num">AI</th><th class="num">Chuyên gia</th><th class="num">Độ lệch (Δ)</th><th>Nhận xét &amp; Bằng chứng</th></tr></thead><tbody>${calRowsHtml}</tbody></table>`
+          : `<p class="muted">Chưa có chi tiết tiêu chí chấm điểm.</p>`
+      }
+
+      <h2>4. Điểm mạnh &amp; Cơ hội cải thiện</h2>
+      <div class="box"><strong>Điểm mạnh:</strong>${strengthsHtml}</div>
+      <div class="box"><strong>Cơ hội cải thiện:</strong>${weaknessesHtml}</div>
+    `;
+
+    printStructuredReport(`Báo cáo năng lực BA-VES #${submissionId ?? ""}`, bodyHtml);
   };
 
   const resolveSubmissionFromSession = async (sessionId: number): Promise<number | null> => {
@@ -212,11 +371,12 @@ export function AssessmentPage({
 
   const loadAssessment = async (explicitSubmissionId?: number | null) => {
     const sid = explicitSubmissionId ?? submissionId;
+    setAccessError(null);
     if (!sid) {
       setReport(null);
       setAiFeedback(null);
       setBabokAreas([]);
-      return { hasAiFeedback: false, submissionId: null as number | null };
+      return { hasAiFeedback: false, submissionId: null as number | null, blocked: false };
     }
     setLoading(true);
     try {
@@ -226,13 +386,50 @@ export function AssessmentPage({
         assessmentService.getBabokTasks(),
       ]);
 
+      const reportErr = repRes.status === "rejected" ? repRes.reason : null;
+      const fbErr = fbRes.status === "rejected" ? fbRes.reason : null;
+      const forbiddenErr =
+        (reportErr instanceof ApiError && reportErr.status === 403 && reportErr) ||
+        (fbErr instanceof ApiError && fbErr.status === 403 && fbErr) ||
+        null;
+      if (forbiddenErr) {
+        setReport(null);
+        setAiFeedback(null);
+        setBabokAreas([]);
+        setAccessError({
+          status: 403,
+          message:
+            "Truy cập bị từ chối (403 Forbidden) — Bạn không có quyền xem báo cáo đánh giá của học viên khác.",
+        });
+        return { hasAiFeedback: false, submissionId: sid, blocked: true };
+      }
+
+      if (
+        reportErr instanceof ApiError &&
+        reportErr.status === 404 &&
+        fbRes.status === "rejected"
+      ) {
+        setReport(null);
+        setAiFeedback(null);
+        setBabokAreas([]);
+        setAccessError({
+          status: 404,
+          message: `Không tìm thấy báo cáo cho bài nộp #${sid} (404 Not Found).`,
+        });
+        return { hasAiFeedback: false, submissionId: sid, blocked: true };
+      }
+
       let currentFeedback: AIPracticeFeedbackDto | null = null;
       if (repRes.status === "fulfilled" && repRes.value) {
         setReport(repRes.value);
         if (repRes.value.aiFeedback) {
           currentFeedback = repRes.value.aiFeedback;
           setAiFeedback(repRes.value.aiFeedback);
+        } else {
+          setAiFeedback(null);
         }
+      } else {
+        setReport(null);
       }
       if (fbRes.status === "fulfilled" && fbRes.value) {
         currentFeedback = fbRes.value;
@@ -288,10 +485,10 @@ export function AssessmentPage({
         setBabokAreas(sortBabokAreas(computedAreas));
       }
 
-      return { hasAiFeedback: Boolean(currentFeedback), submissionId: sid };
+      return { hasAiFeedback: Boolean(currentFeedback), submissionId: sid, blocked: false };
     } catch (err) {
       console.warn("Could not load assessment data:", err);
-      return { hasAiFeedback: false, submissionId: sid };
+      return { hasAiFeedback: false, submissionId: sid, blocked: false };
     } finally {
       setLoading(false);
     }
@@ -322,8 +519,8 @@ export function AssessmentPage({
       const board = await loadBoard();
       const readiness = getAiGradeReadiness(board);
 
-      let sid: number | null = null;
-      if (currentSessionId) {
+      let sid: number | null = urlSubmissionId;
+      if (sid == null && currentSessionId) {
         try {
           const list = await artifactService.getSessionSubmissions(currentSessionId);
           const belongsToSession =
@@ -342,9 +539,11 @@ export function AssessmentPage({
       if (cancelled) return;
       const loaded = await loadAssessment(sid);
 
-      // Chỉ tự chạy AI khi đã chốt hết sprint + nộp đủ docs (tránh chấm sớm).
+      // Chỉ tự chạy AI khi đã chốt hết sprint + nộp đủ docs (tránh chấm sớm) và không phải direct-link bị chặn quyền.
       if (
         !cancelled &&
+        !loaded.blocked &&
+        !urlSubmissionId &&
         readiness.ready &&
         loaded.submissionId &&
         !loaded.hasAiFeedback &&
@@ -379,7 +578,7 @@ export function AssessmentPage({
     return () => {
       cancelled = true;
     };
-  }, [currentSessionId, currentSubmissionId]);
+  }, [currentSessionId, currentSubmissionId, urlSubmissionId]);
 
   const gradeReadiness = getAiGradeReadiness(sprintBoard);
   const canRunAiGrade = gradeReadiness.ready && !readinessLoading;
@@ -487,7 +686,7 @@ export function AssessmentPage({
               </Button>
               <Button
                 onClick={handleReEvaluate}
-                disabled={isEvaluating || loading || !canRunAiGrade}
+                disabled={isEvaluating || loading || !canRunAiGrade || Boolean(accessError) || !submissionId}
                 title={
                   canRunAiGrade
                     ? "Chạy AI chấm điểm BABOK"
@@ -500,7 +699,7 @@ export function AssessmentPage({
               </Button>
               <Button
                 onClick={handleRequestHumanReview}
-                disabled={isRequestingReview}
+                disabled={isRequestingReview || Boolean(accessError) || !submissionId}
                 variant="secondary"
                 className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
               >
@@ -579,11 +778,41 @@ export function AssessmentPage({
         </div>
       )}
 
-      <div ref={reportRef}>
-      <h1 className="sr-only">Báo cáo đánh giá năng lực BA-VES</h1>
-      <p className="sr-only muted">
-        Bài nộp #{submissionId ?? "—"} · Phiên #{report?.sessionId ?? currentSessionId ?? "—"}
-      </p>
+      {accessError ? (
+        <Card className="border-red-200 bg-red-50/70 p-8 text-center">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-red-100 text-red-700">
+            <ShieldAlert size={24} />
+          </div>
+          <h2 className="mt-3 text-base font-bold text-red-900">
+            {accessError.status === 403 ? "Không có quyền truy cập (403 Forbidden)" : "Không tìm thấy báo cáo"}
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-red-800">{accessError.message}</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => navigate("progress")}>
+              Về Hồ sơ năng lực của tôi
+            </Button>
+            <Button size="sm" onClick={() => navigate("scenarios")}>
+              Thư viện kịch bản
+            </Button>
+          </div>
+        </Card>
+      ) : (
+      <div>
+      {submissionId && !loading && !aiFeedback && !report?.expertReview && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-xs text-amber-950">
+          <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" />
+          <div>
+            <p className="font-bold text-amber-900">
+              Bài nộp #{submissionId} đang ở trạng thái chờ xử lý / chưa hoàn tất chấm điểm
+            </p>
+            <p className="mt-0.5 leading-5">
+              Hệ thống chưa hiển thị điểm chính thức cho tới khi AI Assessor hoàn tất chấm bài hoặc Chuyên gia
+              chốt điểm hiệu chuẩn.
+              {canRunAiGrade ? " Bạn có thể bấm «Chạy AI Chấm điểm» ở thanh công cụ phía trên." : ""}
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
         {/* Overall Score Badge */}
@@ -598,10 +827,10 @@ export function AssessmentPage({
           <div className="mt-2">
             {currentScore != null ? (
               <Badge tone={currentScore >= 70 ? "green" : currentScore >= 50 ? "amber" : "red"}>
-                {currentScore >= 70 ? "Đạt yêu cầu năng lực" : "Cần hoàn thiện thêm"}
+                {report?.expertReview ? "Đã hiệu chuẩn (Finalized)" : currentScore >= 70 ? "Đạt yêu cầu (AI)" : "Cần hoàn thiện thêm"}
               </Badge>
             ) : (
-              <Badge tone="gray">Chưa chấm điểm</Badge>
+              <Badge tone="amber">Đang chờ chấm điểm</Badge>
             )}
           </div>
           <p className="mt-4 line-clamp-3 text-xs leading-5 text-slate">{overallDetail.headline}</p>
@@ -632,59 +861,199 @@ export function AssessmentPage({
               </strong>
             </div>
             <div className="flex justify-between">
+              <span className="text-slate">Độ lệch hiệu chuẩn (Δ):</span>
+              <strong
+                className={`font-mono font-bold ${
+                  overallDelta == null
+                    ? "text-slate"
+                    : overallDelta > 0
+                      ? "text-emerald-700"
+                      : overallDelta < 0
+                        ? "text-amber-700"
+                        : "text-navy"
+                }`}
+              >
+                {formatDelta(overallDelta)}
+              </strong>
+            </div>
+            <div className="flex justify-between">
               <span className="text-slate">Điểm hiển thị:</span>
               <strong className="text-navy font-mono font-bold">
-                {report?.finalScore != null ? `${Math.round(Number(report.finalScore))}/100` : "—"}
+                {report?.finalScore != null ? `${Math.round(Number(report.finalScore))}/100` : currentScore != null ? `${currentScore}/100` : "—"}
               </strong>
             </div>
           </div>
         </Card>
 
-        {/* Knowledge Areas */}
+        {/* Knowledge Areas + BABOK Radar Chart (F-RPT-01) */}
         <Card className="p-6 border-slate/15">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-navy">Vùng tri thức BABOK® v3</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-navy">Biểu đồ Radar &amp; 6 Vùng tri thức BABOK® v3</h2>
+              <p className="text-[11px] text-slate">
+                Tổng hợp điểm tiêu chí rubric theo 6 Knowledge Areas ({report?.expertReview ? "ưu tiên điểm Chuyên gia" : "theo AI Assessor"}).
+              </p>
+            </div>
             {aiFeedback?.confidence != null && (
               <span className="rounded-full bg-mist/40 px-2.5 py-1 text-[11px] font-bold text-navy">
-                Độ tin cậy: {Math.round(Number(aiFeedback.confidence) * 100)}%
+                Độ tin cậy AI: {Math.round(Number(aiFeedback.confidence) * 100)}%
               </span>
             )}
           </div>
 
           {babokAreas.length > 0 ? (
-            <div className="mt-6 grid gap-x-8 gap-y-5 md:grid-cols-2">
-              {babokAreas.map((skill) => (
-                <div key={skill.code}>
-                  <div className="mb-2 flex justify-between gap-2 text-xs font-semibold">
-                    <span className="text-navy">
-                      {skill.code} — {skill.name}
-                    </span>
-                    <strong className="shrink-0 font-mono text-navy">
-                      {skill.score != null ? `${skill.score}%` : "—"}
-                    </strong>
+            <div className="mt-5 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-center">
+              <div className="rounded-xl border border-slate/10 bg-[#f8fafc] p-3">
+                <BabokRadarChart
+                  compact
+                  areas={babokAreas.map((a) => ({ code: a.code, name: a.name, score: a.score }))}
+                />
+              </div>
+              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                {babokAreas.map((skill) => (
+                  <div key={skill.code}>
+                    <div className="mb-1.5 flex justify-between gap-2 text-xs font-semibold">
+                      <span className="text-navy">
+                        {skill.code} — {skill.name}
+                      </span>
+                      <strong className="shrink-0 font-mono text-navy">
+                        {skill.score != null ? `${skill.score}%` : "—"}
+                      </strong>
+                    </div>
+                    <ProgressBar
+                      value={skill.score ?? 0}
+                      color={
+                        skill.score == null
+                          ? "#cbd5e1"
+                          : skill.score >= 70
+                            ? "#102a43"
+                            : skill.score >= 60
+                              ? "#4f779d"
+                              : "#c58b52"
+                      }
+                    />
                   </div>
-                  <ProgressBar
-                    value={skill.score ?? 0}
-                    color={
-                      skill.score == null
-                        ? "#cbd5e1"
-                        : skill.score >= 70
-                          ? "#102a43"
-                          : skill.score >= 60
-                            ? "#4f779d"
-                            : "#c58b52"
-                    }
-                  />
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           ) : (
             <div className="py-12 text-center text-xs text-slate">
-              Đang tải danh mục vùng tri thức BABOK từ cơ sở dữ liệu...
+              {loading
+                ? "Đang tải danh mục vùng tri thức BABOK từ cơ sở dữ liệu..."
+                : "Chưa có dữ liệu điểm 6 vùng tri thức BABOK cho bài nộp này."}
             </div>
           )}
         </Card>
       </div>
+
+      {/* Score Calibration Matrix: AI vs. Human Expert (F-RPT-02) */}
+      <Card className="mt-6 overflow-hidden border-slate/15">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate/10 bg-[#f8fafc] px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Scale className="text-navy" size={20} />
+            <div>
+              <h2 className="text-base font-bold text-navy">
+                Ma trận hiệu chuẩn điểm số (AI vs. Chuyên gia)
+              </h2>
+              <p className="text-xs text-slate">
+                Đối chiếu song song điểm AI gợi ý và điểm Chuyên gia chính thức kèm độ lệch (Δ = Chuyên gia − AI).
+              </p>
+            </div>
+          </div>
+          <Badge tone={report?.expertReview ? "green" : "amber"}>
+            {report?.expertReview ? "Đã hiệu chuẩn" : "Đang chờ Chuyên gia chấm"}
+          </Badge>
+        </div>
+
+        {calibrationRows.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-slate/15 bg-white text-[11px] uppercase tracking-wider text-slate">
+                <tr>
+                  <th className="px-5 py-3">Tiêu chí Rubric</th>
+                  <th className="px-4 py-3 text-right">Điểm AI</th>
+                  <th className="px-4 py-3 text-right">Điểm Chuyên gia</th>
+                  <th className="px-4 py-3 text-right">Độ lệch (Δ)</th>
+                  <th className="px-5 py-3">Nhận xét hiệu chuẩn</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate/10">
+                {calibrationRows.map((row) => (
+                  <tr key={row.key} className="hover:bg-[#f8fafc]">
+                    <td className="px-5 py-3.5">
+                      <span className="font-mono text-[10px] font-bold text-brass">{row.code}</span>
+                      <p className="font-semibold text-navy">{row.name}</p>
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono font-bold text-navy">
+                      {row.aiScore != null ? `${row.aiScore}/${row.maxScore}` : "—"}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono font-bold text-navy">
+                      {row.expertScore != null ? (
+                        `${row.expertScore}/${row.maxScore}`
+                      ) : (
+                        <span className="font-sans text-[11px] font-normal text-slate">Chưa chấm</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono font-bold">
+                      <span
+                        className={
+                          row.delta == null
+                            ? "text-slate"
+                            : row.delta > 0
+                              ? "rounded bg-emerald-50 px-2 py-0.5 text-emerald-700"
+                              : row.delta < 0
+                                ? "rounded bg-amber-50 px-2 py-0.5 text-amber-700"
+                                : "rounded bg-slate-100 px-2 py-0.5 text-navy"
+                        }
+                      >
+                        {formatDelta(row.delta)}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-[11px] leading-5 text-slate">
+                      {row.expertComment || (row.expertScore == null ? "Chờ Chuyên gia đánh giá." : "Không có nhận xét thêm.")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t-2 border-slate/15 bg-[#f8fafc] font-bold text-navy">
+                <tr>
+                  <td className="px-5 py-3">Tổng điểm bài nộp (thang 100)</td>
+                  <td className="px-4 py-3 text-right font-mono">
+                    {aiFeedback?.suggestedScore != null ? `${Math.round(Number(aiFeedback.suggestedScore))}/100` : "—"}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono">
+                    {report?.expertReview?.finalScore != null
+                      ? `${Math.round(Number(report.expertReview.finalScore))}/100`
+                      : "Chưa chấm"}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono">
+                    <span
+                      className={
+                        overallDelta == null
+                          ? "text-slate"
+                          : overallDelta > 0
+                            ? "text-emerald-700"
+                            : overallDelta < 0
+                              ? "text-amber-700"
+                              : "text-navy"
+                      }
+                    >
+                      {formatDelta(overallDelta)}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3 text-[11px] font-normal text-slate">
+                    {report?.expertReview?.overallFeedback || "Sau khi Chuyên gia chốt điểm, cột độ lệch Δ sẽ hiển thị tự động."}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <div className="px-6 py-8 text-center text-xs text-slate">
+            Chưa có dữ liệu tiêu chí chấm điểm để lập ma trận hiệu chuẩn.
+          </div>
+        )}
+      </Card>
 
       {/* Observed Criteria / Underlying Competencies */}
       <Card className="mt-6 p-6 border-slate/15">
@@ -718,6 +1087,11 @@ export function AssessmentPage({
                     <ProgressBar value={percent} />
                   </div>
                   <p className="mt-3 line-clamp-2 text-[11px] leading-5 text-slate">{detail.verdict}</p>
+                  {crit.evidenceSnippet && (
+                    <p className="mt-2 line-clamp-2 rounded-lg border border-brass/20 bg-[#fbf6ec] px-2.5 py-1.5 text-[11px] italic text-navy/90">
+                      Bằng chứng: “{crit.evidenceSnippet}”
+                    </p>
+                  )}
 
                   <button
                     type="button"
@@ -725,7 +1099,7 @@ export function AssessmentPage({
                     className="mt-3 inline-flex items-center gap-1.5 self-start rounded-lg border border-navy/15 bg-mist/30 px-2.5 py-1.5 text-[11px] font-bold text-navy transition hover:bg-mist/50"
                   >
                     <Eye size={13} />
-                    Xem chi tiết
+                    Xem chi tiết &amp; bằng chứng
                   </button>
                 </div>
               );
@@ -837,6 +1211,7 @@ export function AssessmentPage({
       )}
 
       </div>
+      )}
 
       {detailCriterion ? (
         <CriterionDetailModal
@@ -871,9 +1246,9 @@ function OverallFeedbackModal({
   detail: ReturnType<typeof parseOverallFeedback>;
   onClose: () => void;
 }) {
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
       onClick={onClose}
       role="presentation"
     >
@@ -955,7 +1330,8 @@ function OverallFeedbackModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -970,9 +1346,9 @@ function CriterionDetailModal({
   const percent =
     criterion.maxScore > 0 ? Math.round((criterion.score / criterion.maxScore) * 100) : 0;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
       onClick={onClose}
       role="presentation"
     >
@@ -1045,8 +1421,21 @@ function CriterionDetailModal({
             )}
           </section>
 
+          {criterion.evidenceSnippet && (
+            <section className="rounded-xl border border-brass/30 bg-[#fbf6ec] p-4">
+              <h4 className="text-[11px] font-bold uppercase tracking-wide text-brass">
+                3. Bằng chứng trích dẫn (Evidence)
+              </h4>
+              <p className="mt-2 whitespace-pre-wrap text-xs italic leading-6 text-navy">
+                “{criterion.evidenceSnippet}”
+              </p>
+            </section>
+          )}
+
           <section className="rounded-xl border border-brass/30 bg-[#fff8ee] p-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-wide text-brass">3. Gợi ý cải thiện</h4>
+            <h4 className="text-[11px] font-bold uppercase tracking-wide text-brass">
+              {criterion.evidenceSnippet ? "4. Gợi ý cải thiện" : "3. Gợi ý cải thiện"}
+            </h4>
             <p className="mt-2 text-xs leading-6 text-navy">
               {detail.action || "Tiếp tục đối chiếu tiêu chí này với Docs và bằng chứng phỏng vấn ở vòng làm việc tiếp theo."}
             </p>
@@ -1059,6 +1448,7 @@ function CriterionDetailModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

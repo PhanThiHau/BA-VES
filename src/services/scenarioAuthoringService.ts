@@ -119,7 +119,7 @@ export interface AuthoringPersonaDto {
 export interface KnowledgeAccessDto {
   personaId: number;
   personaName: string;
-  accessType: number;
+  accessType: number | string;
   disclosureRule?: string;
   isHidden: boolean;
 }
@@ -129,8 +129,8 @@ export interface AuthoringKnowledgeItemDto {
   code: string;
   title: string;
   content: string;
-  category: number;
-  importance: number;
+  category: number | string;
+  importance: number | string;
   accessList: KnowledgeAccessDto[];
 }
 
@@ -140,14 +140,14 @@ export interface AuthoringBusinessRuleDto {
   title: string;
   description: string;
   isHidden: boolean;
-  importance: number;
+  importance: number | string;
 }
 
 export interface AuthoringScenarioEventDto {
   id: number;
   title: string;
   description: string;
-  triggerType: number;
+  triggerType: number | string;
   triggerConditionJson?: string;
   eventContent: string;
   displayOrder: number;
@@ -170,7 +170,7 @@ export interface ScenarioDefinitionDto {
   inScope?: string;
   outOfScope?: string;
   knownConstraints?: string;
-  difficulty: number;
+  difficulty: number | string;
   isFreeAccess?: boolean;
   isPublished: boolean;
   createdAt: string;

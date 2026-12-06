@@ -28,6 +28,7 @@ import {
   type ScenarioReviewQueueItemDto,
 } from "../../services/scenarioAuthoringService";
 import { sprintsFromDefinition } from "../instructor/components/sprintAssignment";
+import { difficultyFromApi, eventTriggerFromApi } from "../instructor/instructorData";
 
 const DIFFICULTY_LABEL: Record<number, string> = {
   0: "Beginner",
@@ -58,14 +59,15 @@ function splitSprints(
 }
 
 function formatEventTrigger(ev: AuthoringScenarioEventDto): string {
-  const raw = (ev.triggerConditionJson || "").trim();
-  const match = raw.match(/"afterSprintNo"\s*:\s*(\d+)/);
-  if (ev.triggerType === 4 || match) {
+  const trigger = eventTriggerFromApi(ev.triggerType, ev.triggerConditionJson);
+  if (trigger === "after_sprint_ends") {
+    const raw = (ev.triggerConditionJson || "").trim();
+    const match = raw.match(/"afterSprintNo"\s*:\s*(\d+)/);
     const sprintNo = match ? Number(match[1]) : 1;
     return `Sau khi kết thúc Sprint ${sprintNo}`;
   }
-  if (ev.triggerType === 1) return "Theo số tin nhắn";
-  if (ev.triggerType === 2) return "Theo thời gian đã trôi";
+  if (trigger === "message_count") return "Theo số tin nhắn";
+  if (trigger === "time_elapsed") return "Theo thời gian đã trôi";
   return "Kích hoạt thủ công";
 }
 
@@ -154,7 +156,7 @@ export function ScenarioApprovalTab() {
       inScope: definition?.inScope || selected.inScope || "",
       outOfScope: definition?.outOfScope || selected.outOfScope || "",
       constraints: definition?.knownConstraints || selected.knownConstraints || "",
-      difficulty: definition?.difficulty ?? 1,
+      difficulty: difficultyFromApi(definition?.difficulty),
       personas: definition?.personas || [],
       knowledge: definition?.knowledgeItems || [],
       rules: definition?.businessRules || [],

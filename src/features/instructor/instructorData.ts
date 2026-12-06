@@ -58,8 +58,9 @@ export interface KnowledgePersonaAccess {
 export function knowledgeAccessTypeFromApi(
   value: number | string | undefined | null
 ): KnowledgeAccessLevel {
-  if (value === 1 || value === "Partial") return "Partial";
-  if (value === 2 || value === "DoesNotKnow") return "DoesNotKnow";
+  const key = String(value ?? "").trim().toLowerCase();
+  if (value === 1 || key === "1" || key === "partial") return "Partial";
+  if (value === 2 || key === "2" || key === "doesnotknow") return "DoesNotKnow";
   return "Knows";
 }
 
@@ -67,6 +68,49 @@ export function knowledgeAccessTypeToApi(accessType: KnowledgeAccessLevel): numb
   if (accessType === "Partial") return 1;
   if (accessType === "DoesNotKnow") return 2;
   return 0;
+}
+
+export function difficultyFromApi(value: number | string | undefined | null): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value <= 0 ? 0 : value >= 2 ? 2 : 1;
+  }
+  const key = String(value ?? "").trim().toLowerCase();
+  if (key === "0" || key === "beginner") return 0;
+  if (key === "2" || key === "advanced") return 2;
+  return 1;
+}
+
+export function knowledgeCategoryFromApi(
+  value: number | string | undefined | null
+): AgentKnowledgeItem["category"] {
+  const key = String(value ?? "").trim().toLowerCase();
+  if (value === 1 || key === "1" || key === "process") return "Thực tế quy trình";
+  if (value === 2 || key === "2" || key === "data") return "Ràng buộc dữ liệu";
+  if (value === 4 || key === "4" || key === "system") return "Kiến trúc hệ thống";
+  return "Quy tắc nghiệp vụ";
+}
+
+export function importanceFromApi(value: number | string | undefined | null): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.max(0, Math.min(3, Math.floor(value)));
+  }
+  const key = String(value ?? "").trim().toLowerCase();
+  if (key === "0" || key === "low") return 0;
+  if (key === "1" || key === "medium") return 1;
+  if (key === "3" || key === "critical") return 3;
+  return 2;
+}
+
+export function eventTriggerFromApi(
+  value: number | string | undefined | null,
+  conditionJson?: string | null
+): ScenarioEventTriggerType {
+  const key = String(value ?? "").trim().toLowerCase();
+  if (value === 4 || key === "4" || key === "aftersprintends") return "after_sprint_ends";
+  if (value === 1 || key === "1" || key === "messagecount") return "message_count";
+  if (value === 2 || key === "2" || key === "timeelapsed") return "time_elapsed";
+  if (conditionJson && /"afterSprintNo"\s*:\s*\d+/i.test(conditionJson)) return "after_sprint_ends";
+  return "manual_instructor";
 }
 
 export interface AgentKnowledgeItem {

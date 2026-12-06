@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowLeft,
   ClipboardCheck,
   Eye,
@@ -11,6 +11,7 @@
 import { toast } from "../../utils/systemToast";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -41,6 +42,7 @@ function splitFeedbackPoints(text: string | null | undefined): string[] {
 export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const {
     openSessionWorkspace,
+    setCurrentSubmissionId,
     bumpWorkspaceEpoch,
     setCurrentSessionStatus,
     setWorkspaceReturnRoute,
@@ -316,9 +318,10 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
         )}
       </Card>
 
-      {selected ? (
+      {selected &&
+        createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs"
           onClick={() => setSelected(null)}
           role="presentation"
         >
@@ -435,6 +438,11 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
                                     {crit.comment}
                                   </p>
                                 ) : null}
+                                {crit.evidenceSnippet ? (
+                                  <p className="mt-1.5 line-clamp-2 rounded border border-brass/20 bg-[#fbf6ec] px-2 py-1 text-[11px] italic text-navy/90">
+                                    Bằng chứng: “{crit.evidenceSnippet}”
+                                  </p>
+                                ) : null}
                               </div>
                             );
                           }
@@ -452,6 +460,25 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
               <Button variant="secondary" size="sm" onClick={() => setSelected(null)}>
                 Đóng
               </Button>
+              {selected.latestSubmissionId ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const target = selected;
+                    setSelected(null);
+                    void openSessionWorkspace(
+                      target.sessionId,
+                      target.scenarioVersionId,
+                      selectedTitle
+                    );
+                    setCurrentSubmissionId(target.latestSubmissionId ?? null);
+                    navigate("assessment");
+                  }}
+                  className="gap-1.5 bg-navy text-white"
+                >
+                  <ClipboardCheck size={13} /> Mở báo cáo đầy đủ &amp; PDF
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="secondary"
@@ -476,13 +503,14 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
               >
                 <RefreshCw size={13} /> Làm lại
               </Button>
-              <Button size="sm" onClick={() => navigate("progress")} className="gap-1.5">
+              <Button size="sm" variant="secondary" onClick={() => navigate("progress")} className="gap-1.5">
                 <ArrowLeft size={13} /> Về Hồ sơ
               </Button>
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>,
+        document.body
+      )}
     </>
   );
 }
