@@ -5,7 +5,10 @@ const path = require("path");
 
 const isDev = process.env.NODE_ENV === "development";
 const DEV_SERVER_URL = "http://localhost:5173";
-// Các cổng localhost đã nằm sẵn trong CORS AllowedOrigins của Backend (không cần sửa Backend)
+const LIVE_APP_URL = process.env.BAVES_LIVE_URL || "https://www.baves.id.vn";
+const LIVE_APP_HOSTS = new Set(["baves.id.vn", "www.baves.id.vn"]);
+const FORCE_OFFLINE = process.env.BAVES_OFFLINE_ONLY === "1";
+// Các cổng localhost đã nằm sẵn trong CORS AllowedOrigins của Backend (dùng khi fallback offline)
 const PROD_SERVER_PORTS = [5174, 4200, 3000, 5173];
 
 const MIME_TYPES = {
@@ -46,7 +49,16 @@ function isSafeExternalUrl(url) {
 
 function isInternalAppUrl(url) {
   if (appBaseUrl && url.startsWith(appBaseUrl)) return true;
-  return url.startsWith(DEV_SERVER_URL) || url.startsWith("file://");
+  if (url.startsWith(DEV_SERVER_URL) || url.startsWith("file://")) return true;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:" && LIVE_APP_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
 }
 
 function startStaticServer(distDir) {
@@ -183,19 +195,57 @@ async function createWindow() {
     }
   });
 
-  // Tải trang từ Vite dev server (dev) hoặc server cục bộ phục vụ dist/ (production)
+  // Tải trang từ Vite dev server (dev) hoặc tự động đồng bộ bản mới nhất từ baves.id.vn
+  // (kèm fallback về bản dist/ cục bộ nếu máy không có mạng)
   if (isDev) {
     appBaseUrl = DEV_SERVER_URL;
     mainWindow.loadURL(DEV_SERVER_URL);
     mainWindow.webContents.openDevTools({ mode: "detach" });
   } else {
     const distDir = path.join(__dirname, "../dist");
-    const localUrl = await startStaticServer(distDir);
-    if (localUrl) {
-      appBaseUrl = localUrl;
-      mainWindow.loadURL(localUrl);
+    let fallenBackToOffline = false;
+
+    const loadOfflineFallback = async () => {
+      if (fallenBackToOffline || !mainWindow || mainWindow.isDestroyed()) return;
+      fallenBackToOffline = true;
+      const localUrl = staticServer ? appBaseUrl : await startStaticServer(distDir);
+      if (localUrl && mainWindow && !mainWindow.isDestroyed()) {
+        appBaseUrl = localUrl;
+        mainWindow.loadURL(localUrl).catch(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.loadFile(path.join(distDir, "index.html"));
+          }
+        });
+      } else if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.loadFile(path.join(distDir, "index.html"));
+      }
+    };
+
+    if (FORCE_OFFLINE) {
+      await loadOfflineFallback();
     } else {
-      mainWindow.loadFile(path.join(distDir, "index.html"));
+      mainWindow.webContents.on(
+        "did-fail-load",
+        (_event, errorCode, _errorDesc, validatedURL, isMainFrame) => {
+          // Bỏ qua ERR_ABORTED (-3) do redirect bình thường
+          if (!isMainFrame || errorCode === -3 || fallenBackToOffline) return;
+          if (validatedURL && validatedURL.startsWith("https://")) {
+            void loadOfflineFallback();
+          }
+        }
+      );
+
+      // Xóa HTTP cache (giữ nguyên localStorage/đăng nhập) để luôn tải bản UI mới nhất từ server
+      try {
+        await mainWindow.webContents.session.clearCache();
+      } catch {
+        // ignore cache clear failure
+      }
+
+      appBaseUrl = LIVE_APP_URL;
+      mainWindow.loadURL(LIVE_APP_URL).catch(() => {
+        void loadOfflineFallback();
+      });
     }
   }
 
