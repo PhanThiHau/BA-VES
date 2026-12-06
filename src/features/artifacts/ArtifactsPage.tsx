@@ -13,7 +13,6 @@ import {
   type ArtifactDto,
   type ArtifactTemplateDto,
   type ArtifactVersionDto,
-  type SubmissionDto,
 } from "../../services/artifactService";
 
 const tabs = [
@@ -53,27 +52,21 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   const [deliverablesList, setDeliverablesList] = useState<Deliverable[]>([]);
   const [backendArtifacts, setBackendArtifacts] = useState<ArtifactDto[]>([]);
   const [templates, setTemplates] = useState<ArtifactTemplateDto[]>([]);
-  const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   // Tải danh sách templates và artifacts thực tế từ backend
   const loadArtifactsData = async () => {
-    setIsLoading(true);
     try {
-      const [tmplsRes, artsRes, subsRes] = await Promise.allSettled([
+      const [tmplsRes, artsRes] = await Promise.allSettled([
         artifactService.getTemplates(),
         currentSessionId ? artifactService.getSessionArtifacts(currentSessionId) : Promise.resolve([]),
-        currentSessionId ? artifactService.getSessionSubmissions(currentSessionId) : Promise.resolve([]),
       ]);
 
       const tmpls = tmplsRes.status === "fulfilled" && Array.isArray(tmplsRes.value) ? tmplsRes.value : [];
       const arts = artsRes.status === "fulfilled" && Array.isArray(artsRes.value) ? artsRes.value : [];
-      const subs = subsRes.status === "fulfilled" && Array.isArray(subsRes.value) ? subsRes.value : [];
 
       setTemplates(tmpls);
       setBackendArtifacts(arts);
-      setSubmissions(subs);
 
       // Map real artifacts + uninstantiated templates into Deliverables list
       const mapped: Deliverable[] = [];
@@ -139,8 +132,6 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       }
     } catch (e) {
       console.warn("Could not load artifacts data:", e);
-    } finally {
-      setIsLoading(false);
     }
   };
 

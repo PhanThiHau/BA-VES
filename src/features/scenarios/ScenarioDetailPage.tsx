@@ -1,32 +1,17 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "../../utils/systemToast";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Building2,
-  Calendar,
-  CheckCircle2,
-  Clock3,
   Database,
-  FileCode,
   FileText,
-  FolderCheck,
-  Layers,
-  ListChecks,
   Loader2,
   MessageSquareText,
-  Network,
-  Play,
-  ShieldAlert,
-  Sparkles,
   Target,
   Users,
-  Waypoints,
   Workflow,
-  XCircle,
-  Zap,
 } from "lucide-react";
 import { catalogService, type ScenarioContextDto } from "../../services/catalogService";
 import { commerceService, entitlementCoversScenario, type OrderDto } from "../../services/commerceService";

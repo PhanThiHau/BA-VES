@@ -3,10 +3,6 @@ import { normalizeMultilineText } from "../../../components/common/ReadableProse
 import { scenarioAuthoringService } from "../../../services/scenarioAuthoringService";
 import { AuthoringTab } from "../../instructor/components/AuthoringTab";
 import {
-  initialKnowledgeItems,
-  initialPersonas,
-  initialScenarioEvents,
-  initialScenarios,
   type AgentKnowledgeItem,
   type ScenarioEventConfig,
   type ScenarioVersion,
@@ -37,10 +33,10 @@ function domainFromCode(code: string): ScenarioVersion["domain"] {
  * Sau Expert duyệt → publish vào Scenario Library (backend gắn IsFreeAccess).
  */
 export function AdminAuthoringTab() {
-  const [scenarios, setScenarios] = useState<ScenarioVersion[]>(initialScenarios);
-  const [personas, setPersonas] = useState<StakeholderPersona[]>(initialPersonas);
-  const [knowledgeItems, setKnowledgeItems] = useState<AgentKnowledgeItem[]>(initialKnowledgeItems);
-  const [events, setEvents] = useState<ScenarioEventConfig[]>(initialScenarioEvents);
+  const [scenarios, setScenarios] = useState<ScenarioVersion[]>([]);
+  const [personas, setPersonas] = useState<StakeholderPersona[]>([]);
+  const [knowledgeItems, setKnowledgeItems] = useState<AgentKnowledgeItem[]>([]);
+  const [events, setEvents] = useState<ScenarioEventConfig[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {

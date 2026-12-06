@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -49,9 +49,6 @@ import {
   Underline as UnderlineIcon,
   Strikethrough,
   Code,
-  Heading1,
-  Heading2,
-  Heading3,
   List,
   ListOrdered,
   Quote,

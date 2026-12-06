@@ -1,13 +1,10 @@
 import { useState, useEffect, type ReactNode } from "react";
 import {
-  Building2,
-  Download,
   Edit3,
   Plus,
   RefreshCw,
   Search,
   UserCheck,
-  Users,
   UserX,
   X,
   Check,
@@ -29,13 +26,7 @@ import { assessmentService, type BabokTaskDto } from "../../services/assessmentS
 import { cohortService, type CohortSummaryDto } from "../../services/cohortService";
 import { apiClient } from "../../services/apiClient";
 import { classNames } from "../../utils/format";
-import {
-  isAdminRole,
-  isExpertRole,
-  isInstructorRole,
-  isLearnerRole,
-  normalizeRole,
-} from "../../utils/roles";
+import { normalizeRole } from "../../utils/roles";
 import { AdminOverviewTab } from "./components/AdminOverviewTab";
 import { AdminAuthoringTab } from "./components/AdminAuthoringTab";
 import { AdminDomainsTab } from "./components/AdminDomainsTab";
@@ -299,11 +290,6 @@ export function AdminPage() {
       setIsSavingUser(false);
     }
   };
-
-  const learnerCount = overviewUsers.filter((u) => isLearnerRole(u.roles)).length;
-  const instructorCount = overviewUsers.filter((u) => isInstructorRole(u.roles)).length;
-  const expertCount = overviewUsers.filter((u) => isExpertRole(u.roles)).length;
-  const adminCount = overviewUsers.filter((u) => isAdminRole(u.roles)).length;
 
   const handleRefreshAll = async () => {
     setIsRefreshing(true);

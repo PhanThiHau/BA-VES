@@ -5,23 +5,14 @@ import { Button } from "../../components/ui/Button";
 import { useApp } from "../../contexts/AppContext";
 import { cohortService } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
-import { assessmentService } from "../../services/assessmentService";
 import { normalizeMultilineText } from "../../components/common/ReadableProse";
 import { scenarioAuthoringService } from "../../services/scenarioAuthoringService";
 import { catalogService } from "../../services/catalogService";
 import {
-  initialScenarios,
-  initialPersonas,
-  initialKnowledgeItems,
-  initialScenarioEvents,
-  initialReviewItems,
-  initialCohorts,
-  initialAssignments,
   type ScenarioVersion,
   type StakeholderPersona,
   type AgentKnowledgeItem,
   type ScenarioEventConfig,
-  type ReviewItem,
   type CohortItem,
   type AssignmentItem,
   knowledgeAccessTypeFromApi,
@@ -33,7 +24,6 @@ import { OverviewTab } from "./components/OverviewTab";
 import { AuthoringTab } from "./components/AuthoringTab";
 import { CohortAssignmentTab } from "./components/CohortAssignmentTab";
 import { CompetencyAnalyticsTab } from "./components/CompetencyAnalyticsTab";
-import { onRealtime, RealtimeEvents } from "../../services/realtimeClient";
 
 type TabId = "overview" | "authoring" | "cohorts" | "analytics";
 const VALID_TABS: TabId[] = ["overview", "authoring", "cohorts", "analytics"];
@@ -65,25 +55,22 @@ export function InstructorPage() {
   const setActiveTab = (tab: TabId) => setInstructorTab(tab);
 
   // Quản lý trạng thái dữ liệu tương tác
-  const [scenarios, setScenarios] = useState<ScenarioVersion[]>(initialScenarios);
-  const [personas, setPersonas] = useState<StakeholderPersona[]>(initialPersonas);
-  const [knowledgeItems, setKnowledgeItems] = useState<AgentKnowledgeItem[]>(initialKnowledgeItems);
-  const [events, setEvents] = useState<ScenarioEventConfig[]>(initialScenarioEvents);
-  const [reviewItems, setReviewItems] = useState<ReviewItem[]>(initialReviewItems);
-  const [cohorts, setCohorts] = useState<CohortItem[]>(initialCohorts);
-  const [assignments, setAssignments] = useState<AssignmentItem[]>(initialAssignments);
+  const [scenarios, setScenarios] = useState<ScenarioVersion[]>([]);
+  const [personas, setPersonas] = useState<StakeholderPersona[]>([]);
+  const [knowledgeItems, setKnowledgeItems] = useState<AgentKnowledgeItem[]>([]);
+  const [events, setEvents] = useState<ScenarioEventConfig[]>([]);
+  const [cohorts, setCohorts] = useState<CohortItem[]>([]);
+  const [assignments, setAssignments] = useState<AssignmentItem[]>([]);
 
   useEffect(() => {
     async function loadInstructorData() {
       try {
-        const [cohortsRes, assignmentsRes, mineVersionsRes, libraryRes, queueRes, mineRes] =
+        const [cohortsRes, assignmentsRes, mineVersionsRes, libraryRes] =
           await Promise.allSettled([
             cohortService.getCohorts(),
             assignmentService.getAssignments(),
             scenarioAuthoringService.listMyVersions(),
             catalogService.getScenarios(undefined, true),
-            assessmentService.getReviewRequests("queue"),
-            assessmentService.getReviewRequests("mine"),
           ]);
 
         if (cohortsRes.status === "fulfilled" && cohortsRes.value) {
@@ -280,106 +267,12 @@ export function InstructorPage() {
         setPersonas(loadedPersonas);
         setKnowledgeItems(loadedKnowledge);
         setEvents(loadedEvents);
-
-        {
-          const queueList = queueRes.status === "fulfilled" ? queueRes.value || [] : [];
-          const mineList = mineRes.status === "fulfilled" ? mineRes.value || [] : [];
-          const byId = new Map<number, (typeof queueList)[number]>();
-          for (const r of [...queueList, ...mineList]) byId.set(r.id, r);
-
-          const mappedReviews: ReviewItem[] = Array.from(byId.values()).map((r) => {
-            const statusRaw = String(r.status || "");
-            let status: ReviewItem["status"] = "pending";
-            if (statusRaw === "Completed") status = "calibrated";
-            else if (statusRaw === "RevisionRequested") status = "revision_requested";
-            else if (statusRaw === "Accepted") status = "pending";
-
-            return {
-              id: `REV-${r.id}`,
-              learner: r.learnerName?.trim() || `Học viên #${r.learnerId}`,
-              cohort: `Bài nộp #${r.submissionId}`,
-              scenarioId: `SUB-${r.submissionId}`,
-              scenarioTitle: `Bài nộp #${r.submissionId}`,
-              stage: "Deliverables & Assessment",
-              aiScore: 0,
-              aiConfidence: 0,
-              humanScore: null,
-              status,
-              issueSummary: r.requestNote || "Yêu cầu giảng viên chấm điểm và hiệu chỉnh",
-              submittedAt: r.requestedAt ? new Date(r.requestedAt).toLocaleString("vi-VN") : "Mới nộp",
-              due: statusRaw === "Accepted" ? "Đang chấm" : statusRaw === "Completed" ? "Đã chốt" : "Chờ nhận",
-              tone: status === "calibrated" ? ("green" as const) : status === "revision_requested" ? ("red" as const) : ("amber" as const),
-              deliverablesSubmitted: ["Hồ sơ BA"],
-              moderatorNotes: "",
-              criteria: [],
-            };
-          });
-          if (mappedReviews.length > 0) {
-            setReviewItems(mappedReviews);
-          }
-        }
       } catch (err) {
         console.warn("Could not load instructor data from APIs:", err);
       }
     }
     loadInstructorData();
   }, [user?.fullName]);
-
-  useEffect(() => {
-    const refreshReviews = async () => {
-      try {
-        const [queueList, mineList] = await Promise.all([
-          assessmentService.getReviewRequests("queue").catch(() => []),
-          assessmentService.getReviewRequests("mine").catch(() => []),
-        ]);
-        const byId = new Map<number, (typeof queueList)[number]>();
-        for (const r of [...(queueList || []), ...(mineList || [])]) byId.set(r.id, r);
-        const mappedReviews: ReviewItem[] = Array.from(byId.values()).map((r) => {
-          const statusRaw = String(r.status || "");
-          let status: ReviewItem["status"] = "pending";
-          if (statusRaw === "Completed") status = "calibrated";
-          else if (statusRaw === "RevisionRequested") status = "revision_requested";
-          else if (statusRaw === "Accepted") status = "pending";
-          return {
-            id: `REV-${r.id}`,
-            learner: r.learnerName?.trim() || `Học viên #${r.learnerId}`,
-            cohort: `Bài nộp #${r.submissionId}`,
-            scenarioId: `SUB-${r.submissionId}`,
-            scenarioTitle: `Bài nộp #${r.submissionId}`,
-            stage: "Deliverables & Assessment",
-            aiScore: 0,
-            aiConfidence: 0,
-            humanScore: null,
-            status,
-            issueSummary: r.requestNote || "Yêu cầu giảng viên chấm điểm và hiệu chỉnh",
-            submittedAt: r.requestedAt ? new Date(r.requestedAt).toLocaleString("vi-VN") : "Mới nộp",
-            due:
-              statusRaw === "Accepted"
-                ? "Đang chấm"
-                : statusRaw === "Completed"
-                  ? "Đã chốt"
-                  : "Chờ nhận",
-            tone: status === "calibrated"
-              ? ("green" as const)
-              : status === "revision_requested"
-                ? ("red" as const)
-                : ("amber" as const),
-            deliverablesSubmitted: ["Hồ sơ BA"],
-            moderatorNotes: "",
-            criteria: [],
-          };
-        });
-        if (mappedReviews.length > 0) setReviewItems(mappedReviews);
-      } catch {
-        /* ignore */
-      }
-    };
-
-    const unsub = onRealtime(RealtimeEvents.ReviewUpdated, () => {
-      void refreshReviews();
-    });
-    return () => unsub();
-  }, []);
 
   // Xử lý thêm kịch bản mới
   const handleAddScenario = (newSc: ScenarioVersion) => {
