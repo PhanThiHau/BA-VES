@@ -51,18 +51,20 @@ export const contextThemes: ContextTheme[] = [
     tabLabel: "01 · Khoảng cách lý thuyết",
     tagline: "Thu hẹp khoảng cách từ sách vở đến thực tế phòng họp",
     badge: "Đột phá phương pháp",
-    body: "Học viên nắm vững kỹ thuật khơi gợi theo chuẩn BABOK nhưng thiếu môi trường thực hành tương tác. BA-VES mang đến doanh nghiệp ảo phản ứng linh hoạt thay cho bài tập tình huống tĩnh.",
+    body: "Học viên nắm vững kỹ thuật khơi gợi theo chuẩn BABOK® v3 nhưng thiếu môi trường thực hành tương tác. BA-VES mang đến doanh nghiệp ảo phản ứng linh hoạt thay cho bài tập tình huống tĩnh.",
     image: assetUrl("/images/landing/theme-stakeholders.webp"),
     imageAlt: "Học viên phân tích yêu cầu với các bên liên quan",
     imageRatio: "aspect-[4/3]",
     tags: ["Khơi gợi tương tác", "Phản biện thời gian thực", "Xử lý dữ liệu nhiễu"],
     stats: [
-      { label: "Mức độ nhập vai", value: "98%" },
-      { label: "Chuẩn hóa IIBA®", value: "100%" },
+      { label: "Mô hình tương tác", value: "Đa tác tử AI" },
+      { label: "Khung tham chiếu", value: "BABOK® v3" },
     ],
     comparison: {
-      traditional: "Tình huống tĩnh trên giấy, dữ liệu dọn sẵn hoàn chỉnh, thiếu áp lực tâm lý và không có phản hồi tương tác ngược từ nhân vật.",
-      baves: "Doanh nghiệp ảo đa tác tử AI phản ứng linh hoạt theo thời gian thực; stakeholder có cảm xúc, che giấu dữ liệu và thay đổi quyết định theo biến động.",
+      traditional:
+        "Tình huống tĩnh trên giấy, dữ liệu dọn sẵn hoàn chỉnh, thiếu áp lực thực tế và không có phản hồi tương tác ngược từ các bên liên quan.",
+      baves:
+        "Doanh nghiệp ảo đa tác tử AI phản ứng linh hoạt theo ngữ cảnh; mỗi bên liên quan có lập trường riêng, nắm giữ tri thức ẩn và chịu tác động từ biến động nghiệp vụ.",
     },
   },
   {
@@ -71,68 +73,71 @@ export const contextThemes: ContextTheme[] = [
     tabLabel: "02 · Tác tử & Xung đột",
     tagline: "Mô phỏng áp lực quyền lợi và thông tin bất đối xứng",
     badge: "Tác tử AI Đa vai trò",
-    body: "Mô phỏng các tác tử AI đa vai trò với tính cách, thông tin ẩn và mục tiêu mâu thuẫn trên 3 lĩnh vực trọng yếu: Bán lẻ, Chuỗi cung ứng và Tài chính.",
+    body: "Mô phỏng các tác tử AI đa vai trò với tính cách, thông tin ẩn và mục tiêu mâu thuẫn trên các lĩnh vực trọng tâm của hệ thống: Bán lẻ, Chuỗi cung ứng và Tài chính.",
     image: assetUrl("/images/landing/theme-evidence.webp"),
     imageAlt: "Phân tích bằng chứng và mâu thuẫn yêu cầu",
     imageRatio: "aspect-[4/3]",
-    tags: ["Xung đột lợi ích", "Thông tin phân mảnh", "3 Miền nghiệp vụ"],
+    tags: ["Xung đột lợi ích", "Thông tin phân mảnh", "Đa miền nghiệp vụ"],
     stats: [
-      { label: "Miền nghiệp vụ", value: "3 Ngành" },
-      { label: "Tác tử mô phỏng", value: "Multi-Agent" },
+      { label: "Miền nghiệp vụ", value: "Bán lẻ · SCM · Tài chính" },
+      { label: "Kiến trúc mô phỏng", value: "Multi-Agent AI" },
     ],
     personas: [
       {
-        name: "Trần Bảo Khang",
-        role: "COO (Vận hành)",
-        quote: "Hệ thống mới phải cắt giảm 40% thời gian xử lý kho, nhưng tuyệt đối không được gián đoạn đơn hàng hiện tại!",
+        name: "Khối Vận hành",
+        role: "Giám đốc Vận hành (COO)",
+        quote:
+          "Hệ thống mới phải rút ngắn đáng kể thời gian xử lý tại kho và điểm bán, nhưng tuyệt đối không làm gián đoạn luồng đơn hàng hiện tại.",
         badge: "Ưu tiên tốc độ",
       },
       {
-        name: "Lê Hoàng Nam",
-        role: "CFO (Tài chính)",
-        quote: "Ngân sách tối đa chỉ tăng 5%. Tôi cần số liệu chứng minh ROI đạt được trong vòng 6 tháng đầu triển khai.",
-        badge: "Khắt khe chi phí",
+        name: "Khối Tài chính",
+        role: "Giám đốc Tài chính (CFO)",
+        quote:
+          "Ngân sách đầu tư đang bị siết chặt. Mọi đề xuất tính năng đều phải chứng minh rõ hiệu quả chi phí và khả năng kiểm soát thất thoát.",
+        badge: "Kiểm soát chi phí",
       },
       {
-        name: "Nguyễn Phương Linh",
+        name: "Khối Pháp chế",
         role: "Trưởng phòng Tuân thủ",
-        quote: "Mọi luồng dữ liệu khách hàng phải tuân thủ nghiêm ngặt quy định bảo mật; rủi ro pháp lý sẽ do dự án chịu trách nhiệm.",
+        quote:
+          "Mọi luồng dữ liệu khách hàng, định danh và nhật ký vận hành đều phải đáp ứng đầy đủ quy định bảo mật và truy vết kiểm toán.",
         badge: "Kiểm soát rủi ro",
       },
     ],
   },
   {
     index: "03",
-    title: "Đánh giá Rubric & Giảng viên hiệu chuẩn",
-    tabLabel: "03 · Rubric & Hiệu chuẩn",
+    title: "Đánh giá Rubric & Chuyên gia thẩm định",
+    tabLabel: "03 · Rubric & Thẩm định",
     tagline: "Minh bạch hóa năng lực dựa trên bằng chứng xác thực",
-    badge: "Chuẩn IIBA® Rubric",
-    body: "Chấm điểm tự động minh bạch dựa trên bằng chứng phỏng vấn đối chiếu chuẩn BABOK, kết hợp giảng viên hiệu chuẩn điểm và theo dõi tiến trình làm chủ năng lực.",
+    badge: "Đánh giá đa tầng",
+    body: "Chấm điểm tự động bằng AI đối chiếu với bộ Rubric gắn chuẩn BABOK® v3, kết hợp Chuyên gia BA và Giảng viên rà soát hồ sơ, hiệu chuẩn điểm và cố vấn 1-1.",
     image: assetUrl("/images/landing/theme-operations.webp"),
-    imageAlt: "Đánh giá năng lực và phản hồi giảng viên",
+    imageAlt: "Đánh giá năng lực và phản hồi chuyên gia",
     imageRatio: "aspect-[4/3]",
-    linkLabel: "Khám phá kịch bản Chuỗi cung ứng",
-    route: "scenario-detail",
-    tags: ["Đối soát bằng chứng", "Hiệu chuẩn giảng viên", "Phân tích khoảng trống"],
+    linkLabel: "Khám phá thư viện kịch bản",
+    route: "scenarios",
+    tags: ["Đối soát bằng chứng", "Hiệu chuẩn chuyên gia", "Cố vấn 1-1"],
     stats: [
-      { label: "Tiêu chí Rubric", value: "12 Tiêu chuẩn" },
-      { label: "Độ tin cậy điểm", value: "Kép (AI + Mentor)" },
+      { label: "Tiêu chí đánh giá", value: "Rubric theo kịch bản" },
+      { label: "Cơ chế thẩm định", value: "AI + Chuyên gia" },
     ],
     rubricItems: [
       {
         title: "Kỹ năng Khơi gợi & Khai thác thông tin",
-        desc: "Độ sâu câu hỏi, phát hiện thông tin ẩn từ tác tử AI và xác thực dữ liệu.",
-        weight: "35% Trọng số",
+        desc: "Chiều sâu câu hỏi phỏng vấn, khả năng phát hiện tri thức ẩn từ tác tử AI và xác thực yêu cầu.",
+        weight: "Khơi gợi",
       },
       {
-        title: "Cấu trúc hóa Hồ sơ Nghiệp vụ (BRD/Stories)",
-        desc: "Tính đầy đủ, mạch lạc và truy vết theo chuẩn BABOK v3 (RADD).",
-        weight: "40% Trọng số",
+        title: "Cấu trúc hóa Hồ sơ Nghiệp vụ (BAP / BRD / User Stories)",
+        desc: "Tính đầy đủ, mạch lạc, khả năng truy vết yêu cầu và mức độ bám sát chuẩn BABOK® v3.",
+        weight: "Hồ sơ BA",
       },
       {
-        title: "Xử lý Biến động & Đàm phán Xung đột",
-        desc: "Khả năng ứng biến khi kịch bản phát sinh sự kiện cắt giảm ngân sách.",
-        weight: "25% Trọng số",
+        title: "Xử lý Biến động & Giải quyết Xung đột",
+        desc: "Khả năng phân tích tác động và đàm phán phương án khả thi khi phát sinh sự cố vận hành hoặc đổi phạm vi.",
+        weight: "Ứng biến",
       },
     ],
   },
@@ -159,10 +164,16 @@ export const babokKnowledgeAreas: BabokArea[] = [
     code: "KA-01",
     nameVi: "Lập kế hoạch & Giám sát BA",
     nameEn: "Business Analysis Planning & Monitoring",
-    description: "Tổ chức và điều phối toàn bộ nỗ lực phân tích nghiệp vụ, xác định các bên liên quan và quy trình quản trị thông tin.",
-    shortDesc: "Tổ chức nỗ lực phân tích, thiết lập quy trình quản trị và ma trận RACI các bên liên quan.",
-    tasks: ["Lập kế hoạch tiếp cận phân tích", "Phân tích ma trận các bên liên quan (RACI)", "Quản trị thông tin và chỉ số đánh giá"],
-    deliverables: "Kế hoạch BA & Ma trận Stakeholders",
+    description:
+      "Tổ chức và điều phối toàn bộ nỗ lực phân tích nghiệp vụ, xác định các bên liên quan và quy trình quản trị thông tin.",
+    shortDesc:
+      "Tổ chức nỗ lực phân tích, thiết lập quy trình quản trị và ma trận các bên liên quan (RACI).",
+    tasks: [
+      "Lập kế hoạch tiếp cận phân tích",
+      "Phân tích ma trận các bên liên quan (RACI)",
+      "Quản trị thông tin và tiêu chí theo dõi",
+    ],
+    deliverables: "Kế hoạch BA (BAP) & Ma trận Stakeholders",
     iconName: "Compass",
     badge: "Khởi tạo & Quản trị",
     image: assetUrl("/images/landing/journey-receive.webp"),
@@ -173,23 +184,35 @@ export const babokKnowledgeAreas: BabokArea[] = [
     code: "KA-02",
     nameVi: "Khơi gợi & Cộng tác",
     nameEn: "Elicitation & Collaboration",
-    description: "Khai thác thông tin tiềm ẩn từ các bên liên quan, xác nhận kết quả khơi gợi và duy trì sự phối hợp thông suốt.",
-    shortDesc: "Phỏng vấn tác tử AI đa vai trò, khai thác thông tin ẩn và ghi nhận biên bản xác thực.",
-    tasks: ["Chuẩn bị phỏng vấn tác tử AI", "Tiến hành khơi gợi đa kênh", "Xác nhận kết quả & ghi nhận biên bản"],
-    deliverables: "Biên bản phỏng vấn & Bằng chứng xác thực",
+    description:
+      "Khai thác thông tin tiềm ẩn từ các bên liên quan, xác nhận kết quả khơi gợi và duy trì sự phối hợp thông suốt.",
+    shortDesc:
+      "Phỏng vấn tác tử AI đa vai trò, khai thác thông tin ẩn và ghi nhận bằng chứng xác thực.",
+    tasks: [
+      "Chuẩn bị kịch bản phỏng vấn tác tử AI",
+      "Tiến hành khơi gợi đa vai trò",
+      "Xác nhận kết quả & lưu vết bằng chứng",
+    ],
+    deliverables: "Nhật ký phỏng vấn & Bằng chứng xác thực",
     iconName: "MessagesSquare",
     badge: "Tương tác thực chiến",
     image: assetUrl("/images/landing/journey-elicit.webp"),
-    tags: ["Phỏng vấn AI tác tử", "Khơi gợi đa kênh", "Xác nhận biên bản"],
+    tags: ["Phỏng vấn AI tác tử", "Khơi gợi đa vai trò", "Lưu vết bằng chứng"],
   },
   {
     id: "rlcm",
     code: "KA-03",
     nameVi: "Quản lý vòng đời yêu cầu",
     nameEn: "Requirements Life Cycle Management",
-    description: "Quản lý và duy trì tính khả thi của yêu cầu từ lúc khởi tạo đến khi kết thúc, xử lý thay đổi và đảm bảo truy vết.",
-    shortDesc: "Thiết lập ma trận truy vết (RTM), kiểm soát biến động thay đổi và bảo toàn tính toàn vẹn yêu cầu.",
-    tasks: ["Thiết lập ma trận truy vết (Traceability)", "Đánh giá tác động thay đổi yêu cầu", "Ưu tiên hóa danh mục yêu cầu"],
+    description:
+      "Quản lý và duy trì tính nhất quán của yêu cầu từ lúc khởi tạo đến khi hoàn thiện, xử lý thay đổi và đảm bảo truy vết.",
+    shortDesc:
+      "Thiết lập ma trận truy vết (RTM), kiểm soát biến động thay đổi và ưu tiên hóa yêu cầu.",
+    tasks: [
+      "Thiết lập ma trận truy vết (RTM)",
+      "Đánh giá tác động khi phát sinh sự kiện thay đổi",
+      "Ưu tiên hóa danh mục yêu cầu nghiệp vụ",
+    ],
     deliverables: "Ma trận truy vết (RTM) & Yêu cầu ưu tiên",
     iconName: "Layers",
     badge: "Kiểm soát biến động",
@@ -201,50 +224,80 @@ export const babokKnowledgeAreas: BabokArea[] = [
     code: "KA-04",
     nameVi: "Phân tích chiến lược",
     nameEn: "Strategy Analysis",
-    description: "Xác định nhu cầu nghiệp vụ, định hình trạng thái hiện tại (AS-IS), trạng thái tương lai (TO-BE) và rủi ro chuyển đổi.",
-    shortDesc: "Định vị bài toán kinh doanh, phân tích khoảng cách AS-IS/TO-BE và đề xuất chiến lược giải pháp.",
-    tasks: ["Phân tích hiện trạng & điểm nghẽn", "Xác định mục tiêu tương lai & phạm vi", "Đánh giá rủi ro & đề xuất chiến lược"],
-    deliverables: "Báo cáo phân tích khoảng cách & Chiến lược giải pháp",
+    description:
+      "Xác định nhu cầu nghiệp vụ, định hình hiện trạng (AS-IS), mục tiêu tương lai (TO-BE) và đánh giá rủi ro chuyển đổi.",
+    shortDesc:
+      "Định vị bài toán kinh doanh, phân tích khoảng cách AS-IS/TO-BE và đề xuất định hướng giải pháp.",
+    tasks: [
+      "Phân tích hiện trạng & điểm nghẽn vận hành",
+      "Xác định phạm vi & trạng thái mục tiêu",
+      "Đánh giá rủi ro & đề xuất chiến lược triển khai",
+    ],
+    deliverables: "Phân tích hiện trạng & Đề xuất giải pháp",
     iconName: "Target",
     badge: "Định vị bài toán",
     image: assetUrl("/images/landing/journey-respond.webp"),
-    tags: ["Khoảng cách AS-IS/TO-BE", "Đánh giá rủi ro", "Chiến lược giải pháp"],
+    tags: ["AS-IS / TO-BE", "Đánh giá rủi ro", "Định hướng giải pháp"],
   },
   {
     id: "radd",
     code: "KA-05",
     nameVi: "Phân tích yêu cầu & Định nghĩa thiết kế",
     nameEn: "Requirements Analysis & Design Definition",
-    description: "Cấu trúc và mô hình hóa yêu cầu, xác định các phương án thiết kế khả thi để đáp ứng nhu cầu doanh nghiệp.",
-    shortDesc: "Mô hình hóa quy trình BPMN, viết User Stories và chuẩn hóa bộ hồ sơ BRD toàn diện.",
-    tasks: ["Mô hình hóa quy trình (BPMN/Use Case)", "Viết User Stories & Tiêu chí chấp nhận", "Xác thực và thẩm định yêu cầu"],
-    deliverables: "Hồ sơ BRD, User Stories, Use Case Specs",
+    description:
+      "Cấu trúc và mô hình hóa yêu cầu, xây dựng đặc tả chi tiết đáp ứng mục tiêu doanh nghiệp.",
+    shortDesc:
+      "Mô hình hóa quy trình, viết User Stories kèm tiêu chí chấp nhận và chuẩn hóa bộ hồ sơ BRD/SRS.",
+    tasks: [
+      "Mô hình hóa quy trình & ca sử dụng",
+      "Viết User Stories & Tiêu chí chấp nhận",
+      "Xác thực và hoàn thiện tài liệu đặc tả",
+    ],
+    deliverables: "Hồ sơ BRD/SRS, User Stories, Use Case",
     iconName: "FileCheck",
     badge: "Chuẩn hóa tài liệu",
     image: assetUrl("/images/landing/journey-deliver.webp"),
-    tags: ["Quy trình BPMN", "User Stories & AC", "Hồ sơ BRD chuẩn"],
+    tags: ["Đặc tả BRD/SRS", "User Stories & AC", "Xác thực yêu cầu"],
   },
   {
     id: "se",
     code: "KA-06",
     nameVi: "Đánh giá giải pháp",
     nameEn: "Solution Evaluation",
-    description: "Đánh giá hiệu suất của giải pháp đang sử dụng, nhận diện hạn chế và đề xuất giải pháp tăng trưởng giá trị.",
-    shortDesc: "Đo lường chỉ số ROI/KPI giải pháp, nhận diện rào cản và đề xuất hành động tối ưu hóa giá trị.",
-    tasks: ["Đo lường chỉ số hiệu quả giải pháp", "Phân tích rào cản tổ chức & công nghệ", "Đề xuất hành động tối ưu hóa giá trị"],
-    deliverables: "Báo cáo đánh giá hiệu năng & Khuyến nghị",
+    description:
+      "Đánh giá mức độ đáp ứng mục tiêu của giải pháp đề xuất, nhận diện rào cản vận hành và đề xuất cải tiến.",
+    shortDesc:
+      "Đánh giá tính khả thi của giải pháp, nhận diện hạn chế tổ chức – công nghệ và khuyến nghị tối ưu.",
+    tasks: [
+      "Đối chiếu giải pháp với mục tiêu nghiệp vụ",
+      "Phân tích rào cản tổ chức & công nghệ",
+      "Đề xuất khuyến nghị tối ưu hóa giá trị",
+    ],
+    deliverables: "Báo cáo đánh giá giải pháp & Khuyến nghị",
     iconName: "Award",
     badge: "Đo lường giá trị",
     image: assetUrl("/images/landing/theme-evidence.webp"),
-    tags: ["Đo lường hiệu năng", "Đánh giá giá trị", "Khuyến nghị tối ưu"],
+    tags: ["Tính khả thi", "Rào cản triển khai", "Khuyến nghị tối ưu"],
   },
 ];
 
 export const whyPrinciples = [
-  { index: "01", text: "Tác tử AI (Multi-Agent) mang tính cách, thông tin ẩn và mục tiêu riêng biệt." },
-  { index: "02", text: "Sự kiện kịch bản động (cắt giảm ngân sách, đổi phạm vi) thử thách khả năng ứng biến." },
-  { index: "03", text: "Chuẩn hóa tài liệu BA (BRD, User Stories, Use Cases) từ bằng chứng phỏng vấn." },
-  { index: "04", text: "Đánh giá Rubric gắn với BABOK kết hợp giảng viên hiệu chuẩn và phản hồi." },
+  {
+    index: "01",
+    text: "Tác tử AI đa vai trò (Multi-Agent) mang tính cách, lập trường và tri thức ẩn riêng biệt.",
+  },
+  {
+    index: "02",
+    text: "Sự kiện kịch bản động phát sinh giữa phiên (sự cố vận hành, đổi quy định, siết ngân sách) thử thách khả năng ứng biến.",
+  },
+  {
+    index: "03",
+    text: "Soạn thảo & nộp hồ sơ BA chuẩn hóa (BAP, BRD/SRS, User Stories, RTM) gắn liền bằng chứng phỏng vấn.",
+  },
+  {
+    index: "04",
+    text: "Đánh giá AI theo Rubric chuẩn BABOK® kết hợp Chuyên gia BA thẩm định, Giảng viên theo dõi và cố vấn 1-1.",
+  },
 ];
 
 export interface JourneyStep {
@@ -263,97 +316,148 @@ export const journeySteps: JourneyStep[] = [
   {
     index: "01",
     label: "Tiếp nhận",
-    title: "Nhận bối cảnh & ràng buộc dự án",
-    body: "Bắt đầu với bản tóm tắt mục tiêu, ngân sách, phạm vi và tài liệu ban đầu từ doanh nghiệp.",
+    title: "Chọn miền nghiệp vụ & Tiếp nhận bối cảnh",
+    body: "Chọn kịch bản theo lĩnh vực (Bán lẻ, Chuỗi cung ứng, Tài chính) và tiếp nhận bản tóm tắt bối cảnh, ràng buộc dự án cùng danh sách các bên liên quan.",
     image: assetUrl("/images/landing/journey-receive.webp"),
     imageAlt: "Tiếp nhận hồ sơ dự án",
-    babokArea: "Strategy Analysis",
-    keyOutcome: "Điều lệ dự án & Ràng buộc ban đầu",
+    babokArea: "Planning & Strategy",
+    keyOutcome: "Bối cảnh doanh nghiệp & Kế hoạch tiếp cận BA",
     icon: "FileText",
   },
   {
     index: "02",
     label: "Khơi gợi",
-    title: "Phỏng vấn các tác tử AI",
-    body: "Đối thoại trực tiếp với các bên liên quan AI có tính cách, mục tiêu trái ngược và thông tin ẩn.",
+    title: "Phỏng vấn các tác tử AI đa vai trò",
+    body: "Đối thoại trực tiếp với các bên liên quan AI có lập trường khác biệt, khai thác thông tin ẩn và làm rõ các điểm nghẽn nghiệp vụ.",
     image: assetUrl("/images/landing/journey-elicit.webp"),
     imageAlt: "Phỏng vấn tác tử AI",
     babokArea: "Elicitation & Collaboration",
-    keyOutcome: "Biên bản phỏng vấn & Bằng chứng xác thực",
+    keyOutcome: "Nhật ký phỏng vấn & Bằng chứng xác thực",
     icon: "MessagesSquare",
   },
   {
     index: "03",
-    label: "Ứng biến",
-    title: "Xử lý sự kiện biến động & Xung đột",
-    body: "Ứng phó sự kiện kịch bản động (cắt giảm ngân sách, đổi phạm vi); phân tích nguyên nhân gốc rễ.",
+    label: "Phân tích",
+    title: "Ứng phó sự kiện biến động & Tổng hợp xung đột",
+    body: "Xử lý các sự kiện bất ngờ phát sinh trong phiên mô phỏng; rà soát bằng chứng, đối chiếu mâu thuẫn giữa các phòng ban tại trung tâm phân tích.",
     image: assetUrl("/images/landing/journey-analyze.webp"),
-    imageAlt: "Xử lý biến động và xung đột",
+    imageAlt: "Phân tích biến động và xung đột",
     babokArea: "Requirements Life Cycle",
-    keyOutcome: "Ma trận giải quyết xung đột nghiệp vụ",
+    keyOutcome: "Danh mục yêu cầu & Phân tích xung đột nghiệp vụ",
     icon: "Zap",
   },
   {
     index: "04",
-    label: "Đề xuất",
-    title: "Soạn thảo hồ sơ tài liệu BA",
-    body: "Tổng hợp các bằng chứng thành tài liệu BRD, User Stories và Use Cases có thể bảo vệ được.",
+    label: "Soạn thảo",
+    title: "Hoàn thiện & Nộp hồ sơ tài liệu BA",
+    body: "Soạn thảo trực tiếp trên trình biên tập tài liệu tích hợp để hoàn thiện bộ hồ sơ BAP, BRD/SRS, User Stories và nộp theo từng hạng mục yêu cầu.",
     image: assetUrl("/images/landing/journey-respond.webp"),
     imageAlt: "Soạn thảo tài liệu phân tích nghiệp vụ",
     babokArea: "Requirements Analysis & Design",
-    keyOutcome: "Hồ sơ BRD & User Stories chuẩn hóa",
+    keyOutcome: "Bộ tài liệu BA chuẩn hóa đã nộp bài",
     icon: "FileCheck",
   },
   {
     index: "05",
     label: "Đánh giá",
-    title: "Chấm điểm Rubric & Hiệu chuẩn",
-    body: "Nhận đánh giá AI tức thì theo tiêu chí BABOK; giảng viên xem xét, hiệu chuẩn điểm và phản hồi.",
+    title: "Chấm điểm AI, Thẩm định & Cố vấn 1-1",
+    body: "Nhận phản hồi tự động theo Rubric chuẩn BABOK®, gửi yêu cầu Chuyên gia BA thẩm định hồ sơ và đặt lịch cố vấn 1-1 để nâng cao năng lực.",
     image: assetUrl("/images/landing/journey-deliver.webp"),
-    imageAlt: "Đánh giá Rubric và phản hồi giảng viên",
+    imageAlt: "Đánh giá Rubric và phản hồi chuyên gia",
     babokArea: "Solution Evaluation",
-    keyOutcome: "Điểm Rubric & Radar năng lực BABOK",
+    keyOutcome: "Kết quả Rubric, Hồ sơ năng lực & Phản hồi chuyên gia",
     icon: "Award",
   },
 ];
 
 export const scenarioFacts = {
-  heading: "Quản lý tồn kho Chuỗi cung ứng",
-  tagline: "Ba kho vùng. Hai mươi cửa hàng. Xung đột ưu tiên. Một quyết định nghiệp vụ chuẩn mực.",
-  code: "FA26SE185 · INV-2026-014",
-  company: "VinaSupply Retail",
-  network: ["1 trung tâm phân phối", "3 kho vùng", "20 cửa hàng bán lẻ"],
+  heading: "AquaCold · Vận hành Kho Lạnh & Chuỗi Cung Ứng",
+  tagline:
+    "Khảo sát hệ thống kho lạnh đa điểm, kiểm soát nhiệt độ theo thời gian thực và giải quyết xung đột vận hành – chi phí – tuân thủ.",
+  code: "SCM-001",
+  company: "AquaCold Logistics",
 } as const;
 
 export const scenarioChallenges = [
-  { label: "Tỷ lệ đáp ứng vs. Chi phí lưu kho", detail: "Giảm đứt hàng dưới 5% mà không làm tăng chi phí lưu kho vượt quá 8%." },
-  { label: "Điều chuyển nội bộ vs. Mua hàng mới", detail: "Cân bằng chính sách ưu tiên điều chuyển nội bộ trước thời gian đặt hàng nhà cung cấp." },
-  { label: "Tốc độ vận hành vs. Kiểm soát tài chính", detail: "Phân cấp phê duyệt điều chỉnh tồn kho theo ngưỡng giá trị để tránh tắc nghẽn kho." },
-  { label: "Gián đoạn vận hành & Quét mã offline", detail: "Xử lý mất kết nối quét mã vạch và chống trùng lặp dữ liệu khi kết nối trở lại." },
+  {
+    label: "Kiểm soát chất lượng chuỗi lạnh vs. Tốc độ tiếp nhận",
+    detail:
+      "Rút ngắn thời gian chờ kiểm đếm tại cửa kho để hạn chế sai lệch nhiệt độ và đảm bảo tiêu chuẩn bảo quản hàng nhạy cảm.",
+  },
+  {
+    label: "Tự động hóa quy trình nhập/xuất & Cross-docking",
+    detail:
+      "Đồng bộ dữ liệu giữa trung tâm phân phối và đội xe lạnh nhằm giảm thao tác thủ công và sai sót kiểm kê.",
+  },
+  {
+    label: "Minh bạch trách nhiệm khi phát sinh sự cố",
+    detail:
+      "Thiết lập cơ chế giám sát và lưu vết nhiệt độ xuyên suốt để giải quyết tranh chấp giữa kho vận, vận chuyển và đối tác nhận hàng.",
+  },
+  {
+    label: "Ứng phó biến cố vận hành đột xuất",
+    detail:
+      "Xử lý tình huống khẩn cấp phát sinh giữa phiên như sự cố thiết bị làm lạnh và điều phối quy trình cảnh báo kịp thời.",
+  },
 ];
 
 export const scenarioObjectives = [
-  { label: "Stockout", baseline: "12%", target: "< 5%", owner: "Supply Chain Director" },
-  { label: "Fill rate", baseline: "89%", target: ">= 96%", owner: "Supply Chain Director" },
-  { label: "Inventory accuracy", baseline: "91%", target: ">= 98%", owner: "Warehouse Manager" },
-  { label: "Holding cost", baseline: "100%", target: "Increase no more than 8%", owner: "Finance Manager" },
+  {
+    label: "Giám sát nhiệt độ",
+    baseline: "Ghi nhận thủ công",
+    target: "Cảnh báo thời gian thực (IoT)",
+    owner: "Khối Vận hành Kho lạnh",
+  },
+  {
+    label: "Luồng tiếp nhận hàng",
+    baseline: "Chờ kiểm đếm rời rạc",
+    target: "Đồng bộ Cross-docking",
+    owner: "Quản lý Trung tâm phân phối",
+  },
+  {
+    label: "Truy xuất trách nhiệm",
+    baseline: "Thiếu bằng chứng bàn giao",
+    target: "Nhật ký số xuyên suốt",
+    owner: "Khối Tuân thủ & Chất lượng",
+  },
+  {
+    label: "Đặc tả hệ thống WMS",
+    baseline: "Yêu cầu phân mảnh",
+    target: "Hồ sơ BRD/SRS chuẩn BABOK®",
+    owner: "Vai trò Business Analyst",
+  },
 ];
 
 export const scenarioOpenConflict = {
-  topic: "Fill rate versus holding cost",
+  topic: "Cân bằng giữa yêu cầu tốc độ xử lý kho, tiêu chuẩn bảo quản nghiêm ngặt và giới hạn ngân sách đầu tư hệ thống.",
 };
 
 export const workspacePoints = {
   learner: [
-    "Phỏng vấn tác tử AI có trí nhớ phiên và thông tin ẩn riêng biệt",
-    "Trích xuất bằng chứng phỏng vấn và lập ma trận xung đột yêu cầu",
-    "Ứng phó sự kiện kịch bản biến động (thay đổi phạm vi, cắt giảm ngân sách)",
-    "Nộp tài liệu BA (BRD, User Stories) và nhận phản hồi Rubric chuẩn BABOK",
+    "Thực hành phỏng vấn tác tử AI trên 3 lĩnh vực: Bán lẻ, Chuỗi cung ứng và Tài chính",
+    "Ứng phó sự kiện kịch bản biến động và tổng hợp bằng chứng tại trung tâm phân tích",
+    "Soạn thảo & nộp hồ sơ BA (BAP, BRD/SRS, User Stories) trên trình biên tập tích hợp",
+    "Nhận đánh giá AI theo Rubric BABOK®, tham gia lớp học và đặt lịch cố vấn 1-1",
   ],
   instructor: [
-    "Thiết lập kịch bản đa miền: Ngân hàng, Y tế, Logistics và Giáo dục",
-    "Cấu hình vai trò tác tử AI, ranh giới tri thức và thông tin ẩn",
-    "Kích hoạt sự kiện động giữa phiên hoặc tự động theo số tin nhắn",
-    "Hiệu chuẩn kết quả chấm của AI và theo dõi năng lực theo chuẩn BABOK",
+    "Thiết kế kịch bản đa miền (Bán lẻ, Chuỗi cung ứng, Tài chính) và gửi duyệt xuất bản",
+    "Cấu hình hồ sơ tác tử AI, ranh giới tri thức ẩn và sự kiện động trong phiên mô phỏng",
+    "Quản lý lớp học (Cohort), giao bài tập kịch bản theo lộ trình đào tạo",
+    "Theo dõi bảng điểm, tiến độ hoàn thành và năng lực BABOK® của từng học viên",
   ],
 } as const;
+
+export const ecosystemRoles = [
+  {
+    badge: "Hội đồng Chuyên gia BA",
+    title: "Thẩm định kịch bản, chấm hồ sơ & cố vấn 1-1",
+    description:
+      "Phê duyệt kịch bản trước khi ban hành lên thư viện, trực tiếp đánh giá hồ sơ BA của học viên theo Rubric chuẩn BABOK® và nhận lịch hẹn cố vấn chuyên sâu.",
+  },
+  {
+    badge: "Quản trị Hệ thống",
+    title: "Vận hành danh mục, phân quyền & gói mô phỏng",
+    description:
+      "Quản lý tài khoản theo vai trò, danh mục ngành & ứng dụng, khung chuẩn BABOK®, kịch bản toàn hệ thống và theo dõi giao dịch gói mô phỏng.",
+  },
+] as const;
