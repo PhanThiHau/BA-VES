@@ -11,6 +11,8 @@ import { ScenarioSection } from "./ScenarioSection";
 import { WorkspacesSection } from "./WorkspacesSection";
 import { CtaSection } from "./CtaSection";
 import { FooterSection } from "./FooterSection";
+import { DesktopDownloadModal } from "./DesktopDownloadModal";
+import { isRunningInElectron } from "../../constants/desktopRelease";
 import { useScrollProgress, useScrolledPast } from "./hooks";
 
 function ScrollToTopWidget() {
@@ -85,6 +87,10 @@ function ScrollToTopWidget() {
 }
 
 export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void }) {
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
+  const showDesktopDownload = !isRunningInElectron();
+  const openDownloadModal = showDesktopDownload ? () => setDownloadModalOpen(true) : undefined;
+
   useEffect(() => {
     AOS.init({
       duration: 650,
@@ -98,18 +104,25 @@ export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void 
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
-      <LandingNav navigate={navigate} />
+      <LandingNav navigate={navigate} onOpenDownload={openDownloadModal} />
       <main>
-        <HeroSection navigate={navigate} />
+        <HeroSection navigate={navigate} onOpenDownload={openDownloadModal} />
         <ContextSection navigate={navigate} />
         <WhySection />
         <JourneySection />
         <ScenarioSection navigate={navigate} />
         <WorkspacesSection navigate={navigate} />
-        <CtaSection navigate={navigate} />
+        <CtaSection navigate={navigate} onOpenDownload={openDownloadModal} />
       </main>
-      <FooterSection navigate={navigate} />
+      <FooterSection navigate={navigate} onOpenDownload={openDownloadModal} />
       <ScrollToTopWidget />
+      {showDesktopDownload && (
+        <DesktopDownloadModal
+          open={downloadModalOpen}
+          onClose={() => setDownloadModalOpen(false)}
+          navigate={navigate}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Download } from "lucide-react";
 import type { RouteKey } from "../../types/models";
 import { navItems } from "./data";
 import { scrollToSection } from "./primitives";
@@ -6,9 +7,10 @@ import { useScrolledPast } from "./hooks";
 
 interface LandingNavProps {
   navigate: (route: RouteKey) => void;
+  onOpenDownload?: () => void;
 }
 
-export function LandingNav({ navigate }: LandingNavProps) {
+export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
   const scrolled = useScrolledPast(24);
   const [open, setOpen] = useState(false);
 
@@ -64,6 +66,19 @@ export function LandingNav({ navigate }: LandingNavProps) {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
+          {onOpenDownload && (
+            <button
+              type="button"
+              onClick={onOpenDownload}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
+                ? "border-brass/50 bg-brass/10 text-navy hover:bg-brass/20"
+                : "border-brass/60 bg-brass/15 text-brass hover:bg-brass/25"
+                }`}
+            >
+              <Download size={14} />
+              Tải Desktop
+            </button>
+          )}
           <button
             type="button"
             onClick={() => go("payment")}
@@ -131,6 +146,19 @@ export function LandingNav({ navigate }: LandingNavProps) {
             </button>
           ))}
           <div className="mt-3 flex flex-col gap-2 border-t border-slate/10 pt-4">
+            {onOpenDownload && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenDownload();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-brass px-5 py-2.5 text-sm font-bold text-navy-deep"
+              >
+                <Download size={15} />
+                Tải ứng dụng Desktop (.exe)
+              </button>
+            )}
             <button
               type="button"
               onClick={() => go("payment")}

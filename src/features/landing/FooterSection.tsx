@@ -4,17 +4,18 @@ import { scrollToSection } from "./primitives";
 
 interface FooterSectionProps {
   navigate: (route: RouteKey) => void;
+  onOpenDownload?: () => void;
 }
 
 const accessLinks = [
-  { label: "Create account", route: "register" as const },
-  { label: "Sign in", route: "login" as const },
-  { label: "All scenarios", route: "scenarios" as const },
+  { label: "Đăng ký tài khoản", route: "register" as const },
+  { label: "Đăng nhập", route: "login" as const },
+  { label: "Tất cả kịch bản", route: "scenarios" as const },
   { label: "Gói cước & Bản quyền", route: "payment" as const },
   { label: "Lịch hẹn Chuyên gia", route: "booking" as const },
 ];
 
-export function FooterSection({ navigate }: FooterSectionProps) {
+export function FooterSection({ navigate, onOpenDownload }: FooterSectionProps) {
   return (
     <footer className="border-t border-slate/10 bg-white">
       <div className="mx-auto max-w-[1240px] px-6 py-16 lg:px-10">
@@ -56,12 +57,23 @@ export function FooterSection({ navigate }: FooterSectionProps) {
                   <button
                     type="button"
                     onClick={() => navigate(link.route)}
-                    className="text-sm font-medium text-slate transition-colors hover:text-navy"
+                    className="text-sm font-medium text-slate transition-colors hover:text-navy cursor-pointer"
                   >
-                    {link.label === "Create account" ? "Đăng ký tài khoản" : link.label === "Sign in" ? "Đăng nhập" : link.label === "Instructor workspace" ? "Không gian giảng viên" : "Tất cả kịch bản"}
+                    {link.label}
                   </button>
                 </li>
               ))}
+              {onOpenDownload && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenDownload}
+                    className="text-sm font-semibold text-navy transition-colors hover:text-brass cursor-pointer"
+                  >
+                    Tải BA-VES Desktop (Windows)
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
         </div>
