@@ -120,7 +120,6 @@ export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void 
         <DesktopDownloadModal
           open={downloadModalOpen}
           onClose={() => setDownloadModalOpen(false)}
-          navigate={navigate}
         />
       )}
     </div>
