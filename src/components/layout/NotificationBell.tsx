@@ -7,22 +7,28 @@ import {
 } from "../../services/notificationService";
 import { onRealtime, RealtimeEvents, isRealtimeConnected } from "../../services/realtimeClient";
 import type { RouteKey } from "../../types/models";
+import { navigateToPath, portalTabPath, routeFromHash } from "../../constants/routes";
 import { useApp } from "../../contexts/AppContext";
 
 function actionUrlToRoute(actionUrl: string | null | undefined): RouteKey | null {
   if (!actionUrl) return null;
-  const path = actionUrl.replace(/^#/, "").replace(/^\//, "").split(/[?#]/)[0];
-  const known: RouteKey[] = [
-    "instructor",
-    "expert",
-    "assessment",
-    "booking",
-    "payment",
-    "cohorts",
-    "dashboard",
-    "admin",
-  ];
-  return (known.find((k) => k === path) as RouteKey | undefined) ?? null;
+  const resolved = routeFromHash(actionUrl);
+  return resolved === "landing" ? null : resolved;
+}
+
+function extractPortalTabFromActionUrl(
+  actionUrl: string | null | undefined,
+  portal: "admin" | "expert" | "instructor"
+): string | null {
+  if (!actionUrl) return null;
+  const [pathPart, queryPart] = actionUrl.replace(/^#/, "").split("?");
+  const segments = pathPart.replace(/^\/+|\/+$/g, "").toLowerCase().split("/").filter(Boolean);
+  if (segments[0] === portal && segments[1]) return segments[1];
+  if (queryPart) {
+    const qTab = new URLSearchParams(queryPart).get("tab");
+    if (qTab) return qTab;
+  }
+  return null;
 }
 
 const EXPERT_BOOKING_VIEW_KEY = "baves_expert_booking_view";
@@ -37,13 +43,13 @@ function expertScheduleView(userRoles: string[] | undefined, notification: Notif
   const type = normalizeNotificationType(notification.type);
   if (type === "BookingConfirmed" || type === "BookingCancelled") return "inbox";
   if (type === "AvailabilitySetupReminder") return "setup";
-  const path = (notification.actionUrl || "").replace(/^#/, "").replace(/^\//, "").split(/[?#]/)[0];
-  if (path === "booking") return "inbox";
+  const path = (notification.actionUrl || "").replace(/^#/, "").replace(/^\//, "").split(/[?#]/)[0].toLowerCase();
+  if (path === "booking" || path === "learner/booking" || path === "expert/bookings") return "inbox";
   const query = notification.actionUrl?.includes("?")
     ? new URLSearchParams(notification.actionUrl.slice(notification.actionUrl.indexOf("?") + 1))
     : null;
   const view = query?.get("view");
-  if (path === "expert" && (view === "inbox" || view === "setup")) return view;
+  if ((path === "expert" || path === "expert/bookings") && (view === "inbox" || view === "setup")) return view;
   return null;
 }
 
@@ -138,7 +144,7 @@ export function NotificationBell({
     if (scheduleView && navigate) {
       sessionStorage.setItem(EXPERT_BOOKING_VIEW_KEY, scheduleView);
       setExpertTab("bookings");
-      navigate("expert");
+      navigateToPath(portalTabPath("expert", "bookings"));
       window.setTimeout(() => {
         window.dispatchEvent(new Event("baves-expert-booking-view"));
       }, 0);
@@ -147,7 +153,12 @@ export function NotificationBell({
     }
     const route = actionUrlToRoute(n.actionUrl);
     if (route && navigate) {
-      navigate(route);
+      if (route === "admin" || route === "expert" || route === "instructor") {
+        const subTab = extractPortalTabFromActionUrl(n.actionUrl, route);
+        navigateToPath(portalTabPath(route, subTab));
+      } else {
+        navigate(route);
+      }
       setOpen(false);
     }
   };

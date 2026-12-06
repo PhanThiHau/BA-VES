@@ -19,7 +19,7 @@ import {
   type LearnerCohortDto,
 } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
-import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
+import { hashQueryParam, NAVIGATE_EVENT, navigateToPath, ROUTES } from "../../constants/routes";
 import type { RouteKey } from "../../types/models";
 import { LearnerCohortDetailPage } from "./LearnerCohortDetailPage";
 
@@ -44,11 +44,11 @@ function isOfficialMember(status: unknown) {
 }
 
 function goToCohortDetail(cohortId: number) {
-  navigateToPath(`/cohorts?cohortId=${cohortId}`);
+  navigateToPath(`${ROUTES.cohorts}?cohortId=${cohortId}`);
 }
 
 function clearCohortDetailHash() {
-  navigateToPath("/cohorts", { replace: true });
+  navigateToPath(ROUTES.cohorts, { replace: true });
 }
 
 function readCohortIdFromHash(): number | null {

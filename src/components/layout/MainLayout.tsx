@@ -50,6 +50,7 @@ export function MainLayout({
       />
       <div className="flex h-full min-h-0 flex-col overflow-hidden lg:pl-64">
         <Header
+          route={route}
           onMenu={() => setMenuOpen(true)}
           navigate={navigate}
           hidePracticeTitle={route === "simulation-review"}

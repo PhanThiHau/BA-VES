@@ -12,7 +12,12 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
-import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
+import {
+  getPortalTabFromLocation,
+  NAVIGATE_EVENT,
+  navigateToPath,
+  portalTabPath,
+} from "../../constants/routes";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { resolveAvatarUrl, userService, USERS_PAGE_SIZE } from "../../services/userService";
@@ -48,18 +53,15 @@ export function AdminPage() {
   const { adminTab, setAdminTab } = useApp();
   const selectAdminTab = (tab: string) => {
     setAdminTab(tab);
-    navigateToPath(tab === "overview" ? "/admin" : `/admin?tab=${tab}`);
+    navigateToPath(portalTabPath("admin", tab));
   };
   useEffect(() => {
     const syncTabFromUrl = () => {
-      const qTab = hashQueryParam("tab");
-      if (!qTab) {
+      const nextTab = getPortalTabFromLocation("admin");
+      if (VALID_ADMIN_TABS.includes(nextTab as AdminTabId)) {
+        setAdminTab(nextTab);
+      } else {
         setAdminTab("overview");
-        return;
-      }
-      const mapped = qTab === "audit" ? "payments" : qTab;
-      if (VALID_ADMIN_TABS.includes(mapped as AdminTabId)) {
-        setAdminTab(mapped);
       }
     };
     syncTabFromUrl();

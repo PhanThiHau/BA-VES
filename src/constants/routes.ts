@@ -7,24 +7,24 @@ export const ROUTES: Record<RouteKey, string> = {
   login: "/login",
   register: "/register",
   "role-selection": "/select-role",
-  dashboard: "/dashboard",
-  applications: "/applications",
-  scenarios: "/scenarios",
-  "scenario-detail": "/scenario-detail",
-  cohorts: "/cohorts",
-  planning: "/planning",
-  simulation: "/simulation",
-  "simulation-review": "/simulation-review",
-  "session-artifacts-review": "/session-artifacts-review",
-  analysis: "/analysis",
-  artifacts: "/artifacts",
-  docs: "/docs",
-  assessment: "/assessment",
-  progress: "/progress",
-  "simulation-history": "/simulation-history",
-  payment: "/payment",
-  cart: "/cart",
-  booking: "/booking",
+  dashboard: "/learner",
+  applications: "/learner/applications",
+  scenarios: "/learner/scenarios",
+  "scenario-detail": "/learner/scenario-detail",
+  cohorts: "/learner/cohorts",
+  planning: "/learner/planning",
+  simulation: "/learner/simulation",
+  "simulation-review": "/learner/simulation-review",
+  "session-artifacts-review": "/learner/session-artifacts-review",
+  analysis: "/learner/analysis",
+  artifacts: "/learner/artifacts",
+  docs: "/learner/docs",
+  assessment: "/learner/assessment",
+  progress: "/learner/progress",
+  "simulation-history": "/learner/simulation-history",
+  payment: "/learner/payment",
+  cart: "/learner/cart",
+  booking: "/learner/booking",
   instructor: "/instructor",
   admin: "/admin",
   expert: "/expert",
@@ -43,10 +43,14 @@ export function normalizeCleanPath(input: string): string {
 
 export function routeFromHash(input: string): RouteKey {
   if (!input || input === "#" || input === "#/" || input === "/") return "landing";
-  // Hỗ trợ cả /payment?tab=cart và #/payment?tab=cart
-  const raw = input.replace(/^#?\/?/, "").split("?")[0].trim();
-  const normalized = raw.split("/")[0].toLowerCase().trim();
-  if (!normalized || normalized === "undefined") return "landing";
+  // Hỗ trợ cả /learner/payment?tab=cart, /payment?tab=cart (legacy) và #/learner/...
+  const raw = input.replace(/^#?\/?/, "").split("?")[0].trim().replace(/\/+$/, "").toLowerCase();
+  if (!raw || raw === "undefined") return "landing";
+  if (raw === "learner" || raw === "learner/dashboard" || raw === "dashboard") return "dashboard";
+
+  const withoutLearner = raw.startsWith("learner/") ? raw.slice("learner/".length) : raw;
+  const normalized = withoutLearner.split("/")[0].trim();
+  if (!normalized) return "dashboard";
 
   const known = Object.keys(ROUTES) as RouteKey[];
   const byKey = known.find((k) => k.toLowerCase() === normalized);
@@ -54,7 +58,8 @@ export function routeFromHash(input: string): RouteKey {
 
   const match = (Object.entries(ROUTES) as [RouteKey, string][]).find(([key, value]) => {
     const valClean = value.replace(/^#?\/?/, "").toLowerCase();
-    return valClean === normalized || key.toLowerCase() === normalized;
+    const valTail = valClean.startsWith("learner/") ? valClean.slice("learner/".length) : valClean;
+    return valClean === raw || valTail === normalized || key.toLowerCase() === normalized;
   });
   return match?.[0] ?? "landing";
 }
@@ -94,7 +99,111 @@ export function navigateToPath(path: string, options?: { replace?: boolean }): v
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
 }
 
-/** Đọc query param, ví dụ /payment?tab=cart hoặc fallback #/payment?tab=cart */
+export type PortalRole = "admin" | "expert" | "instructor";
+
+const PORTAL_TAB_SLUGS: Record<PortalRole, Record<string, string>> = {
+  admin: {
+    overview: "",
+    authoring: "scenarios",
+    users: "users",
+    domains: "domains",
+    babok: "babok",
+    payments: "payments",
+  },
+  expert: {
+    overview: "",
+    approvals: "approvals",
+    reviews: "reviews",
+    bookings: "bookings",
+    rubrics: "rubrics",
+  },
+  instructor: {
+    overview: "",
+    authoring: "scenarios",
+    cohorts: "cohorts",
+    analytics: "analytics",
+  },
+};
+
+const PORTAL_SLUG_TO_TAB: Record<PortalRole, Record<string, string>> = {
+  admin: {
+    overview: "overview",
+    scenarios: "authoring",
+    authoring: "authoring",
+    users: "users",
+    domains: "domains",
+    babok: "babok",
+    payments: "payments",
+    audit: "payments",
+  },
+  expert: {
+    overview: "overview",
+    approvals: "approvals",
+    reviews: "reviews",
+    bookings: "bookings",
+    rubrics: "rubrics",
+  },
+  instructor: {
+    overview: "overview",
+    scenarios: "authoring",
+    authoring: "authoring",
+    cohorts: "cohorts",
+    review: "cohorts",
+    analytics: "analytics",
+  },
+};
+
+/** Chuyển tab nội bộ của từng portal thành đường dẫn sạch dạng /admin/scenarios, /expert/bookings, ... */
+export function portalTabPath(portal: PortalRole, tab?: string | null): string {
+  const mappedTab = tab ? PORTAL_SLUG_TO_TAB[portal][tab.toLowerCase()] ?? "overview" : "overview";
+  const slug = PORTAL_TAB_SLUGS[portal][mappedTab] ?? "";
+  return slug ? `/${portal}/${slug}` : `/${portal}`;
+}
+
+/** Đọc tab hiện tại của Admin / Expert / Instructor từ path (/admin/scenarios) hoặc query cũ (?tab=authoring). */
+export function getPortalTabFromLocation(portal: PortalRole): string {
+  if (typeof window === "undefined") return "overview";
+
+  const rawPath = isHashRoutingMode()
+    ? (window.location.hash || "").replace(/^#/, "").split("?")[0]
+    : window.location.hash.startsWith("#/")
+      ? window.location.hash.replace(/^#/, "").split("?")[0]
+      : window.location.pathname;
+
+  const segments = rawPath.replace(/^\/+|\/+$/g, "").toLowerCase().split("/").filter(Boolean);
+  if (segments[0] === portal && segments[1]) {
+    const bySlug = PORTAL_SLUG_TO_TAB[portal][segments[1]];
+    if (bySlug) return bySlug;
+  }
+
+  const qTab = hashQueryParam("tab")?.trim().toLowerCase();
+  if (qTab) {
+    const byQuery = PORTAL_SLUG_TO_TAB[portal][qTab];
+    if (byQuery) return byQuery;
+  }
+
+  return "overview";
+}
+
+/** Chuẩn hóa URL hiện tại (giữ nguyên sub-path hợp lệ của portal và nâng cấp URL cũ như /dashboard, /admin?tab=...). */
+export function getCanonicalUrlForCurrentLocation(route: RouteKey): string | null {
+  if (typeof window === "undefined") return null;
+
+  if (route === "admin" || route === "expert" || route === "instructor") {
+    const tab = getPortalTabFromLocation(route);
+    const canonicalPath = portalTabPath(route, tab);
+    const params = new URLSearchParams(window.location.search);
+    params.delete("tab");
+    const qs = params.toString();
+    return qs ? `${canonicalPath}?${qs}` : canonicalPath;
+  }
+
+  const canonicalPath = ROUTES[route];
+  if (!canonicalPath) return null;
+  return `${canonicalPath}${window.location.search}`;
+}
+
+/** Đọc query param, ví dụ /learner/payment?tab=cart hoặc fallback #/learner/payment?tab=cart */
 export function hashQueryParam(name: string): string | null {
   if (typeof window === "undefined") return null;
   if (window.location.search) {

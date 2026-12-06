@@ -6,11 +6,37 @@ import { isAdminRole, isExpertRole, isInstructorRole } from "../../utils/roles";
 import { NotificationBell } from "./NotificationBell";
 import { resolveAvatarUrl } from "../../services/userService";
 
+const SCENARIO_WORKSPACE_ROUTES = new Set<RouteKey>([
+  "scenario-detail",
+  "planning",
+  "simulation",
+  "simulation-review",
+  "session-artifacts-review",
+  "analysis",
+  "artifacts",
+  "docs",
+  "assessment",
+]);
+
+const LEARNER_PAGE_TITLES: Partial<Record<RouteKey, string>> = {
+  dashboard: "Tổng quan Không gian Học viên",
+  applications: "Danh mục Ngành & Ứng dụng",
+  scenarios: "Thư viện Kịch bản Mô phỏng",
+  cohorts: "Lớp học & Giảng viên",
+  progress: "Hồ sơ Năng lực BABOK®",
+  "simulation-history": "Lịch sử Phiên Mô phỏng",
+  booking: "Đặt lịch Cố vấn Chuyên gia",
+  payment: "Gói Mô phỏng & Thanh toán",
+  cart: "Giỏ hàng & Thanh toán",
+};
+
 export function Header({
+  route,
   onMenu,
   navigate,
   hidePracticeTitle = false,
 }: {
+  route?: RouteKey;
   onMenu: () => void;
   navigate?: (route: RouteKey) => void;
   /** Ẩn khối «Không gian thực hành BA» + tên kịch bản (vd. khi xem lại từ lịch sử). */
@@ -31,6 +57,14 @@ export function Header({
     if (isInstructorRole(user?.roles) || role === "instructor") return "Giảng viên";
     return "Học viên";
   };
+
+  const isScenarioWorkspace = Boolean(route && SCENARIO_WORKSPACE_ROUTES.has(route));
+  const learnerHeadingTitle = isScenarioWorkspace
+    ? currentScenarioTitle ||
+      (currentSessionId
+        ? "Đang tải tên kịch bản…"
+        : "Hệ thống Đào tạo Mô phỏng Phân tích Nghiệp vụ BA-VES")
+    : (route && LEARNER_PAGE_TITLES[route]) || "Tổng quan Không gian Học viên";
 
   return (
     <>
@@ -62,13 +96,10 @@ export function Header({
               </div>
               <p
                 className="font-display text-sm font-extrabold tracking-tight text-navy truncate"
-                title={currentScenarioTitle || undefined}
+                title={isScenarioWorkspace ? currentScenarioTitle || undefined : learnerHeadingTitle}
               >
                 {role === "learner"
-                  ? currentScenarioTitle ||
-                    (currentSessionId
-                      ? "Đang tải tên kịch bản…"
-                      : "Hệ thống Đào tạo Mô phỏng Phân tích Nghiệp vụ BA-VES")
+                  ? learnerHeadingTitle
                   : role === "admin"
                     ? "Trung tâm Quản trị Hệ thống (Admin Portal)"
                     : role === "expert"

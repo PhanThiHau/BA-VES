@@ -3,7 +3,12 @@ import { Plus, Users } from "lucide-react";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { useApp } from "../../contexts/AppContext";
-import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
+import {
+  getPortalTabFromLocation,
+  NAVIGATE_EVENT,
+  navigateToPath,
+  portalTabPath,
+} from "../../constants/routes";
 import { cohortService } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
 import { normalizeMultilineText } from "../../components/common/ReadableProse";
@@ -55,19 +60,16 @@ export function InstructorPage() {
         : "overview";
   const setActiveTab = (tab: TabId) => {
     setInstructorTab(tab);
-    navigateToPath(tab === "overview" ? "/instructor" : `/instructor?tab=${tab}`);
+    navigateToPath(portalTabPath("instructor", tab));
   };
 
   useEffect(() => {
     const syncTabFromUrl = () => {
-      const qTab = hashQueryParam("tab");
-      if (!qTab) {
+      const nextTab = getPortalTabFromLocation("instructor");
+      if (VALID_TABS.includes(nextTab as TabId)) {
+        setInstructorTab(nextTab);
+      } else {
         setInstructorTab("overview");
-        return;
-      }
-      const mapped = qTab === "review" ? "overview" : qTab;
-      if (VALID_TABS.includes(mapped as TabId)) {
-        setInstructorTab(mapped);
       }
     };
     syncTabFromUrl();
