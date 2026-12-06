@@ -3,7 +3,9 @@
 import { isAdminRole, isExpertRole, isInstructorRole, isLearnerRole } from "../utils/roles";
 import { getCurrentRoute, navigateToPath, ROUTES } from "../constants/routes";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5291";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? "https://api.baves.id.vn" : "http://localhost:5291");
 
 const ACCESS_TOKEN_KEY = "baves_access_token";
 const REFRESH_TOKEN_KEY = "baves_refresh_token";
