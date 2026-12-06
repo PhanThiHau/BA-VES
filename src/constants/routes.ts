@@ -6,7 +6,6 @@ export const ROUTES: Record<RouteKey, string> = {
   landing: "/",
   login: "/login",
   register: "/register",
-  "role-selection": "/select-role",
   dashboard: "/learner",
   applications: "/learner/applications",
   scenarios: "/learner/scenarios",
