@@ -23,6 +23,7 @@ import { artifactService } from "../../services/artifactService";
 import { toListItems } from "../../components/common/ReadableProse";
 import { useApp } from "../../contexts/AppContext";
 import type { RouteKey } from "../../types/models";
+import { navigateToPath } from "../../constants/routes";
 import { classNames } from "../../utils/format";
 import { PayOsCheckoutModal } from "../commerce/PayOsCheckoutModal";
 import { CheckoutPreviewModal } from "../commerce/CheckoutPreviewModal";
@@ -672,17 +673,29 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
         setShowBuyPreview(false);
         return;
       }
+      const paymentBase =
+        window.location.protocol === "file:"
+          ? `${window.location.href.split("#")[0]}#/payment`
+          : `${window.location.origin}/payment`;
       const order = await commerceService.createOrder({
         planId: plan.id,
         targetScopeId: scenarioCatalogId,
-        returnUrl: window.location.href,
-        cancelUrl: window.location.href,
+        returnUrl: `${paymentBase}?payos=return`,
+        cancelUrl: `${paymentBase}?payos=cancel`,
       });
       setShowBuyPreview(false);
       if (order.status === "Paid" || plan.price === 0) {
         await refreshAccess();
         toast.alert("Đã mở khóa kịch bản này.");
       } else {
+        try {
+          sessionStorage.setItem(
+            "baves_pending_payos_order",
+            JSON.stringify({ id: order.id, orderCode: order.orderCode })
+          );
+        } catch {
+          /* ignore */
+        }
         setCheckoutOrder(order);
       }
     } catch (err: unknown) {
@@ -868,10 +881,7 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
             </button>
             <button
               type="button"
-              onClick={() => {
-                window.location.hash = "#/payment?tab=cart";
-                navigate("payment");
-              }}
+              onClick={() => navigateToPath("/payment?tab=cart")}
               className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-bold text-navy"
             >
               Xem giỏ
