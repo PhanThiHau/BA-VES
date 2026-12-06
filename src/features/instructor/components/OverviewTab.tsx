@@ -35,6 +35,7 @@ export function OverviewTab({
   const activeCohorts = cohorts.filter((c) => c.status === "active");
   const pendingJoins = cohorts.reduce((acc, c) => acc + (c.pendingRequestCount || 0), 0);
   const publishedCount = scenarios.filter((s) => s.status === "Đã ban hành").length;
+  const rejectedCount = scenarios.filter((s) => s.status === "Từ chối").length;
   const waitingPublish = scenarios.filter((s) => s.status === "Chờ duyệt" || s.status === "Bản nháp").length;
   const activeAssignments = assignments.filter((a) => a.status === "active");
 
@@ -80,6 +81,9 @@ export function OverviewTab({
   const attentionItems = [
     pendingJoins > 0
       ? { label: `${pendingJoins} xin vào lớp`, action: () => onSelectTab("cohorts"), tone: "sky" }
+      : null,
+    rejectedCount > 0
+      ? { label: `${rejectedCount} kịch bản bị từ chối cần sửa`, action: () => onSelectTab("authoring"), tone: "amber" }
       : null,
     waitingPublish > 0
       ? { label: `${waitingPublish} kịch bản chưa ban hành`, action: () => onSelectTab("authoring"), tone: "brass" }
