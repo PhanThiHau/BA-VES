@@ -1,6 +1,7 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { systemConfirm } from "../../../utils/systemConfirm";
+import { toast } from "../../../utils/systemToast";
 import {
   Award,
   Plus,
@@ -32,14 +33,17 @@ import {
 
 interface AuthoringRubricsManagerProps {
   scenarioVersionId?: number;
+  readOnly?: boolean;
 }
 
-export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsManagerProps) {
+export function AuthoringRubricsManager({
+  scenarioVersionId,
+  readOnly = false,
+}: AuthoringRubricsManagerProps) {
   const [rubrics, setRubrics] = useState<RubricDetailDto[]>([]);
   const [babokTasks, setBabokTasks] = useState<BabokTaskDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [editingRubricId, setEditingRubricId] = useState<number | null>(null);
@@ -89,14 +93,10 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
     };
   }, [modalMode]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
-
   const handleOpenCreateModal = () => {
+    if (readOnly) return;
     if (!scenarioVersionId) {
-      showToast("Chưa có versionId của kịch bản. Hãy tạo/lưu kịch bản trước.");
+      toast.error("Chưa có versionId của kịch bản. Hãy tạo/lưu kịch bản trước.");
       return;
     }
     setModalMode("create");
@@ -214,20 +214,21 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
 
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (readOnly) return;
     if (!scenarioVersionId) {
-      showToast("Thiếu scenarioVersionId.");
+      toast.error("Thiếu scenarioVersionId.");
       return;
     }
     if (!rubricName.trim()) {
-      showToast("Vui lòng nhập tên bộ tiêu chí Rubric.");
+      toast.error("Vui lòng nhập tên bộ tiêu chí Rubric.");
       return;
     }
     if (criteriaList.length === 0) {
-      showToast("Vui lòng tạo ít nhất 1 tiêu chí.");
+      toast.error("Vui lòng tạo ít nhất 1 tiêu chí.");
       return;
     }
     if (!weightOk) {
-      showToast(`Tổng trọng số phải bằng 100%. Hiện tại: ${totalWeight}%.`);
+      toast.error(`Tổng trọng số phải bằng 100%. Hiện tại: ${totalWeight}%.`);
       return;
     }
 
@@ -242,7 +243,7 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
           criteria: criteriaList,
         };
         await assessmentService.createRubric(payload);
-        showToast(`Đã tạo bộ Rubric "${rubricName}".`);
+        toast.success(`Đã tạo bộ Rubric "${rubricName}".`);
       } else if (modalMode === "edit" && editingRubricId) {
         const payload: UpdateRubricPayload = {
           name: rubricName,
@@ -250,18 +251,19 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
           criteria: criteriaList,
         };
         await assessmentService.updateRubric(editingRubricId, payload);
-        showToast(`Đã cập nhật Rubric "${rubricName}".`);
+        toast.success(`Đã cập nhật Rubric "${rubricName}".`);
       }
       setModalMode(null);
       await fetchRubrics(scenarioVersionId);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không lưu được Rubric lên máy chủ.");
+      toast.error(err instanceof Error ? err.message : "Không lưu được Rubric lên máy chủ.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handlePublishRubric = async (rubricId: number) => {
+    if (readOnly) return;
     if (
       !(await systemConfirm(
         "Bạn có chắc muốn phát hành bộ Rubric này? Sau khi phát hành sẽ không thể chỉnh sửa tiêu chí.",
@@ -272,10 +274,10 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
     }
     try {
       await assessmentService.publishRubric(rubricId);
-      showToast(`Đã phát hành Rubric #${rubricId}.`);
+      toast.success(`Đã phát hành Rubric #${rubricId}.`);
       if (scenarioVersionId) await fetchRubrics(scenarioVersionId);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Không phát hành được Rubric.");
+      toast.error(err instanceof Error ? err.message : "Không phát hành được Rubric.");
     }
   };
 
@@ -289,13 +291,6 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
 
   return (
     <div className="space-y-6">
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-[#2f638c] bg-[#132d49] px-4 py-3 text-xs font-bold text-white shadow-xl">
-          <CheckCircle2 size={16} className="text-[#32b583]" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold text-[#132d49]">
@@ -307,9 +302,15 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
             (tổng 100%).
           </p>
         </div>
-        <Button onClick={handleOpenCreateModal} className="gap-2 text-xs">
-          <Plus size={16} /> Tạo bộ Rubric mới
-        </Button>
+        {readOnly ? (
+          <span className="rounded-lg border border-slate/20 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate">
+            Chế độ chỉ xem
+          </span>
+        ) : (
+          <Button onClick={handleOpenCreateModal} className="gap-2 text-xs">
+            <Plus size={16} /> Tạo bộ Rubric mới
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -362,7 +363,7 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      {isDraft ? (
+                      {isDraft && !readOnly ? (
                         <>
                           <Button
                             variant="secondary"
@@ -380,6 +381,10 @@ export function AuthoringRubricsManager({ scenarioVersionId }: AuthoringRubricsM
                             <CheckCircle2 size={14} /> Ban hành
                           </Button>
                         </>
+                      ) : isDraft ? (
+                        <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                          Bản nháp (chỉ xem)
+                        </span>
                       ) : (
                         <span className="flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#2d7b60]">
                           <CheckCircle2 size={15} /> Đã khóa chuẩn ban hành

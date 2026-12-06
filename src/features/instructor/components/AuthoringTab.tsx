@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../../../utils/systemToast";
 import { systemConfirm } from "../../../utils/systemConfirm";
 import { createPortal } from "react-dom";
@@ -90,6 +90,25 @@ function statusTone(status: string): "green" | "amber" | "red" | "navy" | "gray"
   return "amber";
 }
 
+function statusFromReviewState(
+  reviewState: string | null | undefined,
+  isPublished?: boolean
+): ScenarioVersion["status"] {
+  if (reviewState === "PendingReview") return "Chờ duyệt";
+  if (reviewState === "Rejected") return "Từ chối";
+  if (reviewState === "Published") return "Đã ban hành";
+  if (reviewState === "Archived") return "Lưu trữ";
+  if (reviewState === "Draft") return "Bản nháp";
+  return isPublished ? "Đã ban hành" : "Bản nháp";
+}
+
+function importanceLabel(level: number): string {
+  if (level <= 0) return "Thấp";
+  if (level === 1) return "Trung bình";
+  if (level === 2) return "Cao";
+  return "Rất quan trọng";
+}
+
 function domainFromIndustry(name: string): ScenarioVersion["domain"] {
   const normalized = name.toLowerCase();
   if (normalized.includes("bán lẻ") || normalized.includes("retail")) return "Bán lẻ";
@@ -173,6 +192,17 @@ function slugCode(prefix: string, value: string, index: number) {
     .toUpperCase()
     .slice(0, 12);
   return `${prefix}${String(index + 1).padStart(2, "0")}${raw ? `-${raw}` : ""}`;
+}
+
+function uniqueSlugCode(prefix: string, value: string, existingCodes: Iterable<string>) {
+  const used = new Set(Array.from(existingCodes, (c) => c.trim().toUpperCase()).filter(Boolean));
+  let idx = used.size;
+  let candidate = slugCode(prefix, value, idx);
+  while (used.has(candidate.toUpperCase())) {
+    idx += 1;
+    candidate = slugCode(prefix, value, idx);
+  }
+  return candidate;
 }
 
 interface BlueprintDraft {
@@ -322,9 +352,36 @@ export function AuthoringTab({
   const [loadingDefinition, setLoadingDefinition] = useState(false);
   const [savingDefinition, setSavingDefinition] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const skipNextDefinitionFetchRef = useRef(false);
+
+  const updateBlueprint = (next: BlueprintDraft) => {
+    setBlueprint(next);
+    if (!isCreatingNew && !readOnly) setHasUnsavedChanges(true);
+  };
 
   const syncSprints = (next: SprintPlan[]) => {
     setSprints(next);
+    if (!isCreatingNew && !readOnly) {
+      setHasUnsavedChanges(true);
+      if (currentScenario && next.length > 0 && scenarioEvents.some((ev) => (ev.afterSprintNo || 0) > next.length)) {
+        const clampedEvents = scenarioEvents.map((ev) => {
+          if (ev.triggerType !== "after_sprint_ends" || !ev.afterSprintNo || ev.afterSprintNo <= next.length) {
+            return ev;
+          }
+          return {
+            ...ev,
+            afterSprintNo: next.length,
+            triggerCondition: `Sau khi kết thúc Sprint ${next.length}`,
+          };
+        });
+        onReplaceScenarioAssets?.(currentScenario.scenarioId, {
+          personas: scenarioPersonas,
+          knowledgeItems: scenarioKnowledge,
+          events: clampedEvents,
+        });
+      }
+    }
   };
 
   const [isCreatingNew, setIsCreatingNew] = useState(false);
@@ -473,6 +530,7 @@ export function AuthoringTab({
   const beginCreateScenario = () => {
     setWorkspaceSection("create");
     setIsCreatingNew(true);
+    setHasUnsavedChanges(false);
     setSelectedScenarioId("__new__");
     setActiveSubTab("blueprint");
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
@@ -485,6 +543,7 @@ export function AuthoringTab({
     setWorkspaceSection("list");
     setIsCreatingNew(false);
     setCreatingScenario(false);
+    setHasUnsavedChanges(false);
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     setSelectedScenarioId(scenarios[0]?.scenarioId || "");
   };
@@ -493,16 +552,25 @@ export function AuthoringTab({
     setWorkspaceSection("editor");
     setIsCreatingNew(false);
     setCreatingScenario(false);
+    setHasUnsavedChanges(false);
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     setSelectedScenarioId(scenarioId);
     setActiveSubTab("blueprint");
     document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const openListSection = () => {
+  const openListSection = async () => {
+    if (isEditorPage && !readOnly && hasUnsavedChanges) {
+      const ok = await systemConfirm(
+        "Bạn có thay đổi chưa lưu (Blueprint, Personas, Knowledge, Rules hoặc Events). Nếu quay lại danh sách bây giờ sẽ mất các thay đổi chưa lưu. Vẫn quay lại?",
+        { title: "Thay đổi chưa được lưu", confirmLabel: "Quay lại (bỏ thay đổi)", tone: "warning" }
+      );
+      if (!ok) return;
+    }
     setWorkspaceSection("list");
     setIsCreatingNew(false);
     setCreatingScenario(false);
+    setHasUnsavedChanges(false);
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     if (scenarios[0]?.scenarioId && selectedScenarioId === "__new__") {
       setSelectedScenarioId(scenarios[0].scenarioId);
@@ -518,6 +586,10 @@ export function AuthoringTab({
 
   useEffect(() => {
     if (isCreatingNew || !currentScenario || !activeDbId) return;
+    if (skipNextDefinitionFetchRef.current) {
+      skipNextDefinitionFetchRef.current = false;
+      return;
+    }
 
     let cancelled = false;
     const hydrateFromList = () => {
@@ -659,6 +731,7 @@ export function AuthoringTab({
     onUpdateScenario?.(def.scenarioCode, {
       id: `SCV-${def.id}`,
       versionNumber: `v${def.versionNo}.0`,
+      status: statusFromReviewState(def.reviewState, def.isPublished),
       scenarioTitle: def.scenarioTitle,
       summary: def.summary || undefined,
       businessContext: def.businessContext,
@@ -677,6 +750,7 @@ export function AuthoringTab({
       evidenceCount: nextKnowledge.length,
       reviewComment: def.reviewComment || undefined,
     });
+    setHasUnsavedChanges(false);
   };
 
   const buildSavePayload = () => {
@@ -839,8 +913,10 @@ export function AuthoringTab({
       const versionId = created.initialVersionId || created.currentDraftVersionId || created.id;
       const scenarioCode = (created.code || normalizedCode).trim();
 
+      let savedDef: ScenarioDefinitionDto | null = null;
+      let defSaveFailed = false;
       try {
-        await scenarioAuthoringService.updateDefinition(versionId, {
+        savedDef = await scenarioAuthoringService.updateDefinition(versionId, {
           summary: blueprint.summary.trim() || newScenForm.title.trim(),
           businessContext: blueprint.businessContext.trim(),
           businessProblem: blueprint.businessProblem.trim(),
@@ -861,7 +937,7 @@ export function AuthoringTab({
           sprints: toUpsertSprintPayload(sprints),
         });
       } catch {
-        /* create already stored core fields; optional full definition can be saved later */
+        defSaveFailed = true;
       }
 
       const newSc: ScenarioVersion = {
@@ -889,6 +965,7 @@ export function AuthoringTab({
         rubricCriteriaCount: 5,
         updatedAt: new Date().toLocaleDateString("vi-VN"),
       };
+      skipNextDefinitionFetchRef.current = true;
       onAddScenario(newSc);
       setIsCreatingNew(false);
       setSelectedScenarioId(newSc.scenarioId);
@@ -896,9 +973,22 @@ export function AuthoringTab({
       setAppMode("existing");
       setNewAppForm({ code: "", name: "" });
       setWorkspaceSection("editor");
-      setActiveSubTab("personas");
+      if (savedDef) {
+        applyDefinitionToUi(savedDef);
+        setActiveSubTab("personas");
+        toast.success("Đã tạo kịch bản nháp! Tiếp tục thêm Personas và Knowledge rồi gửi Expert duyệt.");
+      } else if (defSaveFailed) {
+        setHasUnsavedChanges(true);
+        setActiveSubTab("blueprint");
+        toast.alert(
+          "Đã tạo kịch bản nháp nhưng chưa lưu được lộ trình Sprint/Phạm vi. Hãy bấm «Lưu định nghĩa» trước khi tiếp tục."
+        );
+      } else {
+        setHasUnsavedChanges(false);
+        setActiveSubTab("personas");
+        toast.success("Đã tạo kịch bản nháp! Tiếp tục thêm Personas và Knowledge rồi gửi Expert duyệt.");
+      }
       document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
-      toast.success("Đã tạo kịch bản nháp! Tiếp tục thêm Personas và Knowledge rồi gửi Expert duyệt.");
     } catch (err) {
       toast.alert(err instanceof Error ? err.message : "Không tạo được kịch bản trên máy chủ.");
     } finally {
@@ -928,9 +1018,9 @@ export function AuthoringTab({
     try {
       const saved = await scenarioAuthoringService.updateDefinition(activeDbId, buildSavePayload());
       applyDefinitionToUi(saved);
-      toast.alert("Đã lưu định nghĩa kịch bản (blueprint + personas + knowledge + events) lên máy chủ.");
+      toast.success("Đã lưu định nghĩa kịch bản (blueprint + personas + knowledge + events) lên máy chủ.");
     } catch (err) {
-      toast.alert(err instanceof Error ? err.message : "Không lưu được định nghĩa kịch bản.");
+      toast.error(err instanceof Error ? err.message : "Không lưu được định nghĩa kịch bản.");
     } finally {
       setSavingDefinition(false);
     }
@@ -972,11 +1062,13 @@ export function AuthoringTab({
     try {
       // Persist latest draft before submit so Expert sees full definition.
       if (!readOnly) {
-        await scenarioAuthoringService.updateDefinition(activeDbId, payload);
+        const saved = await scenarioAuthoringService.updateDefinition(activeDbId, payload);
+        applyDefinitionToUi(saved);
       }
       await scenarioAuthoringService.submitForReview(activeDbId);
       onSubmitForReview(scId);
       onUpdateScenario?.(scId, { status: "Chờ duyệt" });
+      setHasUnsavedChanges(false);
       toast.success("Đã gửi kịch bản cho Expert duyệt!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Không gửi được yêu cầu duyệt.");
@@ -1057,13 +1149,13 @@ export function AuthoringTab({
       onUpdateScenario?.(scId, {
         id: `SCV-${fallback.id}`,
         versionNumber: `v${fallback.versionNo}.0`,
-        status: fallback.isPublished ? "Đã ban hành" : "Bản nháp",
+        status: statusFromReviewState(fallback.reviewState, fallback.isPublished),
         reviewComment: fallback.reviewComment || undefined,
         summary: fallback.summary || result.fallbackSummary || "",
       });
       applyDefinitionToUi(fallback);
       setActiveSubTab("blueprint");
-      toast.alert(
+      toast.success(
         `Đã xóa bản nháp. Đang mở lại version v${result.fallbackVersionNo ?? fallback.versionNo}.`
       );
     } catch (err) {
@@ -1107,13 +1199,21 @@ export function AuthoringTab({
   const handleSavePersona = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentScenario || !personaForm.name.trim() || !personaForm.role.trim()) return;
+    const trimmedName = personaForm.name.trim();
+    const duplicateName = scenarioPersonas.some(
+      (p) => p.id !== editingPersonaId && p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (duplicateName) {
+      toast.error("Tên Persona bị trùng trong kịch bản này. Hãy đặt tên phân biệt.");
+      return;
+    }
 
     if (editingPersonaId) {
       const existing = scenarioPersonas.find((p) => p.id === editingPersonaId);
       if (!existing) return;
       onUpdatePersona?.({
         ...existing,
-        name: personaForm.name.trim(),
+        name: trimmedName,
         role: personaForm.role.trim(),
         department: "",
         businessGoal: personaForm.businessGoal.trim(),
@@ -1125,12 +1225,16 @@ export function AuthoringTab({
         personality: personaForm.personality.trim(),
       });
     } else {
-      const code = slugCode("P", personaForm.name, scenarioPersonas.length);
+      const code = uniqueSlugCode(
+        "P",
+        trimmedName,
+        scenarioPersonas.map((p) => p.code || p.id)
+      );
       onAddPersona({
         id: `per-${Date.now()}`,
         code,
         scenarioId: currentScenario.scenarioId,
-        name: personaForm.name.trim(),
+        name: trimmedName,
         role: personaForm.role.trim(),
         department: "",
         businessGoal: personaForm.businessGoal.trim(),
@@ -1143,10 +1247,41 @@ export function AuthoringTab({
         status: "Đã kiểm thử đạt",
       });
     }
+    setHasUnsavedChanges(true);
     closePersonaModal();
   };
 
+  const handleDeletePersona = async (persona: StakeholderPersona) => {
+    if (!currentScenario || readOnly) return;
+    const ok = await systemConfirm(
+      `Xóa persona "${persona.name}"? Quyền truy cập Knowledge gắn với persona này cũng sẽ được gỡ khỏi bản nháp.`,
+      { title: "Xóa persona", confirmLabel: "Xóa", tone: "error" }
+    );
+    if (!ok) return;
+    const removedKeys = new Set([persona.code || "", persona.id, persona.name].filter(Boolean));
+    const nextPersonas = scenarioPersonas.filter((p) => p.id !== persona.id);
+    const nextKnowledge = scenarioKnowledge.map((k) => {
+      const nextAccess = resolvePersonaAccess(k).filter((a) => !removedKeys.has(a.personaCode));
+      return {
+        ...k,
+        personaAccess: nextAccess,
+        knownByStakeholders: nextAccess.map((a) => a.personaCode),
+      };
+    });
+    onReplaceScenarioAssets?.(currentScenario.scenarioId, {
+      personas: nextPersonas,
+      knowledgeItems: nextKnowledge,
+      events: scenarioEvents,
+    });
+    setHasUnsavedChanges(true);
+  };
+
   const openCreateKnowledge = () => {
+    if (scenarioPersonas.length === 0) {
+      toast.alert("Hãy thêm ít nhất 1 Persona ở bước 2 trước khi thêm Knowledge.");
+      setActiveSubTab("personas");
+      return;
+    }
     setEditingKnowledgeId(null);
     setNewKnoForm(emptyKnowledgeForm());
     setShowNewKnowledgeModal(true);
@@ -1215,12 +1350,32 @@ export function AuthoringTab({
         ? "Công khai"
         : "Nội bộ";
 
+    const existingK = editingKnowledgeId
+      ? scenarioKnowledge.find((k) => k.id === editingKnowledgeId)
+      : undefined;
+    const resolvedCode =
+      newKnoForm.code.trim().toUpperCase() ||
+      existingK?.code ||
+      uniqueSlugCode(
+        "K",
+        newKnoForm.title,
+        scenarioKnowledge.filter((k) => k.id !== editingKnowledgeId).map((k) => k.code || "")
+      );
+    const duplicateCode = scenarioKnowledge.some(
+      (k) =>
+        k.id !== editingKnowledgeId &&
+        (k.code || "").trim().toUpperCase() === resolvedCode.toUpperCase()
+    );
+    if (duplicateCode) {
+      toast.error(`Mã Knowledge "${resolvedCode}" bị trùng. Hãy nhập mã khác.`);
+      return;
+    }
+
     if (editingKnowledgeId) {
-      const existing = scenarioKnowledge.find((k) => k.id === editingKnowledgeId);
-      if (!existing) return;
+      if (!existingK) return;
       onUpdateKnowledge?.({
-        ...existing,
-        code: newKnoForm.code.trim() || existing.code,
+        ...existingK,
+        code: resolvedCode,
         title: newKnoForm.title.trim(),
         category: newKnoForm.category,
         content: normalizeMultilineText(newKnoForm.content.trim()),
@@ -1231,7 +1386,7 @@ export function AuthoringTab({
     } else {
       const newK: AgentKnowledgeItem = {
         id: `kno-${Date.now()}`,
-        code: newKnoForm.code.trim() || slugCode("K", newKnoForm.title, scenarioKnowledge.length),
+        code: resolvedCode,
         scenarioId: currentScenario.scenarioId,
         title: newKnoForm.title.trim(),
         category: newKnoForm.category,
@@ -1242,9 +1397,26 @@ export function AuthoringTab({
       };
       onAddKnowledge(newK);
     }
+    setHasUnsavedChanges(true);
     setShowNewKnowledgeModal(false);
     setEditingKnowledgeId(null);
     setNewKnoForm(emptyKnowledgeForm());
+  };
+
+  const handleDeleteKnowledge = async (item: AgentKnowledgeItem) => {
+    if (!currentScenario || readOnly) return;
+    const ok = await systemConfirm(`Xóa knowledge "${item.title}" khỏi bản nháp?`, {
+      title: "Xóa knowledge",
+      confirmLabel: "Xóa",
+      tone: "error",
+    });
+    if (!ok) return;
+    onReplaceScenarioAssets?.(currentScenario.scenarioId, {
+      personas: scenarioPersonas,
+      knowledgeItems: scenarioKnowledge.filter((k) => k.id !== item.id),
+      events: scenarioEvents,
+    });
+    setHasUnsavedChanges(true);
   };
 
   const openCreateRule = () => {
@@ -1272,7 +1444,18 @@ export function AuthoringTab({
     if (!newRuleForm.title.trim() || !newRuleForm.description.trim()) return;
     const code =
       newRuleForm.code.trim().toUpperCase() ||
-      slugCode("BR", newRuleForm.title, businessRules.length);
+      uniqueSlugCode(
+        "BR",
+        newRuleForm.title,
+        businessRules.filter((_, i) => i !== editingRuleIndex).map((r) => r.code)
+      );
+    const duplicateCode = businessRules.some(
+      (r, i) => i !== editingRuleIndex && r.code.trim().toUpperCase() === code.toUpperCase()
+    );
+    if (duplicateCode) {
+      toast.error(`Mã Business rule "${code}" bị trùng. Hãy nhập mã khác.`);
+      return;
+    }
     const next = {
       code,
       title: newRuleForm.title.trim(),
@@ -1285,6 +1468,7 @@ export function AuthoringTab({
     } else {
       setBusinessRules((prev) => [...prev, next]);
     }
+    if (!isCreatingNew && !readOnly) setHasUnsavedChanges(true);
     setNewRuleForm({ code: "", title: "", description: "", isHidden: true, importance: 2 });
     setEditingRuleIndex(null);
     setShowNewRuleModal(false);
@@ -1338,6 +1522,7 @@ export function AuthoringTab({
     };
     if (editingEventId) onUpdateEvent?.(payload);
     else onAddEvent(payload);
+    setHasUnsavedChanges(true);
     setShowNewEventModal(false);
     setEditingEventId(null);
     setNewEventForm({
@@ -1349,6 +1534,22 @@ export function AuthoringTab({
       impactedRequirements: "",
       injectedFact: "",
     });
+  };
+
+  const handleDeleteEvent = async (ev: ScenarioEventConfig) => {
+    if (!currentScenario || readOnly) return;
+    const ok = await systemConfirm(`Xóa biến cố "${ev.title}" khỏi bản nháp?`, {
+      title: "Xóa biến cố",
+      confirmLabel: "Xóa",
+      tone: "error",
+    });
+    if (!ok) return;
+    onReplaceScenarioAssets?.(currentScenario.scenarioId, {
+      personas: scenarioPersonas,
+      knowledgeItems: scenarioKnowledge,
+      events: scenarioEvents.filter((item) => item.id !== ev.id),
+    });
+    setHasUnsavedChanges(true);
   };
 
   const fieldClass =
@@ -1384,7 +1585,7 @@ export function AuthoringTab({
         <div className="reveal-up rounded-2xl border border-dashed border-brass/40 bg-[#fbf6ec] p-4">
           <button
             type="button"
-            onClick={openListSection}
+            onClick={() => void openListSection()}
             className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 hover:text-sky-950"
           >
             <ArrowLeft size={14} /> Quay lại danh sách kịch bản
@@ -1511,7 +1712,7 @@ export function AuthoringTab({
             {isEditorPage && (
               <button
                 type="button"
-                onClick={openListSection}
+                onClick={() => void openListSection()}
                 className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 hover:text-sky-950"
               >
                 <ArrowLeft size={14} /> Quay lại danh sách kịch bản
@@ -1561,12 +1762,22 @@ export function AuthoringTab({
                         <Trash2 size={14} /> Xóa bản nháp
                       </Button>
                     )}
+                    {hasUnsavedChanges && !readOnly && (
+                      <span className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                        Chưa lưu thay đổi
+                      </span>
+                    )}
                     <Button
                       variant="secondary"
                       size="sm"
                       disabled={savingDefinition || readOnly}
                       onClick={() => void handleSaveDefinition()}
-                      className="gap-1.5 text-xs border-brass/40"
+                      className={classNames(
+                        "gap-1.5 text-xs",
+                        hasUnsavedChanges && !readOnly
+                          ? "border-amber-400 bg-amber-50 text-navy ring-2 ring-amber-200"
+                          : "border-brass/40"
+                      )}
                     >
                       <Save size={14} className="text-brass" />
                       {savingDefinition ? "Đang lưu..." : "Lưu định nghĩa"}
@@ -1752,7 +1963,7 @@ export function AuthoringTab({
                     rows={2}
                     className={`${fieldClass} mt-1 break-words font-normal`}
                     value={blueprint.summary}
-                    onChange={(e) => setBlueprint({ ...blueprint, summary: e.target.value })}
+                    onChange={(e) => updateBlueprint({ ...blueprint, summary: e.target.value })}
                     placeholder="Mô tả ngắn mục tiêu / phạm vi kịch bản"
                   />
                 </label>
@@ -1763,7 +1974,7 @@ export function AuthoringTab({
                     className={`${fieldClass} mt-1 font-normal`}
                     value={blueprint.difficulty}
                     onChange={(e) => {
-                      setBlueprint({
+                      updateBlueprint({
                         ...blueprint,
                         difficulty: Number(e.target.value),
                         isFreeAccess: isAdminAuthor,
@@ -1783,7 +1994,7 @@ export function AuthoringTab({
                   rows={4}
                   className={`${fieldClass} mt-1 font-normal`}
                   value={blueprint.businessContext}
-                  onChange={(e) => setBlueprint({ ...blueprint, businessContext: e.target.value })}
+                  onChange={(e) => updateBlueprint({ ...blueprint, businessContext: e.target.value })}
                 />
               </label>
               <label className="block text-xs font-bold text-navy">
@@ -1793,7 +2004,7 @@ export function AuthoringTab({
                   rows={6}
                   className={`${fieldClass} mt-1 font-normal`}
                   value={blueprint.businessProblem}
-                  onChange={(e) => setBlueprint({ ...blueprint, businessProblem: e.target.value })}
+                  onChange={(e) => updateBlueprint({ ...blueprint, businessProblem: e.target.value })}
                 />
               </label>
               <label className="block text-xs font-bold text-navy">
@@ -1803,7 +2014,7 @@ export function AuthoringTab({
                   rows={5}
                   className={`${fieldClass} mt-1 font-normal`}
                   value={blueprint.businessObjectives}
-                  onChange={(e) => setBlueprint({ ...blueprint, businessObjectives: e.target.value })}
+                  onChange={(e) => updateBlueprint({ ...blueprint, businessObjectives: e.target.value })}
                 />
               </label>
               <label className="block text-xs font-bold text-navy">
@@ -1813,7 +2024,7 @@ export function AuthoringTab({
                   rows={2}
                   className={`${fieldClass} mt-1 font-normal`}
                   value={blueprint.baRole}
-                  onChange={(e) => setBlueprint({ ...blueprint, baRole: e.target.value })}
+                  onChange={(e) => updateBlueprint({ ...blueprint, baRole: e.target.value })}
                 />
               </label>
               <div className="space-y-3">
@@ -1979,7 +2190,7 @@ export function AuthoringTab({
                     rows={3}
                     className={`${fieldClass} mt-1 font-normal`}
                     value={blueprint.inScope}
-                    onChange={(e) => setBlueprint({ ...blueprint, inScope: e.target.value })}
+                    onChange={(e) => updateBlueprint({ ...blueprint, inScope: e.target.value })}
                   />
                 </label>
                 <label className="block text-xs font-bold text-navy">
@@ -1989,7 +2200,7 @@ export function AuthoringTab({
                     rows={3}
                     className={`${fieldClass} mt-1 font-normal`}
                     value={blueprint.outOfScope}
-                    onChange={(e) => setBlueprint({ ...blueprint, outOfScope: e.target.value })}
+                    onChange={(e) => updateBlueprint({ ...blueprint, outOfScope: e.target.value })}
                   />
                 </label>
                 <label className="block text-xs font-bold text-navy">
@@ -1999,7 +2210,7 @@ export function AuthoringTab({
                     rows={3}
                     className={`${fieldClass} mt-1 font-normal`}
                     value={blueprint.knownConstraints}
-                    onChange={(e) => setBlueprint({ ...blueprint, knownConstraints: e.target.value })}
+                    onChange={(e) => updateBlueprint({ ...blueprint, knownConstraints: e.target.value })}
                   />
                 </label>
               </div>
@@ -2040,13 +2251,22 @@ export function AuthoringTab({
                     }
                     actions={
                       !readOnly ? (
-                        <button
-                          type="button"
-                          className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
-                          onClick={() => openEditPersona(p)}
-                        >
-                          Sửa
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
+                            onClick={() => openEditPersona(p)}
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-[#a03d3d] hover:underline"
+                            onClick={() => void handleDeletePersona(p)}
+                          >
+                            Xóa
+                          </button>
+                        </div>
                       ) : undefined
                     }
                     detail={
@@ -2136,13 +2356,22 @@ export function AuthoringTab({
                     }
                     actions={
                       !readOnly ? (
-                        <button
-                          type="button"
-                          className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
-                          onClick={() => openEditKnowledge(k)}
-                        >
-                          Sửa
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
+                            onClick={() => openEditKnowledge(k)}
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-[#a03d3d] hover:underline"
+                            onClick={() => void handleDeleteKnowledge(k)}
+                          >
+                            Xóa
+                          </button>
+                        </div>
                       ) : undefined
                     }
                     detailText={k.content}
@@ -2191,7 +2420,9 @@ export function AuthoringTab({
                           <Badge tone={rule.isHidden ? "amber" : "navy"}>
                             {rule.isHidden ? "Ẩn" : "Công khai"}
                           </Badge>
-                          <span className="text-[10px] text-slate">Importance {rule.importance}</span>
+                          <span className="text-[10px] text-slate">
+                            Mức độ: {importanceLabel(rule.importance)}
+                          </span>
                         </span>
                       }
                       actions={
@@ -2207,7 +2438,10 @@ export function AuthoringTab({
                             <button
                               type="button"
                               className="text-[11px] font-semibold text-[#a03d3d] hover:underline"
-                              onClick={() => setBusinessRules((prev) => prev.filter((_, i) => i !== idx))}
+                              onClick={() => {
+                                setBusinessRules((prev) => prev.filter((_, i) => i !== idx));
+                                if (!isCreatingNew && !readOnly) setHasUnsavedChanges(true);
+                              }}
                             >
                               Xóa
                             </button>
@@ -2253,13 +2487,22 @@ export function AuthoringTab({
                     }
                     actions={
                       !readOnly ? (
-                        <button
-                          type="button"
-                          className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
-                          onClick={() => openEditEvent(ev)}
-                        >
-                          Sửa
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-navy underline-offset-2 hover:underline"
+                            onClick={() => openEditEvent(ev)}
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            type="button"
+                            className="text-[11px] font-semibold text-[#a03d3d] hover:underline"
+                            onClick={() => void handleDeleteEvent(ev)}
+                          >
+                            Xóa
+                          </button>
+                        </div>
                       ) : undefined
                     }
                     detail={
@@ -2290,7 +2533,10 @@ export function AuthoringTab({
 
           {activeSubTab === "rubrics" && (
             <div className="p-6">
-              <AuthoringRubricsManager scenarioVersionId={activeDbId || undefined} />
+              <AuthoringRubricsManager
+                scenarioVersionId={activeDbId || undefined}
+                readOnly={readOnly}
+              />
             </div>
           )}
         </Card>
@@ -2553,6 +2799,7 @@ export function AuthoringTab({
                   {editingKnowledgeId ? "Cập nhật knowledge" : "Thêm knowledge"}
                 </Button>
               </div>
+              <p className="text-[11px] text-slate">Xong nhớ bấm “Lưu định nghĩa” để ghi lên API.</p>
             </form>
           </div>
         </div>,
@@ -2609,9 +2856,10 @@ export function AuthoringTab({
                         setNewRuleForm({ ...newRuleForm, importance: Number(e.target.value) })
                       }
                     >
-                      <option value={1}>1 · Thấp</option>
-                      <option value={2}>2 · Trung bình</option>
-                      <option value={3}>3 · Cao</option>
+                      <option value={0}>0 · Thấp (Low)</option>
+                      <option value={1}>1 · Trung bình (Medium)</option>
+                      <option value={2}>2 · Cao (High)</option>
+                      <option value={3}>3 · Rất quan trọng (Critical)</option>
                     </select>
                   </label>
                 </div>
@@ -2623,6 +2871,7 @@ export function AuthoringTab({
                     {editingRuleIndex != null ? "Cập nhật rule" : "Thêm rule"}
                   </Button>
                 </div>
+                <p className="text-[11px] text-slate">Xong nhớ bấm “Lưu định nghĩa” để ghi lên API.</p>
               </form>
             </div>
           </div>,
@@ -2693,6 +2942,7 @@ export function AuthoringTab({
                   {editingEventId ? "Cập nhật event" : "Thêm event"}
                 </Button>
               </div>
+              <p className="text-[11px] text-slate">Xong nhớ bấm “Lưu định nghĩa” để ghi lên API.</p>
             </form>
           </div>
         </div>,

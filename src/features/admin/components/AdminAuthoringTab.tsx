@@ -80,8 +80,11 @@ export function AdminAuthoringTab() {
           const def = defRes?.status === "fulfilled" ? defRes.value : null;
           const status = authoringStatus(item.status, item.status === "Published");
 
+          const personaCodeByName = new Map<string, string>();
           if (def?.personas) {
             for (const [index, ag] of def.personas.entries()) {
+              const pCode = `P${String(index + 1).padStart(2, "0")}`;
+              personaCodeByName.set(ag.name, pCode);
               const concernsRaw = ag.businessConcerns || "";
               const stanceMarker = "Lập trường xung đột:";
               const stanceIdx = concernsRaw.indexOf(stanceMarker);
@@ -93,7 +96,7 @@ export function AdminAuthoringTab() {
                   : "";
               loadedPersonas.push({
                 id: `AG-${ag.id}`,
-                code: `P${String(index + 1).padStart(2, "0")}`,
+                code: pCode,
                 scenarioId: item.code,
                 name: ag.name,
                 role: ag.stakeholderRole,
@@ -113,15 +116,23 @@ export function AdminAuthoringTab() {
           if (def?.knowledgeItems) {
             for (const ks of def.knowledgeItems) {
               const personaAccess = (ks.accessList || []).map((a) => ({
-                personaCode: a.personaName,
+                personaCode: personaCodeByName.get(a.personaName) || a.personaName,
                 accessType: knowledgeAccessTypeFromApi(a.accessType),
                 isHidden: !!a.isHidden,
               }));
               loadedKnowledge.push({
                 id: `KS-${ks.id}`,
+                code: ks.code,
                 scenarioId: item.code,
                 title: ks.title,
-                category: "Quy tắc nghiệp vụ",
+                category:
+                  ks.category === 1
+                    ? "Thực tế quy trình"
+                    : ks.category === 2
+                      ? "Ràng buộc dữ liệu"
+                      : ks.category === 4
+                        ? "Kiến trúc hệ thống"
+                        : "Quy tắc nghiệp vụ",
                 content: normalizeMultilineText(ks.content),
                 confidentiality: personaAccess.some((a) => a.isHidden) ? "Tuyệt mật" : "Nội bộ",
                 knownByStakeholders: personaAccess.map((a) => a.personaCode),
