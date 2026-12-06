@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   Plus,
@@ -713,14 +714,16 @@ export function CohortAssignmentTab({
       )}
 
       {/* Modal: Giao Đề Bài Mới */}
-      {showNewAssignModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-[#d9e4ec]">
+      {showNewAssignModal &&
+        createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#e2e9ef] pb-3">
               <h3 className="text-sm font-bold text-[#132d49]">
                 Giao bài cho lớp
               </h3>
               <button
+                type="button"
                 onClick={() => setShowNewAssignModal(false)}
                 className="text-[#667d93] hover:text-[#132d49]"
               >
@@ -866,15 +869,19 @@ export function CohortAssignmentTab({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {showEditAssignModal && editingAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[#d9e4ec] bg-white p-6 shadow-2xl">
+      {showEditAssignModal &&
+        editingAssignment &&
+        createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#e2e9ef] pb-3">
               <h3 className="text-sm font-bold text-[#132d49]">Sửa bài giao · {editingAssignment.id}</h3>
               <button
+                type="button"
                 onClick={() => {
                   setShowEditAssignModal(false);
                   setEditingAssignment(null);
@@ -973,7 +980,8 @@ export function CohortAssignmentTab({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Modal: Tạo Lớp Học Mới (POST /api/cohorts) */}
@@ -1128,14 +1136,17 @@ export function CohortAssignmentTab({
       )}
 
       {/* Modal: Chỉnh Sửa Lớp Học (PUT /api/cohorts/{id}) */}
-      {showEditCohortModal && editingCohort && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-[#d9e4ec]">
+      {showEditCohortModal &&
+        editingCohort &&
+        createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#e2e9ef] pb-3">
               <h3 className="text-sm font-bold text-[#132d49]">
                 Chỉnh Sửa Lớp Học {editingCohort.code}
               </h3>
               <button
+                type="button"
                 onClick={() => setShowEditCohortModal(false)}
                 className="text-[#667d93] hover:text-[#132d49]"
               >
@@ -1190,7 +1201,8 @@ export function CohortAssignmentTab({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

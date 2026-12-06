@@ -47,13 +47,26 @@ function toListItems(value?: string | null): string[] {
 
 function splitSprints(
   sprints?: ScenarioDefinitionDto["sprints"] | null
-): Array<{ label: string; body: string; durationLabel?: string }> {
+): Array<{ label: string; body: string; durationLabel?: string; templateCodes: string[] }> {
   if (!sprints || sprints.length === 0) return [];
   return sprintsFromDefinition(sprints).map((s) => ({
     label: `Sprint ${s.sprintNo}`,
     body: s.focus || "(trống)",
     durationLabel: `${s.durationValue} ${s.durationUnit === "days" ? "ngày" : "tuần"}`,
+    templateCodes: s.templateCodes || [],
   }));
+}
+
+function formatEventTrigger(ev: AuthoringScenarioEventDto): string {
+  const raw = (ev.triggerConditionJson || "").trim();
+  const match = raw.match(/"afterSprintNo"\s*:\s*(\d+)/);
+  if (ev.triggerType === 4 || match) {
+    const sprintNo = match ? Number(match[1]) : 1;
+    return `Sau khi kết thúc Sprint ${sprintNo}`;
+  }
+  if (ev.triggerType === 1) return "Theo số tin nhắn";
+  if (ev.triggerType === 2) return "Theo thời gian đã trôi";
+  return "Kích hoạt thủ công";
 }
 
 type QueueMode = "pending" | "reviewed";
@@ -141,7 +154,7 @@ export function ScenarioApprovalTab() {
       inScope: definition?.inScope || selected.inScope || "",
       outOfScope: definition?.outOfScope || selected.outOfScope || "",
       constraints: definition?.knownConstraints || selected.knownConstraints || "",
-      difficulty: definition?.difficulty ?? 0,
+      difficulty: definition?.difficulty ?? 1,
       personas: definition?.personas || [],
       knowledge: definition?.knowledgeItems || [],
       rules: definition?.businessRules || [],
@@ -576,6 +589,21 @@ function DefinitionPage({
                       )}
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-[13px] leading-6 text-navy">{sprint.body}</p>
+                    {sprint.templateCodes.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-slate">
+                          Deliverables:
+                        </span>
+                        {sprint.templateCodes.map((tpl) => (
+                          <span
+                            key={tpl}
+                            className="rounded border border-navy/15 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-navy"
+                          >
+                            {tpl}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -700,10 +728,40 @@ function PersonaList({ items }: { items: AuthoringPersonaDto[] }) {
                   <ReadableProse text={p.goals} lineClassName="text-[11px] leading-5 text-slate" />
                 </div>
               ) : null}
+              {p.responsibilities ? (
+                <div>
+                  <p className="text-[11px] font-bold text-navy">Trách nhiệm / quyền hạn</p>
+                  <ReadableProse
+                    text={p.responsibilities}
+                    lineClassName="text-[11px] leading-5 text-slate"
+                  />
+                </div>
+              ) : null}
               {p.painPoints ? (
                 <div>
-                  <p className="text-[11px] font-bold text-navy">Pain</p>
+                  <p className="text-[11px] font-bold text-navy">Pain points / ranh giới</p>
                   <ReadableProse text={p.painPoints} lineClassName="text-[11px] leading-5 text-slate" />
+                </div>
+              ) : null}
+              {p.businessConcerns ? (
+                <div>
+                  <p className="text-[11px] font-bold text-navy">Thông tin ẩn / xung đột</p>
+                  <ReadableProse
+                    text={p.businessConcerns}
+                    lineClassName="text-[11px] leading-5 text-slate"
+                  />
+                </div>
+              ) : null}
+              {(p.communicationStyle || p.personality) ? (
+                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate">
+                  <div>
+                    <p className="font-bold text-navy">Communication</p>
+                    <p>{p.communicationStyle || "—"}</p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-navy">Personality</p>
+                    <p>{p.personality || "—"}</p>
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -789,6 +847,7 @@ function EventList({ items }: { items: AuthoringScenarioEventDto[] }) {
               {e.title}
             </span>
           }
+          meta={`Thời điểm: ${formatEventTrigger(e)}`}
           detail={
             <div className="space-y-2">
               {e.description ? (
