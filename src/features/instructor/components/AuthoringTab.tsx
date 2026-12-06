@@ -608,6 +608,7 @@ export function AuthoringTab({
         isFreeAccess: Boolean((currentScenario as { isFreeAccess?: boolean }).isFreeAccess),
       });
       setSprints(emptySprintPlans());
+      setBusinessRules([]);
     };
 
     hydrateFromList();
@@ -1091,6 +1092,7 @@ export function AuthoringTab({
         true,
         def.summary || undefined
       );
+      skipNextDefinitionFetchRef.current = true;
       onUpdateScenario?.(scenario.scenarioId, {
         id: `SCV-${created.id}`,
         versionNumber: `v${created.versionNo}.0`,
@@ -1105,7 +1107,7 @@ export function AuthoringTab({
       applyDefinitionToUi(fresh);
       setActiveSubTab("blueprint");
       document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
-      toast.alert(
+      toast.success(
         `Đã tạo version mới v${created.versionNo}. Bạn có thể sửa blueprint, knowledge, rules, events rồi bấm Lưu định nghĩa. Nếu không muốn giữ bản này, dùng «Xóa bản nháp».`
       );
     } catch (err) {
@@ -1756,6 +1758,7 @@ export function AuthoringTab({
                       <Button
                         variant="secondary"
                         size="sm"
+                        disabled={loadingDefinition || savingDefinition || submittingReview}
                         onClick={() => void handleDiscardDraft()}
                         className="gap-1.5 text-xs text-[#a03d3d] border-red-200"
                       >
@@ -1770,7 +1773,7 @@ export function AuthoringTab({
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={savingDefinition || readOnly}
+                      disabled={loadingDefinition || savingDefinition || readOnly}
                       onClick={() => void handleSaveDefinition()}
                       className={classNames(
                         "gap-1.5 text-xs",
@@ -1793,7 +1796,7 @@ export function AuthoringTab({
                     ) : (
                       <Button
                         size="sm"
-                        disabled={submittingReview || savingDefinition}
+                        disabled={loadingDefinition || submittingReview || savingDefinition}
                         onClick={() => void handleSubmitForReview(currentScenario.scenarioId)}
                         className="gap-1.5 text-xs bg-navy text-white"
                       >
@@ -1862,6 +1865,7 @@ export function AuthoringTab({
                     Mã kịch bản
                     <input
                       required
+                      maxLength={80}
                       className={`${fieldClass} mt-1 font-normal`}
                       value={newScenForm.code}
                       onChange={(e) => setNewScenForm({ ...newScenForm, code: e.target.value })}
@@ -1872,6 +1876,7 @@ export function AuthoringTab({
                     Tên kịch bản
                     <input
                       required
+                      maxLength={200}
                       className={`${fieldClass} mt-1 font-normal`}
                       value={newScenForm.title}
                       onChange={(e) => setNewScenForm({ ...newScenForm, title: e.target.value })}
@@ -2021,6 +2026,7 @@ export function AuthoringTab({
                 Vai trò BA (BA Role)
                 <AutoResizeTextarea
                   disabled={readOnly}
+                  maxLength={500}
                   rows={2}
                   className={`${fieldClass} mt-1 font-normal`}
                   value={blueprint.baRole}
@@ -2560,6 +2566,7 @@ export function AuthoringTab({
                   Tên
                   <input
                     required
+                    maxLength={200}
                     placeholder="VD: Nguyễn Thị Mai"
                     className={`${fieldClass} mt-1 font-normal`}
                     value={personaForm.name}
@@ -2570,6 +2577,7 @@ export function AuthoringTab({
                   Chức vụ / role
                   <input
                     required
+                    maxLength={200}
                     placeholder="VD: Store Manager"
                     className={`${fieldClass} mt-1 font-normal`}
                     value={personaForm.role}
@@ -2665,15 +2673,16 @@ export function AuthoringTab({
       {showNewKnowledgeModal &&
         createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[#d9e4ec] bg-white p-6">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-navy">{editingKnowledgeId ? "Sửa knowledge" : "Thêm knowledge"}</h3>
-              <button onClick={() => setShowNewKnowledgeModal(false)}>
+              <button type="button" onClick={() => setShowNewKnowledgeModal(false)}>
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleCreateKnowledge} className="space-y-3">
               <input
+                maxLength={80}
                 placeholder="Code (VD: K-OPS-01)"
                 className={fieldClass}
                 value={newKnoForm.code}
@@ -2681,6 +2690,7 @@ export function AuthoringTab({
               />
               <input
                 required
+                maxLength={200}
                 placeholder="Title"
                 className={fieldClass}
                 value={newKnoForm.title}
@@ -2809,15 +2819,16 @@ export function AuthoringTab({
       {showNewRuleModal &&
         createPortal(
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl border border-[#d9e4ec] bg-white p-6">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6">
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-sm font-bold text-navy">{editingRuleIndex != null ? "Sửa business rule" : "Thêm business rule"}</h3>
-                <button onClick={() => setShowNewRuleModal(false)}>
+                <button type="button" onClick={() => setShowNewRuleModal(false)}>
                   <X size={18} />
                 </button>
               </div>
               <form onSubmit={handleCreateRule} className="space-y-3">
                 <input
+                  maxLength={80}
                   placeholder="Mã (VD: BR-RETURN-01)"
                   className={fieldClass}
                   value={newRuleForm.code}
@@ -2825,6 +2836,7 @@ export function AuthoringTab({
                 />
                 <input
                   required
+                  maxLength={200}
                   placeholder="Tiêu đề rule"
                   className={fieldClass}
                   value={newRuleForm.title}
@@ -2881,16 +2893,17 @@ export function AuthoringTab({
       {showNewEventModal &&
         createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#132d49]/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[#d9e4ec] bg-white p-6">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#d9e4ec] bg-white p-6">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-navy">{editingEventId ? "Sửa event" : "Thêm event"}</h3>
-              <button onClick={() => setShowNewEventModal(false)}>
+              <button type="button" onClick={() => setShowNewEventModal(false)}>
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleCreateEvent} className="space-y-3">
               <input
                 required
+                maxLength={200}
                 placeholder="Title"
                 className={fieldClass}
                 value={newEventForm.title}

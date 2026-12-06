@@ -988,12 +988,25 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
 
               {/* Stakeholders to Interview */}
               {(() => {
-                const code = context?.scenarioCode || "OMNI-001";
-                const list =
-                  stakeholdersByScenarioCode[code] ||
-                  (code.startsWith("BEG-")
-                    ? stakeholdersByScenarioCode["BEG-OMS-01"]
-                    : stakeholdersByScenarioCode["OMNI-001"]);
+                const code = (context?.scenarioCode || "").trim().toUpperCase();
+                const list = code ? stakeholdersByScenarioCode[code] : undefined;
+                if (!list || list.length === 0) {
+                  return (
+                    <div className="rounded-2xl border border-slate/15 bg-white p-5 shadow-sm space-y-2">
+                      <div className="flex items-center gap-2 border-b border-slate/10 pb-3">
+                        <Users size={16} className="text-navy" />
+                        <h3 className="font-display text-sm font-extrabold text-navy">
+                          Các Bên Liên Quan Chủ Chốt (Stakeholders)
+                        </h3>
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate">
+                        Các Stakeholder AI được cấu hình riêng cho kịch bản{" "}
+                        <strong className="text-navy">{context?.scenarioTitle || "này"}</strong> sẽ xuất hiện đầy
+                        đủ trong phòng phỏng vấn ngay khi bạn bấm <strong>Bắt đầu mô phỏng</strong>.
+                      </p>
+                    </div>
+                  );
+                }
                 return (
                   <div className="rounded-2xl border border-slate/15 bg-white p-5 shadow-sm space-y-4">
                     <div className="flex items-center justify-between border-b border-slate/10 pb-3">
@@ -1035,12 +1048,9 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
 
               {/* Connected Systems */}
               {(() => {
-                const code = context?.scenarioCode || "OMNI-001";
-                const systems =
-                  systemsByScenarioCode[code] ||
-                  (code.startsWith("BEG-")
-                    ? systemsByScenarioCode["BEG-OMS-01"]
-                    : systemsByScenarioCode["OMNI-001"]);
+                const code = (context?.scenarioCode || "").trim().toUpperCase();
+                const systems = code ? systemsByScenarioCode[code] : undefined;
+                if (!systems || systems.length === 0) return null;
                 return (
                   <div className="rounded-2xl border border-slate/15 bg-white p-5 shadow-sm space-y-4">
                     <div className="flex items-center justify-between border-b border-slate/10 pb-3">
@@ -1225,7 +1235,7 @@ export function ScenarioDetailPage({ navigate }: { navigate: (route: RouteKey) =
             <div className="border-t border-slate/10 pt-4 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate">Mã kịch bản:</span>
-                <span className="font-mono font-bold text-navy">{context?.scenarioCode || "OMNI-001"}</span>
+                <span className="font-mono font-bold text-navy">{context?.scenarioCode || "—"}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate">Phiên bản:</span>

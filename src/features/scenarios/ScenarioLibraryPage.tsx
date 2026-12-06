@@ -51,6 +51,7 @@ export function ScenarioLibraryPage({
   // FE-06: 3-Tier Filter State directly from API
   const [industries, setIndustries] = useState<IndustryItem[]>([]);
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [appsLoadedForIndustry, setAppsLoadedForIndustry] = useState<number | "all" | null>(null);
   const [apiScenarios, setApiScenarios] = useState<ApiScenarioItem[]>([]);
   const [entitlements, setEntitlements] = useState<EntitlementDto[]>([]);
 
@@ -93,17 +94,24 @@ export function ScenarioLibraryPage({
   // 2. Tải danh mục ứng dụng khi ngành thay đổi: GET /api/applications?industryId={id}
   useEffect(() => {
     if (hideFilters) return;
+    let cancelled = false;
     async function loadApplications() {
       try {
         const indId = selectedIndustryId === "all" ? undefined : selectedIndustryId;
         const data = await catalogService.getApplications(indId);
-        setApplications(data || []);
+        if (!cancelled) {
+          setApplications(data || []);
+          setAppsLoadedForIndustry(selectedIndustryId);
+        }
       } catch (err) {
         console.warn("Lỗi tải danh mục ứng dụng:", err);
       }
     }
     loadApplications();
     setSelectedAppId("all");
+    return () => {
+      cancelled = true;
+    };
   }, [selectedIndustryId, hideFilters]);
 
   // 3. Tải danh mục kịch bản khi ứng dụng thay đổi: GET /api/scenarios?applicationId={id}&isPublished=true
@@ -127,7 +135,15 @@ export function ScenarioLibraryPage({
     loadScenarios();
   }, [selectedAppId]);
 
-  const displayScenarios: LocalScenarioItem[] = apiScenarios.map((s) => {
+  const visibleApiScenarios =
+    !hideFilters &&
+    selectedIndustryId !== "all" &&
+    selectedAppId === "all" &&
+    appsLoadedForIndustry === selectedIndustryId
+      ? apiScenarios.filter((s) => applications.some((app) => app.id === s.applicationId))
+      : apiScenarios;
+
+  const displayScenarios: LocalScenarioItem[] = visibleApiScenarios.map((s) => {
     const isFree = Boolean(s.isFreeAccess);
     const owned = entitlementCoversScenario(entitlements, {
       scenarioId: s.id,
