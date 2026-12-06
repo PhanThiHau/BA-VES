@@ -34,6 +34,7 @@
 }
 
 @layer astryx-theme {
+
   :root,
   html[data-theme="light"],
   html:not([data-theme]) {
@@ -84,39 +85,34 @@
      ========================================================= */
 
   /* Cho phép bôi đen / copy văn bản (chat, docs, event…). Chỉ khóa chọn ở chrome tương tác. */
-  html, body {
+  html,
+  body {
     -webkit-user-select: text;
     user-select: text;
   }
 
-  button, [role="button"], nav, .app-header-drag, .select-none {
+  button,
+  [role="button"],
+  nav,
+  .select-none {
     -webkit-user-select: none;
     user-select: none;
   }
 
-  input, textarea, [contenteditable], [role="textbox"], .tiptap, .tiptap * {
+  input,
+  textarea,
+  [contenteditable],
+  [role="textbox"],
+  .tiptap,
+  .tiptap * {
     -webkit-user-select: text;
     user-select: text;
   }
 
   /* Tránh kéo ảnh/icon nhầm khi copy nội dung */
-  img, svg {
+  img,
+  svg {
     -webkit-user-drag: none;
-  }
-
-  /* Vùng kéo cửa sổ Desktop (Window Dragging) */
-  .app-header-drag {
-    -webkit-app-region: drag;
-  }
-
-  /* Các thành phần tương tác bên trong Header không bị khóa drag */
-  .app-header-drag button,
-  .app-header-drag a,
-  .app-header-drag input,
-  .app-header-drag select,
-  .app-header-drag [role="button"],
-  .app-header-drag .no-drag {
-    -webkit-app-region: no-drag;
   }
 
   html {
@@ -311,6 +307,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -326,9 +323,11 @@
     transform: translateX(-120%) skewX(-12deg);
     opacity: 0;
   }
+
   35% {
     opacity: 0.35;
   }
+
   100% {
     transform: translateX(180%) skewX(-12deg);
     opacity: 0;
@@ -340,12 +339,10 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgba(255, 255, 255, 0.14) 48%,
-    transparent 62%
-  );
+  background: linear-gradient(105deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.14) 48%,
+      transparent 62%);
   animation: learner-hero-sheen 7.5s ease-in-out 1.2s infinite;
 }
 
@@ -388,6 +385,7 @@
 
 /* Instructor overview — accent motion (edu-serious, not playful) */
 @keyframes instructor-status-pulse {
+
   0%,
   100% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
@@ -423,6 +421,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .instructor-live-dot,
   .instructor-kpi-card,
   .instructor-kpi-card:hover,
@@ -559,8 +558,13 @@
 }
 
 @keyframes marquee-scroll {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0%);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 .animate-marquee {
@@ -667,7 +671,8 @@
   line-height: 1.6;
 }
 
-.tiptap ul, .tiptap ol {
+.tiptap ul,
+.tiptap ol {
   padding-left: 1.5rem;
   margin-top: 0.4rem;
   margin-bottom: 0.4rem;
@@ -701,17 +706,17 @@
   margin-bottom: 0.3rem;
 }
 
-.tiptap ul[data-type="taskList"] li > label {
+.tiptap ul[data-type="taskList"] li>label {
   user-select: none;
   margin-top: 0.15rem;
 }
 
-.tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
+.tiptap ul[data-type="taskList"] li>label input[type="checkbox"] {
   cursor: pointer;
   accent-color: #0052cc;
 }
 
-.tiptap ul[data-type="taskList"] li > div {
+.tiptap ul[data-type="taskList"] li>div {
   flex: 1 1 auto;
 }
 
@@ -722,18 +727,21 @@
 .tiptap h3[style*="text-align: left"] {
   text-align: left;
 }
+
 .tiptap p[style*="text-align: center"],
 .tiptap h1[style*="text-align: center"],
 .tiptap h2[style*="text-align: center"],
 .tiptap h3[style*="text-align: center"] {
   text-align: center;
 }
+
 .tiptap p[style*="text-align: right"],
 .tiptap h1[style*="text-align: right"],
 .tiptap h2[style*="text-align: right"],
 .tiptap h3[style*="text-align: right"] {
   text-align: right;
 }
+
 .tiptap p[style*="text-align: justify"],
 .tiptap h1[style*="text-align: justify"],
 .tiptap h2[style*="text-align: justify"],
@@ -783,7 +791,10 @@
   z-index: 2;
   position: absolute;
   content: "";
-  left: 0; right: 0; top: 0; bottom: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
   background: rgba(0, 82, 204, 0.08);
   pointer-events: none;
 }
@@ -967,11 +978,10 @@ table:has(> tbody > .page-break-spacer) {
     margin: 0 !important;
     min-height: auto !important;
   }
+
   .page-break-spacer,
   .page-break-gap,
   .page-break-header {
     display: none !important;
   }
 }
-
-

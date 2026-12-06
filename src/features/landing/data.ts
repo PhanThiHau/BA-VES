@@ -1,4 +1,5 @@
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 
 export interface NavItem {
   label: string;
@@ -51,7 +52,7 @@ export const contextThemes: ContextTheme[] = [
     tagline: "Thu hẹp khoảng cách từ sách vở đến thực tế phòng họp",
     badge: "Đột phá phương pháp",
     body: "Học viên nắm vững kỹ thuật khơi gợi theo chuẩn BABOK nhưng thiếu môi trường thực hành tương tác. BA-VES mang đến doanh nghiệp ảo phản ứng linh hoạt thay cho bài tập tình huống tĩnh.",
-    image: "/images/landing/theme-stakeholders.webp",
+    image: assetUrl("/images/landing/theme-stakeholders.webp"),
     imageAlt: "Học viên phân tích yêu cầu với các bên liên quan",
     imageRatio: "aspect-[4/3]",
     tags: ["Khơi gợi tương tác", "Phản biện thời gian thực", "Xử lý dữ liệu nhiễu"],
@@ -71,7 +72,7 @@ export const contextThemes: ContextTheme[] = [
     tagline: "Mô phỏng áp lực quyền lợi và thông tin bất đối xứng",
     badge: "Tác tử AI Đa vai trò",
     body: "Mô phỏng các tác tử AI đa vai trò với tính cách, thông tin ẩn và mục tiêu mâu thuẫn trên 3 lĩnh vực trọng yếu: Bán lẻ, Chuỗi cung ứng và Tài chính.",
-    image: "/images/landing/theme-evidence.webp",
+    image: assetUrl("/images/landing/theme-evidence.webp"),
     imageAlt: "Phân tích bằng chứng và mâu thuẫn yêu cầu",
     imageRatio: "aspect-[4/3]",
     tags: ["Xung đột lợi ích", "Thông tin phân mảnh", "3 Miền nghiệp vụ"],
@@ -107,7 +108,7 @@ export const contextThemes: ContextTheme[] = [
     tagline: "Minh bạch hóa năng lực dựa trên bằng chứng xác thực",
     badge: "Chuẩn IIBA® Rubric",
     body: "Chấm điểm tự động minh bạch dựa trên bằng chứng phỏng vấn đối chiếu chuẩn BABOK, kết hợp giảng viên hiệu chuẩn điểm và theo dõi tiến trình làm chủ năng lực.",
-    image: "/images/landing/theme-operations.webp",
+    image: assetUrl("/images/landing/theme-operations.webp"),
     imageAlt: "Đánh giá năng lực và phản hồi giảng viên",
     imageRatio: "aspect-[4/3]",
     linkLabel: "Khám phá kịch bản Chuỗi cung ứng",
@@ -164,7 +165,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Kế hoạch BA & Ma trận Stakeholders",
     iconName: "Compass",
     badge: "Khởi tạo & Quản trị",
-    image: "/images/landing/journey-receive.webp",
+    image: assetUrl("/images/landing/journey-receive.webp"),
     tags: ["Ma trận RACI", "Kế hoạch tiếp cận", "Quản trị thông tin"],
   },
   {
@@ -178,7 +179,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Biên bản phỏng vấn & Bằng chứng xác thực",
     iconName: "MessagesSquare",
     badge: "Tương tác thực chiến",
-    image: "/images/landing/journey-elicit.webp",
+    image: assetUrl("/images/landing/journey-elicit.webp"),
     tags: ["Phỏng vấn AI tác tử", "Khơi gợi đa kênh", "Xác nhận biên bản"],
   },
   {
@@ -192,7 +193,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Ma trận truy vết (RTM) & Yêu cầu ưu tiên",
     iconName: "Layers",
     badge: "Kiểm soát biến động",
-    image: "/images/landing/journey-analyze.webp",
+    image: assetUrl("/images/landing/journey-analyze.webp"),
     tags: ["Ma trận RTM", "Đánh giá thay đổi", "Ưu tiên yêu cầu"],
   },
   {
@@ -206,7 +207,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Báo cáo phân tích khoảng cách & Chiến lược giải pháp",
     iconName: "Target",
     badge: "Định vị bài toán",
-    image: "/images/landing/journey-respond.webp",
+    image: assetUrl("/images/landing/journey-respond.webp"),
     tags: ["Khoảng cách AS-IS/TO-BE", "Đánh giá rủi ro", "Chiến lược giải pháp"],
   },
   {
@@ -220,7 +221,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Hồ sơ BRD, User Stories, Use Case Specs",
     iconName: "FileCheck",
     badge: "Chuẩn hóa tài liệu",
-    image: "/images/landing/journey-deliver.webp",
+    image: assetUrl("/images/landing/journey-deliver.webp"),
     tags: ["Quy trình BPMN", "User Stories & AC", "Hồ sơ BRD chuẩn"],
   },
   {
@@ -234,7 +235,7 @@ export const babokKnowledgeAreas: BabokArea[] = [
     deliverables: "Báo cáo đánh giá hiệu năng & Khuyến nghị",
     iconName: "Award",
     badge: "Đo lường giá trị",
-    image: "/images/landing/theme-evidence.webp",
+    image: assetUrl("/images/landing/theme-evidence.webp"),
     tags: ["Đo lường hiệu năng", "Đánh giá giá trị", "Khuyến nghị tối ưu"],
   },
 ];
@@ -264,7 +265,7 @@ export const journeySteps: JourneyStep[] = [
     label: "Tiếp nhận",
     title: "Nhận bối cảnh & ràng buộc dự án",
     body: "Bắt đầu với bản tóm tắt mục tiêu, ngân sách, phạm vi và tài liệu ban đầu từ doanh nghiệp.",
-    image: "/images/landing/journey-receive.webp",
+    image: assetUrl("/images/landing/journey-receive.webp"),
     imageAlt: "Tiếp nhận hồ sơ dự án",
     babokArea: "Strategy Analysis",
     keyOutcome: "Điều lệ dự án & Ràng buộc ban đầu",
@@ -275,7 +276,7 @@ export const journeySteps: JourneyStep[] = [
     label: "Khơi gợi",
     title: "Phỏng vấn các tác tử AI",
     body: "Đối thoại trực tiếp với các bên liên quan AI có tính cách, mục tiêu trái ngược và thông tin ẩn.",
-    image: "/images/landing/journey-elicit.webp",
+    image: assetUrl("/images/landing/journey-elicit.webp"),
     imageAlt: "Phỏng vấn tác tử AI",
     babokArea: "Elicitation & Collaboration",
     keyOutcome: "Biên bản phỏng vấn & Bằng chứng xác thực",
@@ -286,7 +287,7 @@ export const journeySteps: JourneyStep[] = [
     label: "Ứng biến",
     title: "Xử lý sự kiện biến động & Xung đột",
     body: "Ứng phó sự kiện kịch bản động (cắt giảm ngân sách, đổi phạm vi); phân tích nguyên nhân gốc rễ.",
-    image: "/images/landing/journey-analyze.webp",
+    image: assetUrl("/images/landing/journey-analyze.webp"),
     imageAlt: "Xử lý biến động và xung đột",
     babokArea: "Requirements Life Cycle",
     keyOutcome: "Ma trận giải quyết xung đột nghiệp vụ",
@@ -297,7 +298,7 @@ export const journeySteps: JourneyStep[] = [
     label: "Đề xuất",
     title: "Soạn thảo hồ sơ tài liệu BA",
     body: "Tổng hợp các bằng chứng thành tài liệu BRD, User Stories và Use Cases có thể bảo vệ được.",
-    image: "/images/landing/journey-respond.webp",
+    image: assetUrl("/images/landing/journey-respond.webp"),
     imageAlt: "Soạn thảo tài liệu phân tích nghiệp vụ",
     babokArea: "Requirements Analysis & Design",
     keyOutcome: "Hồ sơ BRD & User Stories chuẩn hóa",
@@ -308,7 +309,7 @@ export const journeySteps: JourneyStep[] = [
     label: "Đánh giá",
     title: "Chấm điểm Rubric & Hiệu chuẩn",
     body: "Nhận đánh giá AI tức thì theo tiêu chí BABOK; giảng viên xem xét, hiệu chuẩn điểm và phản hồi.",
-    image: "/images/landing/journey-deliver.webp",
+    image: assetUrl("/images/landing/journey-deliver.webp"),
     imageAlt: "Đánh giá Rubric và phản hồi giảng viên",
     babokArea: "Solution Evaluation",
     keyOutcome: "Điểm Rubric & Radar năng lực BABOK",

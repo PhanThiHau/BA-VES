@@ -1,4 +1,5 @@
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 import { scenarioChallenges, scenarioFacts } from "./data";
 import { scenarioObjectives, conflicts } from "../../constants/trainingScenario";
 import { Reveal } from "./Reveal";
@@ -53,7 +54,7 @@ export function ScenarioSection({ navigate }: ScenarioSectionProps) {
           <Reveal variant="right" className="lg:col-start-6 lg:col-span-7">
             <div className="relative overflow-hidden rounded-2xl border border-white/15">
               <img
-                src="/images/landing/scenario-warehouse.webp"
+                src={assetUrl("/images/landing/scenario-warehouse.webp")}
                 alt="Distribution centre where the Supply Chain Inventory Management scenario plays out"
                 loading="lazy"
                 decoding="async"

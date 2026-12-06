@@ -1,4 +1,5 @@
 import { whyPrinciples } from "./data";
+import { assetUrl } from "../../utils/assetUrl";
 import { Reveal } from "./Reveal";
 import { Photo } from "./Photo";
 import { Eyebrow } from "./primitives";
@@ -10,7 +11,7 @@ export function WhySection() {
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <Reveal variant="left" className="lg:col-span-6">
             <Photo
-              src="/images/landing/why-baves.webp"
+              src={assetUrl("/images/landing/why-baves.webp")}
               alt="Business analysis practised in a real working environment"
               ratio="aspect-[4/5]"
               className="rounded-2xl shadow-2xl"

@@ -1,6 +1,7 @@
 import { ArrowRight, Award, BarChart3, BookOpenCheck, Bot, CheckCircle2, GraduationCap, Layers3, MessageSquare, ShieldAlert, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 
 export function RoleSelectionPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const { setRole, setSelectedDomainId } = useApp();
@@ -27,7 +28,7 @@ export function RoleSelectionPage({ navigate }: { navigate: (route: RouteKey) =>
       {/* Background Image & Atmospheric Gradients */}
       <div className="absolute inset-0 opacity-20 mix-blend-luminosity pointer-events-none" aria-hidden="true">
         <img
-          src="/images/landing/hero.webp"
+          src={assetUrl("/images/landing/hero.webp")}
           alt=""
           className="h-full w-full object-cover"
         />
