@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  getCanonicalUrlForCurrentLocation,
   getCurrentRoute,
   isHashRoutingMode,
   NAVIGATE_EVENT,
@@ -24,12 +25,18 @@ export function useHashRoute() {
         sync();
       }
     } else {
-      // Nếu mở link cũ có dạng /#/login hoặc /#/ → tự chuyển gọn về /login hoặc /
+      // Nếu mở link cũ có dạng /#/login hoặc /dashboard → tự chuẩn hóa sang đường dẫn chuẩn (/login, /learner, ...)
       if (window.location.hash.startsWith("#/")) {
         const cleanPath = normalizeCleanPath(window.location.hash);
         window.history.replaceState(null, "", cleanPath);
       }
-      sync();
+      const resolved = getCurrentRoute();
+      const canonicalUrl = getCanonicalUrlForCurrentLocation(resolved);
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (canonicalUrl && currentUrl !== canonicalUrl) {
+        window.history.replaceState(null, "", canonicalUrl);
+      }
+      setRoute(resolved);
     }
 
     window.addEventListener("popstate", sync);

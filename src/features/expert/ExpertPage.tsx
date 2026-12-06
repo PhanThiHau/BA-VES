@@ -11,7 +11,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
-import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
+import {
+  getPortalTabFromLocation,
+  NAVIGATE_EVENT,
+  navigateToPath,
+  portalTabPath,
+} from "../../constants/routes";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { assessmentService, type ReviewRequestDto } from "../../services/assessmentService";
@@ -49,17 +54,15 @@ export function ExpertPage() {
   const { expertTab, setExpertTab } = useApp();
   const selectExpertTab = (tab: string) => {
     setExpertTab(tab);
-    navigateToPath(tab === "overview" ? "/expert" : `/expert?tab=${tab}`);
+    navigateToPath(portalTabPath("expert", tab));
   };
   useEffect(() => {
     const syncTabFromUrl = () => {
-      const qTab = hashQueryParam("tab");
-      if (!qTab) {
+      const nextTab = getPortalTabFromLocation("expert");
+      if (VALID_TABS.includes(nextTab as ExpertTabId)) {
+        setExpertTab(nextTab);
+      } else {
         setExpertTab("overview");
-        return;
-      }
-      if (VALID_TABS.includes(qTab as ExpertTabId)) {
-        setExpertTab(qTab);
       }
     };
     syncTabFromUrl();

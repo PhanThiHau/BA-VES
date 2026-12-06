@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
-import { navigateToPath } from "../../constants/routes";
+import { navigateToPath, portalTabPath } from "../../constants/routes";
 import { catalogService } from "../../services/catalogService";
 import { simulationService, type SessionHistoryItemDto } from "../../services/simulationService";
 import type { AppRole, RouteKey } from "../../types/models";
@@ -402,7 +402,7 @@ export function Sidebar({
                   key={tab}
                   onClick={() => {
                     setAdminTab(tab);
-                    navigateToPath(tab === "overview" ? "/admin" : `/admin?tab=${tab}`);
+                    navigateToPath(portalTabPath("admin", tab));
                     onClose();
                   }}
                   className={classNames(
@@ -450,7 +450,7 @@ export function Sidebar({
                   key={tab}
                   onClick={() => {
                     setExpertTab(tab);
-                    navigateToPath(tab === "overview" ? "/expert" : `/expert?tab=${tab}`);
+                    navigateToPath(portalTabPath("expert", tab));
                     onClose();
                   }}
                   className={classNames(
@@ -498,7 +498,7 @@ export function Sidebar({
                   key={tab}
                   onClick={() => {
                     setInstructorTab(tab);
-                    navigateToPath(tab === "overview" ? "/instructor" : `/instructor?tab=${tab}`);
+                    navigateToPath(portalTabPath("instructor", tab));
                     onClose();
                   }}
                   className={classNames(

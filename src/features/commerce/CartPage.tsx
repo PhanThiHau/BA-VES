@@ -6,7 +6,7 @@ import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import type { RouteKey } from "../../types/models";
-import { navigateToPath } from "../../constants/routes";
+import { navigateToPath, ROUTES } from "../../constants/routes";
 import {
   commerceService,
   type CartDto,
@@ -85,8 +85,8 @@ export function CartPage({
     try {
       const base =
         window.location.protocol === "file:"
-          ? `${window.location.href.split("#")[0]}#/payment`
-          : `${window.location.origin}/payment`;
+          ? `${window.location.href.split("#")[0]}#${ROUTES.payment}`
+          : `${window.location.origin}${ROUTES.payment}`;
       const order = await commerceService.checkoutCart({
         returnUrl: `${base}?payos=return`,
         cancelUrl: `${base}?payos=cancel`,
@@ -129,7 +129,7 @@ export function CartPage({
                 variant="secondary"
                 className="gap-1.5 text-xs"
                 onClick={() => {
-                  navigateToPath("/payment?tab=cart");
+                  navigateToPath(`${ROUTES.payment}?tab=cart`);
                 }}
               >
                 <ArrowLeft size={13} /> Gói mô phỏng

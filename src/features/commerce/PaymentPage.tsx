@@ -43,7 +43,7 @@ import {
   normalizeDifficulty,
   type ScenarioDifficultyKey,
 } from "./scenarioPricing";
-import { hashQueryParam, navigateToPath } from "../../constants/routes";
+import { hashQueryParam, navigateToPath, ROUTES } from "../../constants/routes";
 
 type OrderPreview = {
   plan: PlanDto;
@@ -135,8 +135,8 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
   const buildPayOsUrls = () => {
     const base =
       window.location.protocol === "file:"
-        ? `${window.location.href.split("#")[0]}#/payment`
-        : `${window.location.origin}/payment`;
+        ? `${window.location.href.split("#")[0]}#${ROUTES.payment}`
+        : `${window.location.origin}${ROUTES.payment}`;
     return {
       returnUrl: `${base}?payos=return`,
       cancelUrl: `${base}?payos=cancel`,
@@ -187,13 +187,13 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
           console.warn("Cancel PayOS order callback error:", err);
         } finally {
           if (window.location.protocol !== "file:") {
-            window.history.replaceState(null, "", "/payment");
+            window.history.replaceState(null, "", ROUTES.payment);
           }
         }
       } else if (isReturnCallback) {
         sessionStorage.removeItem("baves_pending_payos_order");
         if (window.location.protocol !== "file:") {
-          window.history.replaceState(null, "", "/payment");
+          window.history.replaceState(null, "", ROUTES.payment);
         }
       }
 
@@ -683,7 +683,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
               className="relative gap-1.5 text-xs font-bold text-white"
               onClick={() => {
                 setActiveTab("cart");
-                navigateToPath("/payment?tab=cart", { replace: true });
+                navigateToPath(`${ROUTES.payment}?tab=cart`, { replace: true });
               }}
             >
               <ShoppingCart size={13} />
@@ -755,7 +755,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
           onChange={(val) => {
             const next = val as "plans" | "cart" | "orders" | "entitlements";
             setActiveTab(next);
-            navigateToPath(next === "cart" ? "/payment?tab=cart" : "/payment", { replace: true });
+            navigateToPath(next === "cart" ? `${ROUTES.payment}?tab=cart` : ROUTES.payment, { replace: true });
           }}
           label="Danh mục gói dịch vụ và đơn hàng"
           size="md"
