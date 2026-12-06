@@ -295,8 +295,6 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           selectedId={selectedId}
           onSelect={setSelectedId}
           onUpload={() => setTab("Tải lên & Quản lý phiên bản")}
-          onGenerateSampleDraft={handleGenerateSampleDraft}
-          isGenerating={isGenerating}
         />
       )}
       {tab === "Tải lên & Quản lý phiên bản" && (
@@ -310,10 +308,10 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
         />
       )}
       {tab === "AI & Chuyên gia phản biện" && (
-        <ReviewWorkspace navigate={navigate} />
+        <ReviewWorkspace navigate={navigate} items={deliverablesList} />
       )}
       {tab === "Nghiệm thu phiên học" && (
-        <CompletionGate navigate={navigate} />
+        <CompletionGate navigate={navigate} items={deliverablesList} />
       )}
     </>
   );
@@ -324,15 +322,11 @@ function DeliverableList({
   selectedId,
   onSelect,
   onUpload,
-  onGenerateSampleDraft,
-  isGenerating,
 }: {
   items: Deliverable[];
   selectedId: string;
   onSelect: (id: string) => void;
   onUpload: () => void;
-  onGenerateSampleDraft: () => void;
-  isGenerating: boolean;
 }) {
   const approvedCount = items.filter((i) => i.status === "approved" || i.status === "ai-reviewed").length;
   const reviewingCount = items.filter((i) => i.status === "needs-revision").length;
@@ -700,73 +694,86 @@ function UploadWorkspace({
   );
 }
 
-function ReviewWorkspace({ navigate }: { navigate: (route: RouteKey) => void }) {
+function ReviewWorkspace({
+  navigate,
+  items,
+}: {
+  navigate: (route: RouteKey) => void;
+  items: Deliverable[];
+}) {
+  const submittedItems = items.filter(
+    (i) => i.status === "submitted" || i.status === "approved" || i.status === "ai-reviewed"
+  );
+  const draftItems = items.filter((i) => i.status === "needs-revision");
+  const missingItems = items.filter((i) => i.status === "missing");
+
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
       <div className="space-y-6">
         <Card className="p-6 border-slate/15">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="font-mono text-xs font-bold text-slate">DEL-02 · BRD Inventory v1.2</p>
-              <h2 className="mt-1 text-base font-bold text-navy">Kết quả AI Pre-review (Phản biện sơ bộ)</h2>
+              <p className="font-mono text-xs font-bold text-slate">
+                Đồng bộ phiên hiện tại ({items.length} hạng mục tài liệu)
+              </p>
+              <h2 className="mt-1 text-base font-bold text-navy">
+                Trạng thái thẩm định AI & Chuyên gia BA
+              </h2>
             </div>
-            <Badge tone="amber">3 phát hiện cần điều chỉnh</Badge>
+            <Badge tone={submittedItems.length > 0 && missingItems.length === 0 ? "green" : "amber"}>
+              {submittedItems.length}/{items.length} tài liệu đã nộp
+            </Badge>
           </div>
 
-          <div className="mt-5 space-y-3">
-            {[
-              [
-                "Cao",
-                "Yêu cầu REQ-08 chưa đo lường được",
-                "Cụm từ “lựa chọn kho phù hợp nhất” chưa định lượng rõ tiêu chí dựa trên thời gian giao hàng (ETA), chi phí vận chuyển hay lượng tồn sau mức an toàn.",
-                "Mục 5.3",
-              ],
-              [
-                "Trung bình",
-                "Thiếu kịch bản xử lý ngoại lệ",
-                "Tài liệu BRD chưa mô tả cách thức ghi nhận điều chỉnh tồn kho khi kỳ kế toán đã bị khóa sổ kiểm toán.",
-                "Mục 6.2",
-              ],
-              [
-                "Trung bình",
-                "Độ phủ bằng chứng chưa đạt",
-                "Quy tắc nghiệp vụ về lượng tăng thêm mùa khuyến mãi chưa được gắn với trích dẫn phỏng vấn EV-07 từ Chuyên viên Kế hoạch.",
-                "Mục 4.4",
-              ],
-            ].map(([severity, title, copy, location]) => (
-              <div key={title} className="rounded-xl border border-amber-400/20 bg-amber-500/5 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <Badge tone={severity === "Cao" ? "red" : "amber"}>Mức độ: {severity}</Badge>
-                    <strong className="ml-2 text-xs font-bold text-amber-900">{title}</strong>
+          {items.length === 0 ? (
+            <div className="mt-5 rounded-xl border border-slate/15 bg-offwhite/60 p-5 text-xs leading-relaxed text-slate">
+              Chưa có tài liệu nào trong phiên này. Hãy soạn thảo tài liệu trong <strong>Tài liệu BA (Docs)</strong> hoặc tạo bản nháp tại tab <strong>Gói tài liệu bàn giao</strong> trước khi gửi đánh giá.
+            </div>
+          ) : (
+            <div className="mt-5 space-y-2.5">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/15 bg-white p-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-slate">{item.id}</span>
+                      <strong className="text-xs font-bold text-navy truncate">{item.title}</strong>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate">{item.purpose}</p>
                   </div>
-                  <span className="font-mono text-[11px] text-slate">{location}</span>
+                  {statusBadge(item.status)}
                 </div>
-                <p className="mt-2 text-xs leading-5 text-amber-900/80">{copy}</p>
-              </div>
-            ))}
+              ))}
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Button
+              onClick={() => navigate("assessment")}
+              className="gap-2 bg-navy text-xs font-bold text-white hover:bg-navy-light"
+            >
+              <ClipboardCheck size={15} /> Mở trang Chấm điểm AI & Chuyên gia →
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => navigate("docs")}
+              className="gap-2 border-slate/20 text-xs font-semibold text-navy"
+            >
+              <FileText size={15} /> Chỉnh sửa tài liệu BA
+            </Button>
           </div>
         </Card>
 
         <Card className="p-6 border-slate/15">
           <div className="flex items-center gap-3">
             <MessageSquareText className="text-navy" size={20} />
-            <h2 className="text-base font-bold text-navy">Phản hồi từ Stakeholder & Giảng viên</h2>
+            <h2 className="text-base font-bold text-navy">Hướng dẫn gửi chấm điểm & phản hồi</h2>
           </div>
-          <div className="mt-4 space-y-3.5">
-            <div className="rounded-xl bg-mist/30 p-4">
-              <strong className="text-xs font-bold text-navy">Giám đốc Chuỗi cung ứng</strong>
-              <p className="mt-1.5 text-xs italic leading-5 text-slate">
-                “Quy tắc ưu tiên chuyển kho rất hợp lý, nhưng tôi cần làm rõ thẩm quyền ai được quyền ghi đè (override) và chi phí lưu kho phát sinh phải thể hiện trong cùng một bảng quyết định.”
-              </p>
-            </div>
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-              <strong className="text-xs font-bold text-emerald-800">Giảng viên hướng dẫn · Trần Minh Anh</strong>
-              <p className="mt-1.5 text-xs leading-5 text-emerald-900/80">
-                Hãy cập nhật sự kiện thay đổi của nhà cung ứng vào cả BRD, RTM và Báo cáo đánh giá giải pháp để đảm bảo tính nhất quán end-to-end.
-              </p>
-            </div>
-          </div>
+          <p className="mt-3 text-xs leading-6 text-slate">
+            Sau khi nộp các tài liệu trong phiên, hãy chuyển sang mục <strong>Đánh giá năng lực</strong> để chạy chấm điểm tự động bằng AI đối chiếu với bộ Rubric chuẩn BABOK® v3, hoặc gửi yêu cầu <strong>Chuyên gia BA thẩm định hồ sơ</strong> và nhận nhận xét chi tiết theo từng tiêu chí.
+          </p>
         </Card>
       </div>
 
@@ -775,11 +782,10 @@ function ReviewWorkspace({ navigate }: { navigate: (route: RouteKey) => void }) 
           <h2 className="text-sm font-bold text-navy">Quy trình thẩm định hồ sơ</h2>
           <div className="mt-4 space-y-3.5">
             {[
-              ["Tải lên & Quét kiểm tra định dạng", true],
-              ["AI kiểm tra cấu trúc & tính đầy đủ", true],
-              ["Đối soát độ phủ bằng chứng (Traceability)", true],
-              ["Stakeholder doanh nghiệp rà soát", false],
-              ["Giảng viên phê duyệt chính thức", false],
+              ["Khởi tạo & soạn thảo tài liệu BA", submittedItems.length + draftItems.length > 0],
+              ["Nộp tài liệu bàn giao trong phiên", submittedItems.length > 0],
+              ["Hoàn tất toàn bộ hạng mục bắt buộc", items.length > 0 && missingItems.length === 0 && draftItems.length === 0],
+              ["Chấm điểm AI & Chuyên gia thẩm định", false],
             ].map(([label, done], index) => (
               <div key={String(label)} className="flex items-center gap-3">
                 <span
@@ -802,7 +808,7 @@ function ReviewWorkspace({ navigate }: { navigate: (route: RouteKey) => void }) 
             <h2 className="text-sm font-bold text-navy">Nguyên lý đánh giá</h2>
           </div>
           <p className="mt-2 text-xs leading-5 text-slate">
-            Hệ thống đối soát tài liệu của bạn trực tiếp với các bằng chứng đã lưu tại Trung tâm Phân tích. AI không tự tiện sinh thêm yêu cầu hay tự duyệt thay cho giảng viên.
+            Hệ thống đối soát tài liệu của bạn trực tiếp với nhật ký phỏng vấn và bằng chứng tại Trung tâm Phân tích, kết hợp Rubric chuẩn BABOK® và thẩm định của Chuyên gia BA.
           </p>
           <Button
             variant="secondary"
@@ -817,35 +823,55 @@ function ReviewWorkspace({ navigate }: { navigate: (route: RouteKey) => void }) 
   );
 }
 
-function CompletionGate({ navigate }: { navigate: (route: RouteKey) => void }) {
-  const processChecks = [
-    ["Đã phỏng vấn toàn bộ Stakeholder chủ chốt", true, "6/6 nhân sự đã tham gia"],
-    ["Bằng chứng có nguồn gốc và độ tin cậy", true, "9 bằng chứng đã lưu"],
-    ["Phát hiện nghiệp vụ đã được xác thực", false, "3/4 phát hiện đã xác nhận"],
-    ["Xung đột mục tiêu có phương án xử lý", true, "1 giải quyết · 1 đang theo dõi"],
-    ["Phân tích tác động sự kiện thay đổi", true, "Sự kiện MILK-01 đã đánh giá"],
-  ];
+function CompletionGate({
+  navigate,
+  items,
+}: {
+  navigate: (route: RouteKey) => void;
+  items: Deliverable[];
+}) {
+  const totalCount = items.length;
+  const createdCount = items.filter((i) => i.status !== "missing").length;
+  const submittedCount = items.filter(
+    (i) => i.status === "submitted" || i.status === "approved" || i.status === "ai-reviewed"
+  ).length;
+  const missingItems = items.filter((i) => i.status === "missing");
+  const draftItems = items.filter((i) => i.status === "needs-revision");
 
-  const fileChecks = [
-    ["Nộp đầy đủ các tài liệu bắt buộc", false, "5/6 tài liệu đã tải lên"],
-    ["Không còn lỗi nghiêm trọng mức Cao", false, "BRD còn 1 lỗi mức Cao"],
-    ["Độ phủ bằng chứng đạt ngưỡng tối thiểu", true, "87% yêu cầu truy vết"],
-    ["Biên bản ký nhận từ các bên liên quan", false, "2 tài liệu đang chờ ký"],
-    ["Phê duyệt từ Giảng viên hướng dẫn", false, "1/6 tài liệu đã duyệt"],
+  const draftPct = totalCount > 0 ? Math.round((createdCount / totalCount) * 100) : 0;
+  const submittedPct = totalCount > 0 ? Math.round((submittedCount / totalCount) * 100) : 0;
+  const isReadyForAssessment = totalCount > 0 && submittedCount > 0;
+
+  const progressChecks: Array<[string, boolean, string]> = [
+    [
+      "Đã khởi tạo tài liệu trong phiên",
+      createdCount > 0,
+      `${createdCount}/${totalCount} hạng mục đã có nội dung`,
+    ],
+    [
+      "Đã nộp bài cho các hạng mục bắt buộc",
+      totalCount > 0 && submittedCount === totalCount,
+      `${submittedCount}/${totalCount} hạng mục đã nộp`,
+    ],
+    [
+      "Không còn tài liệu bỏ trống",
+      totalCount > 0 && missingItems.length === 0,
+      missingItems.length === 0 ? "Đã hoàn đủ danh mục" : `Còn ${missingItems.length} hạng mục chưa tạo`,
+    ],
+    [
+      "Đã rà soát bản nháp trước khi nộp",
+      draftItems.length === 0 && submittedCount > 0,
+      draftItems.length === 0 ? "Không còn bản nháp chờ nộp" : `Còn ${draftItems.length} bản nháp chưa nộp`,
+    ],
   ];
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-6">
         <GateCard
-          title="Cổng A · Tiến trình Phân tích (BA Process)"
-          description="Đánh giá từ hoạt động tại Trung tâm Phân tích & Thẩm định"
-          items={processChecks}
-        />
-        <GateCard
-          title="Cổng B · Chất lượng Tài liệu (Deliverables)"
-          description="Đánh giá từ các tệp tài liệu bàn giao tải lên hệ thống"
-          items={fileChecks}
+          title="Kiểm tra điều kiện nộp hồ sơ phiên thực hành"
+          description="Tổng hợp trực tiếp từ trạng thái tài liệu thực tế trong phiên mô phỏng hiện tại"
+          items={progressChecks}
         />
       </div>
 
@@ -853,25 +879,27 @@ function CompletionGate({ navigate }: { navigate: (route: RouteKey) => void }) {
         <Card className="p-6 border-slate/15">
           <FileCheck2 className="text-navy" size={24} />
           <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-slate">Nghiệm thu phiên thực hành</p>
-          <h2 className="mt-1 text-lg font-bold text-navy">Chưa đủ điều kiện hoàn tất phiên</h2>
+          <h2 className="mt-1 text-lg font-bold text-navy">
+            {isReadyForAssessment ? "Sẵn sàng đánh giá năng lực" : "Cần hoàn thiện hồ sơ bàn giao"}
+          </h2>
           <p className="mt-2 text-xs leading-5 text-slate">
-            Học viên cần vượt qua cả Cổng A (tiến trình làm việc thực chiến) và Cổng B (chất lượng hồ sơ bàn giao).
+            Tiến độ dưới đây được tính trực tiếp từ số lượng tài liệu đã khởi tạo và đã nộp trong phiên của bạn.
           </p>
 
           <div className="mt-5 space-y-3.5">
             <div>
               <div className="mb-1.5 flex justify-between text-xs font-semibold">
-                <span className="text-slate">Cổng A (Tiến trình)</span>
-                <strong className="text-navy">80%</strong>
+                <span className="text-slate">Tài liệu đã khởi tạo</span>
+                <strong className="text-navy">{draftPct}%</strong>
               </div>
-              <ProgressBar value={80} />
+              <ProgressBar value={draftPct} />
             </div>
             <div>
               <div className="mb-1.5 flex justify-between text-xs font-semibold">
-                <span className="text-slate">Cổng B (Hồ sơ)</span>
-                <strong className="text-amber-700">42%</strong>
+                <span className="text-slate">Tài liệu đã nộp bài</span>
+                <strong className="text-amber-700">{submittedPct}%</strong>
               </div>
-              <ProgressBar value={42} color="#c58b52" />
+              <ProgressBar value={submittedPct} color="#c58b52" />
             </div>
           </div>
 
@@ -883,20 +911,24 @@ function CompletionGate({ navigate }: { navigate: (route: RouteKey) => void }) {
           </Button>
         </Card>
 
-        <Card className="border-amber-400/20 bg-amber-500/5 p-5">
-          <div className="flex gap-3">
-            <AlertTriangle className="mt-0.5 shrink-0 text-amber-700" size={18} />
-            <div>
-              <h3 className="text-xs font-bold text-amber-900 uppercase">Hành động cần làm tiếp:</h3>
-              <ul className="mt-2 space-y-1.5 text-xs leading-5 text-amber-900/80">
-                <li>• Phỏng vấn nhân viên kho để xác thực phát hiện FND-04.</li>
-                <li>• Tải lên Báo cáo Đánh giá Giải pháp & Thay đổi (DEL-06).</li>
-                <li>• Khắc phục lỗi định lượng không đo lường được trong BRD.</li>
-                <li>• Gửi hồ sơ cho Stakeholder và giảng viên ký duyệt.</li>
-              </ul>
+        {(missingItems.length > 0 || draftItems.length > 0) && (
+          <Card className="border-amber-400/20 bg-amber-500/5 p-5">
+            <div className="flex gap-3">
+              <AlertTriangle className="mt-0.5 shrink-0 text-amber-700" size={18} />
+              <div>
+                <h3 className="text-xs font-bold text-amber-900 uppercase">Hành động cần làm tiếp:</h3>
+                <ul className="mt-2 space-y-1.5 text-xs leading-5 text-amber-900/80">
+                  {missingItems.slice(0, 3).map((m) => (
+                    <li key={m.id}>• Khởi tạo và soạn thảo hạng mục {m.id} ({m.title}).</li>
+                  ))}
+                  {draftItems.slice(0, 3).map((d) => (
+                    <li key={d.id}>• Rà soát và nộp bản chính thức cho {d.id} ({d.title}).</li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+        )}
 
         <button
           onClick={() => navigate("analysis")}
