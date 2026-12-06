@@ -25,6 +25,7 @@ import {
   UpdateCohortPayload,
 } from "../../../services/cohortService";
 import { systemConfirm } from "../../../utils/systemConfirm";
+import { toast } from "../../../utils/systemToast";
 import {
   assignmentService,
   CreateAssignmentPayload,
@@ -69,12 +70,14 @@ export function CohortAssignmentTab({
   const [isSubmittingCohort, setIsSubmittingCohort] = useState(false);
   const [isSubmittingAssign, setIsSubmittingAssign] = useState(false);
 
+  const publishedScenarios = scenarios.filter((s) => s.status === "Đã ban hành");
+
   // Forms state
   const [assignForm, setAssignForm] = useState({
     title: "",
     instructions: "",
     cohortId: initialCohortList[0]?.id || "",
-    scenarioVersionId: scenarios.find((s) => s.status === "Đã ban hành")?.id || scenarios[0]?.id || "",
+    scenarioVersionId: scenarios.find((s) => s.status === "Đã ban hành")?.id || "",
     rubricId: "",
     deadlineDate: new Date().toISOString().slice(0, 10),
     deadlineTime: "23:59",
@@ -205,6 +208,15 @@ export function CohortAssignmentTab({
       .catch(() => setRubrics([]));
   }, [scenarios]);
 
+  useEffect(() => {
+    const validIds = new Set(publishedScenarios.map((s) => s.id));
+    setAssignForm((prev) => {
+      if (prev.scenarioVersionId && validIds.has(prev.scenarioVersionId)) return prev;
+      const fallback = publishedScenarios[0]?.id || "";
+      return prev.scenarioVersionId === fallback ? prev : { ...prev, scenarioVersionId: fallback };
+    });
+  }, [scenarios]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
@@ -214,9 +226,19 @@ export function CohortAssignmentTab({
     e.preventDefault();
     if (!assignForm.title.trim()) return;
 
-    setIsSubmittingAssign(true);
     const targetCohort = localCohorts.find((c) => c.id === assignForm.cohortId) || localCohorts[0];
-    const targetScenario = scenarios.find((s) => s.id === assignForm.scenarioVersionId) || scenarios[0];
+    const targetScenario =
+      publishedScenarios.find((s) => s.id === assignForm.scenarioVersionId) || publishedScenarios[0];
+    if (!targetCohort) {
+      toast.error("Cần tạo ít nhất 1 lớp học trước khi giao bài.");
+      return;
+    }
+    if (!targetScenario) {
+      toast.error("Chưa có kịch bản nào đã ban hành. Hãy gửi kịch bản cho Expert duyệt trước khi giao bài.");
+      return;
+    }
+
+    setIsSubmittingAssign(true);
     const cohortNumericId = parseInt(targetCohort.id.replace(/\D/g, ""), 10) || 1;
     const scenarioNumericId = parseInt(targetScenario.id.replace(/\D/g, ""), 10) || 1;
 
@@ -251,38 +273,22 @@ export function CohortAssignmentTab({
 
       onAddAssignment(newAssignment);
       setLocalAssignments((prev) => [newAssignment, ...prev]);
-      showToast(`Giao đề bài mới thành công cho ${targetCohort.code} (POST /api/assignments)!`);
-    } catch (err) {
-      console.warn("API create assignment failed, saving locally:", err);
-      const newAssignment: AssignmentItem = {
-        id: `asg-${Date.now()}`,
-        title: assignForm.title,
-        cohortId: targetCohort.id,
-        cohortName: targetCohort.code,
-        scenarioVersionId: targetScenario.id,
-        scenarioTitle: `${targetScenario.scenarioTitle} (${targetScenario.versionNumber})`,
-        deadline: `${assignForm.deadlineDate.split("-").reverse().join("/")} · ${assignForm.deadlineTime}`,
-        attemptLimit: assignForm.attemptLimit,
-        submissionsCount: 0,
-        totalStudents: targetCohort.studentsCount,
-        status: "active",
-      };
-      onAddAssignment(newAssignment);
-      setLocalAssignments((prev) => [newAssignment, ...prev]);
-      showToast(`Đã giao bài tập mới thành công cho ${targetCohort.code}!`);
-    } finally {
-      setIsSubmittingAssign(false);
+      showToast(`Giao đề bài mới thành công cho ${targetCohort.code}!`);
       setShowNewAssignModal(false);
       setAssignForm({
         title: "",
         instructions: "",
         cohortId: localCohorts[0]?.id || "",
-        scenarioVersionId: scenarios[0]?.id || "",
+        scenarioVersionId: publishedScenarios[0]?.id || "",
         rubricId: "",
         deadlineDate: new Date().toISOString().slice(0, 10),
         deadlineTime: "23:59",
         attemptLimit: 2,
       });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Không giao được bài tập lên máy chủ.");
+    } finally {
+      setIsSubmittingAssign(false);
     }
   };
 
@@ -761,13 +767,18 @@ export function CohortAssignmentTab({
                   <select
                     value={assignForm.scenarioVersionId}
                     onChange={(e) => setAssignForm({ ...assignForm, scenarioVersionId: e.target.value })}
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none"
+                    disabled={publishedScenarios.length === 0}
+                    className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none disabled:bg-slate-50"
                   >
-                    {scenarios.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.scenarioTitle} ({s.versionNumber})
-                      </option>
-                    ))}
+                    {publishedScenarios.length === 0 ? (
+                      <option value="">Chưa có kịch bản đã ban hành</option>
+                    ) : (
+                      publishedScenarios.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.scenarioTitle} ({s.versionNumber})
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -843,7 +854,12 @@ export function CohortAssignmentTab({
                 >
                   Hủy
                 </Button>
-                <Button size="sm" type="submit" disabled={isSubmittingAssign} className="gap-1.5">
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={isSubmittingAssign || publishedScenarios.length === 0 || localCohorts.length === 0}
+                  className="gap-1.5"
+                >
                   {isSubmittingAssign ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                   Xác nhận
                 </Button>
