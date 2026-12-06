@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
+import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { resolveAvatarUrl, userService, USERS_PAGE_SIZE } from "../../services/userService";
@@ -45,6 +46,32 @@ const VALID_ADMIN_TABS: AdminTabId[] = [
 
 export function AdminPage() {
   const { adminTab, setAdminTab } = useApp();
+  const selectAdminTab = (tab: string) => {
+    setAdminTab(tab);
+    navigateToPath(tab === "overview" ? "/admin" : `/admin?tab=${tab}`);
+  };
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const qTab = hashQueryParam("tab");
+      if (!qTab) {
+        setAdminTab("overview");
+        return;
+      }
+      const mapped = qTab === "audit" ? "payments" : qTab;
+      if (VALID_ADMIN_TABS.includes(mapped as AdminTabId)) {
+        setAdminTab(mapped);
+      }
+    };
+    syncTabFromUrl();
+    window.addEventListener("popstate", syncTabFromUrl);
+    window.addEventListener("hashchange", syncTabFromUrl);
+    window.addEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    return () => {
+      window.removeEventListener("popstate", syncTabFromUrl);
+      window.removeEventListener("hashchange", syncTabFromUrl);
+      window.removeEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    };
+  }, [setAdminTab]);
   const resolvedTab = adminTab === "audit" ? "payments" : adminTab;
   const currentTab = VALID_ADMIN_TABS.includes(resolvedTab as AdminTabId)
     ? (resolvedTab as AdminTabId)
@@ -382,7 +409,7 @@ export function AdminPage() {
           babokTasks={babokTasks}
           cohorts={cohorts}
           healthStatus={healthStatus}
-          onSelectTab={setAdminTab}
+          onSelectTab={selectAdminTab}
           onRefresh={() => void handleRefreshAll()}
           refreshing={isRefreshing || isLoadingUsers}
         />

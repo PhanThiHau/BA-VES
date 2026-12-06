@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
+import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { assessmentService, type ReviewRequestDto } from "../../services/assessmentService";
@@ -46,6 +47,31 @@ function learnerInitials(name?: string | null) {
 
 export function ExpertPage() {
   const { expertTab, setExpertTab } = useApp();
+  const selectExpertTab = (tab: string) => {
+    setExpertTab(tab);
+    navigateToPath(tab === "overview" ? "/expert" : `/expert?tab=${tab}`);
+  };
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const qTab = hashQueryParam("tab");
+      if (!qTab) {
+        setExpertTab("overview");
+        return;
+      }
+      if (VALID_TABS.includes(qTab as ExpertTabId)) {
+        setExpertTab(qTab);
+      }
+    };
+    syncTabFromUrl();
+    window.addEventListener("popstate", syncTabFromUrl);
+    window.addEventListener("hashchange", syncTabFromUrl);
+    window.addEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    return () => {
+      window.removeEventListener("popstate", syncTabFromUrl);
+      window.removeEventListener("hashchange", syncTabFromUrl);
+      window.removeEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    };
+  }, [setExpertTab]);
   const activeTab = VALID_TABS.includes(expertTab as ExpertTabId)
     ? (expertTab as ExpertTabId)
     : "overview";
@@ -150,7 +176,7 @@ export function ExpertPage() {
       const view = sessionStorage.getItem("baves_expert_booking_view");
       if (view !== "inbox" && view !== "setup") return;
       sessionStorage.removeItem("baves_expert_booking_view");
-      setExpertTab("bookings");
+      selectExpertTab("bookings");
       setBookingSubTab(view);
       if (view === "inbox") void loadBookings();
     };
@@ -339,7 +365,7 @@ export function ExpertPage() {
           pendingScenarioApprovals={pendingScenarioApprovals}
           rubricCount={rubricCount}
           babokTaskCount={babokTaskCount}
-          onSelectTab={setExpertTab}
+          onSelectTab={selectExpertTab}
           onRefresh={() => void refreshAll()}
           refreshing={refreshing}
         />

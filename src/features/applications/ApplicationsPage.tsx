@@ -124,6 +124,7 @@ export function ApplicationsPage({
       industryId: industry.id,
       applicationId: null,
     });
+    navigate("applications");
   };
 
   const openApplication = (app: ApplicationItem) => {
@@ -132,11 +133,13 @@ export function ApplicationsPage({
       industryId: catalogBrowse.industryId ?? app.industry?.id ?? null,
       applicationId: app.id,
     });
+    navigate("scenarios");
   };
 
   const backFromApplications = () => {
     setSelectedDomainId("all");
     setCatalogBrowse({ view: "industries", industryId: null, applicationId: null });
+    navigate("applications");
   };
 
   const backFromScenarios = () => {
@@ -145,6 +148,7 @@ export function ApplicationsPage({
       view: "applications",
       applicationId: null,
     }));
+    navigate("applications");
   };
 
   const title =

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
+import { navigateToPath } from "../../constants/routes";
 import { catalogService } from "../../services/catalogService";
 import { simulationService, type SessionHistoryItemDto } from "../../services/simulationService";
 import type { AppRole, RouteKey } from "../../types/models";
@@ -147,6 +148,7 @@ export function Sidebar({
     workspaceEpoch,
     setWorkspaceReturnRoute,
     setEventOpen,
+    setCatalogBrowse,
   } = useApp();
   const [workspaceSessions, setWorkspaceSessions] = useState<WorkspaceSessionCard[]>([]);
   const homeRoute: RouteKey =
@@ -277,6 +279,9 @@ export function Sidebar({
                     type="button"
                     key={route}
                     onClick={() => {
+                      if (route === "applications") {
+                        setCatalogBrowse({ view: "industries", industryId: null, applicationId: null });
+                      }
                       navigate(route);
                       onClose();
                     }}
@@ -396,8 +401,8 @@ export function Sidebar({
                 <button
                   key={tab}
                   onClick={() => {
-                    navigate("admin");
                     setAdminTab(tab);
+                    navigateToPath(tab === "overview" ? "/admin" : `/admin?tab=${tab}`);
                     onClose();
                   }}
                   className={classNames(
@@ -444,8 +449,8 @@ export function Sidebar({
                 <button
                   key={tab}
                   onClick={() => {
-                    navigate("expert");
                     setExpertTab(tab);
+                    navigateToPath(tab === "overview" ? "/expert" : `/expert?tab=${tab}`);
                     onClose();
                   }}
                   className={classNames(
@@ -492,8 +497,8 @@ export function Sidebar({
                 <button
                   key={tab}
                   onClick={() => {
-                    navigate("instructor");
                     setInstructorTab(tab);
+                    navigateToPath(tab === "overview" ? "/instructor" : `/instructor?tab=${tab}`);
                     onClose();
                   }}
                   className={classNames(

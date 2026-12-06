@@ -3,6 +3,7 @@ import { Plus, Users } from "lucide-react";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { useApp } from "../../contexts/AppContext";
+import { hashQueryParam, NAVIGATE_EVENT, navigateToPath } from "../../constants/routes";
 import { cohortService } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
 import { normalizeMultilineText } from "../../components/common/ReadableProse";
@@ -52,7 +53,33 @@ export function InstructorPage() {
       : VALID_TABS.includes(instructorTab as TabId)
         ? (instructorTab as TabId)
         : "overview";
-  const setActiveTab = (tab: TabId) => setInstructorTab(tab);
+  const setActiveTab = (tab: TabId) => {
+    setInstructorTab(tab);
+    navigateToPath(tab === "overview" ? "/instructor" : `/instructor?tab=${tab}`);
+  };
+
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const qTab = hashQueryParam("tab");
+      if (!qTab) {
+        setInstructorTab("overview");
+        return;
+      }
+      const mapped = qTab === "review" ? "overview" : qTab;
+      if (VALID_TABS.includes(mapped as TabId)) {
+        setInstructorTab(mapped);
+      }
+    };
+    syncTabFromUrl();
+    window.addEventListener("popstate", syncTabFromUrl);
+    window.addEventListener("hashchange", syncTabFromUrl);
+    window.addEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    return () => {
+      window.removeEventListener("popstate", syncTabFromUrl);
+      window.removeEventListener("hashchange", syncTabFromUrl);
+      window.removeEventListener(NAVIGATE_EVENT, syncTabFromUrl);
+    };
+  }, [setInstructorTab]);
 
   // Quản lý trạng thái dữ liệu tương tác
   const [scenarios, setScenarios] = useState<ScenarioVersion[]>([]);
