@@ -1,12 +1,14 @@
+import { Download } from "lucide-react";
 import type { RouteKey } from "../../types/models";
 import { assetUrl } from "../../utils/assetUrl";
 import { Reveal } from "./Reveal";
 
 interface CtaSectionProps {
   navigate: (route: RouteKey) => void;
+  onOpenDownload?: () => void;
 }
 
-export function CtaSection({ navigate }: CtaSectionProps) {
+export function CtaSection({ navigate, onOpenDownload }: CtaSectionProps) {
   return (
     <section id="cta" className="relative overflow-hidden bg-navy-deep py-28 text-white lg:py-36">
       <div aria-hidden="true" className="absolute inset-0">
@@ -35,17 +37,27 @@ export function CtaSection({ navigate }: CtaSectionProps) {
             <button
               type="button"
               onClick={() => navigate("register")}
-              className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite"
+              className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
             >
               Tạo tài khoản học viên
               <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                 →
               </span>
             </button>
+            {onOpenDownload && (
+              <button
+                type="button"
+                onClick={onOpenDownload}
+                className="inline-flex items-center gap-2 rounded-full bg-brass px-7 py-3.5 text-sm font-bold text-navy-deep transition hover:brightness-105 cursor-pointer"
+              >
+                <Download size={16} />
+                Tải ứng dụng Desktop (.exe)
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate("login")}
-              className="rounded-full border border-white/40 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10"
+              className="rounded-full border border-white/40 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
             >
               Đăng nhập hệ thống
             </button>
