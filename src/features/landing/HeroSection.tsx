@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 import { useParallax, useReducedMotion } from "./hooks";
 import { scrollToSection } from "./primitives";
 
@@ -28,7 +29,7 @@ export function HeroSection({ navigate }: HeroSectionProps) {
     <section id="top" className="relative flex min-h-[92svh] items-end overflow-hidden bg-navy-deep text-white">
       <div ref={photoRef} className="hero-photo absolute inset-0" aria-hidden="true">
         <img
-          src="/images/landing/hero.webp"
+          src={assetUrl("/images/landing/hero.webp")}
           alt=""
           loading="eager"
           decoding="async"

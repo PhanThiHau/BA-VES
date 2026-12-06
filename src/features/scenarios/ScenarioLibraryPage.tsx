@@ -15,6 +15,7 @@ import { difficultyLabelVi } from "../commerce/scenarioPricing";
 import { useApp } from "../../contexts/AppContext";
 import type { RouteKey } from "../../types/models";
 import { classNames } from "../../utils/format";
+import { assetUrl } from "../../utils/assetUrl";
 
 interface LocalScenarioItem {
   id: string | number;
@@ -156,12 +157,13 @@ export function ScenarioLibraryPage({
       LMS_PROMO: ["Promotion rules", "POS × App", "Elicitation"],
       CAFE_OPS: ["Cafe ordering", "Checklist tuần", "Elicitation"],
     };
+    const defaultScenarioImg = assetUrl("/images/landing/scenario-warehouse.webp");
     const imageByCode: Record<string, string> = {
-      "BEG-OMS-01": "/images/landing/scenario-warehouse.webp",
-      "BEG-WMS-01": "/images/landing/scenario-warehouse.webp",
-      "BEG-LOS-01": "/images/landing/scenario-warehouse.webp",
-      "BEG-PROMO-01": "/images/landing/scenario-warehouse.webp",
-      "BEG-CAFE-01": "/images/landing/scenario-warehouse.webp",
+      "BEG-OMS-01": defaultScenarioImg,
+      "BEG-WMS-01": defaultScenarioImg,
+      "BEG-LOS-01": defaultScenarioImg,
+      "BEG-PROMO-01": defaultScenarioImg,
+      "BEG-CAFE-01": defaultScenarioImg,
     };
     return {
       id: s.code || s.id,
@@ -175,7 +177,7 @@ export function ScenarioLibraryPage({
       techniques:
         techniquesByCode[code] ||
         techniquesByApp[appCode] || ["Phỏng vấn stakeholder", "As-is / to-be", "User story"],
-      image: imageByCode[code] || "/images/landing/scenario-warehouse.webp",
+      image: imageByCode[code] || defaultScenarioImg,
       active: true,
       owned,
       isFree,

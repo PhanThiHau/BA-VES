@@ -1,4 +1,5 @@
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 import { Reveal } from "./Reveal";
 
 interface CtaSectionProps {
@@ -10,7 +11,7 @@ export function CtaSection({ navigate }: CtaSectionProps) {
     <section id="cta" className="relative overflow-hidden bg-navy-deep py-28 text-white lg:py-36">
       <div aria-hidden="true" className="absolute inset-0">
         <img
-          src="/images/landing/cta-warehouse.webp"
+          src={assetUrl("/images/landing/cta-warehouse.webp")}
           alt=""
           loading="lazy"
           decoding="async"

@@ -1,4 +1,5 @@
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 import { workspacePoints } from "./data";
 import { Reveal } from "./Reveal";
 import { Photo } from "./Photo";
@@ -28,7 +29,7 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
           <Reveal variant="left" className="flex">
             <article className="flex w-full flex-col overflow-hidden rounded-3xl border border-slate/15 bg-offwhite">
               <Photo
-                src="/images/landing/workspace-learner.webp"
+                src={assetUrl("/images/landing/workspace-learner.webp")}
                 alt="Learners collaborating on a business analysis workspace"
                 ratio="aspect-[16/10]"
               />
@@ -66,7 +67,7 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
             <article className="flex w-full flex-col overflow-hidden rounded-3xl bg-navy-deep text-white">
               <div className="relative">
                 <img
-                  src="/images/landing/workspace-instructor.webp"
+                  src={assetUrl("/images/landing/workspace-instructor.webp")}
                   alt="Instructors reviewing evidence and submissions together"
                   loading="lazy"
                   decoding="async"

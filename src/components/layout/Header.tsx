@@ -1,4 +1,4 @@
-import { LogOut, Menu, Sparkles, Minus, Square, X, Monitor } from "lucide-react";
+import { LogOut, Menu, Sparkles, Monitor } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 import { SettingsModal } from "../common/SettingsModal";
 import type { RouteKey } from "../../types/models";
@@ -19,10 +19,6 @@ export function Header({
   const { role, user, logout, openSettings, currentSessionId, currentScenarioTitle } = useApp();
   const isElectron = typeof window !== "undefined" && !!(window as any).electronAPI?.isElectron;
 
-  const handleMinimize = () => (window as any).electronAPI?.minimizeWindow?.();
-  const handleMaximize = () => (window as any).electronAPI?.maximizeWindow?.();
-  const handleClose = () => (window as any).electronAPI?.closeWindow?.();
-
   const getInitials = (name: string) => {
     const parts = name.trim().split(" ");
     if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
@@ -38,7 +34,7 @@ export function Header({
 
   return (
     <>
-      <header className="app-header-drag z-20 flex h-14 shrink-0 items-center justify-between border-b border-slate/15 bg-white/95 px-4 shadow-[0_1px_2px_rgba(16,42,67,0.03)] backdrop-blur-md sm:px-6 font-sans">
+      <header className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-slate/15 bg-white/95 px-4 shadow-[0_1px_2px_rgba(16,42,67,0.03)] backdrop-blur-md sm:px-6 font-sans">
         <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
           <button
             onClick={onMenu}
@@ -137,37 +133,14 @@ export function Header({
               <LogOut size={15} />
             </button>
 
-            {/* Desktop Window Controls (Only in Electron Desktop App) */}
+            {/* Desktop App Indicator (Native window frame handles minimize/maximize/close) */}
             {isElectron && (
-              <div className="flex items-center gap-1 border-l border-slate/20 pl-2.5 ml-2 no-drag">
-                <span className="hidden xl:inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate">
-                  <Monitor size={10} /> Desktop App
-                </span>
-                <button
-                  onClick={handleMinimize}
-                  title="Thu nhỏ cửa sổ"
-                  aria-label="Thu nhỏ"
-                  className="grid h-7 w-7 place-items-center rounded-md text-slate hover:bg-slate-100 hover:text-navy transition cursor-pointer"
-                >
-                  <Minus size={13} />
-                </button>
-                <button
-                  onClick={handleMaximize}
-                  title="Phóng to / Khôi phục cửa sổ"
-                  aria-label="Phóng to"
-                  className="grid h-7 w-7 place-items-center rounded-md text-slate hover:bg-slate-100 hover:text-navy transition cursor-pointer"
-                >
-                  <Square size={11} />
-                </button>
-                <button
-                  onClick={handleClose}
-                  title="Đóng ứng dụng"
-                  aria-label="Đóng"
-                  className="grid h-7 w-7 place-items-center rounded-md text-slate hover:bg-rose-500 hover:text-white transition cursor-pointer"
-                >
-                  <X size={13} />
-                </button>
-              </div>
+              <span
+                title="Đang chạy ứng dụng BA-VES Desktop"
+                className="hidden xl:inline-flex items-center gap-1 rounded-md border border-slate/20 bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-navy/80 ml-1"
+              >
+                <Monitor size={11} className="text-brass" /> Desktop App
+              </span>
             )}
           </div>
         </div>

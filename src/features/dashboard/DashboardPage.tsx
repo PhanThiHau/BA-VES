@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { assetUrl } from "../../utils/assetUrl";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 import { useApp } from "../../contexts/AppContext";
@@ -167,7 +168,7 @@ export function DashboardPage({ navigate }: { navigate: (route: RouteKey) => voi
       <section className="reveal-up reveal-delay-1 learner-hero-sheen relative overflow-hidden rounded-2xl border border-white/20 bg-navy-deep text-white shadow-[0_18px_40px_-20px_rgba(16,42,67,0.55)]">
         <div className="absolute inset-0 opacity-20 mix-blend-luminosity pointer-events-none" aria-hidden="true">
           <img
-            src="/images/landing/scenario-warehouse.webp"
+            src={assetUrl("/images/landing/scenario-warehouse.webp")}
             alt=""
             className="h-full w-full object-cover"
           />

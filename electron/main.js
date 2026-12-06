@@ -1,18 +1,135 @@
-const { app, BrowserWindow, Menu, globalShortcut, ipcMain } = require("electron");
+const { app, BrowserWindow, Menu, shell } = require("electron");
+const http = require("http");
+const fs = require("fs");
 const path = require("path");
 
 const isDev = process.env.NODE_ENV === "development";
+const DEV_SERVER_URL = "http://localhost:5173";
+// Các cổng localhost đã nằm sẵn trong CORS AllowedOrigins của Backend (không cần sửa Backend)
+const PROD_SERVER_PORTS = [5174, 4200, 3000, 5173];
 
-let mainWindow;
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".txt": "text/plain; charset=utf-8",
+};
 
-function createWindow() {
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.baves.desktop");
+}
+
+let mainWindow = null;
+let staticServer = null;
+let appBaseUrl = isDev ? DEV_SERVER_URL : "";
+
+function isSafeExternalUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "mailto:";
+  } catch {
+    return false;
+  }
+}
+
+function isInternalAppUrl(url) {
+  if (appBaseUrl && url.startsWith(appBaseUrl)) return true;
+  return url.startsWith(DEV_SERVER_URL) || url.startsWith("file://");
+}
+
+function startStaticServer(distDir) {
+  return new Promise((resolve) => {
+    const indexPath = path.join(distDir, "index.html");
+
+    const createHandler = (req, res) => {
+      try {
+        const reqUrl = new URL(req.url || "/", "http://localhost");
+        let relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, "");
+        if (!relPath) relPath = "index.html";
+
+        const resolvedDist = path.resolve(distDir);
+        const candidatePath = path.resolve(resolvedDist, relPath);
+        const isInsideDist =
+          candidatePath === resolvedDist || candidatePath.startsWith(resolvedDist + path.sep);
+
+        const serveFile = (filePath) => {
+          fs.readFile(filePath, (err, data) => {
+            if (err) {
+              res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+              res.end("Not Found");
+              return;
+            }
+            const ext = path.extname(filePath).toLowerCase();
+            res.writeHead(200, {
+              "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+              "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=31536000",
+            });
+            res.end(data);
+          });
+        };
+
+        if (isInsideDist && fs.existsSync(candidatePath) && fs.statSync(candidatePath).isFile()) {
+          serveFile(candidatePath);
+        } else if (path.extname(relPath)) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("Not Found");
+        } else {
+          // SPA fallback cho các clean route (/dashboard, /scenarios, ...)
+          serveFile(indexPath);
+        }
+      } catch {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Internal Server Error");
+      }
+    };
+
+    const tryPort = (index) => {
+      if (index >= PROD_SERVER_PORTS.length) {
+        resolve(null);
+        return;
+      }
+
+      const port = PROD_SERVER_PORTS[index];
+      const server = http.createServer(createHandler);
+
+      server.once("error", () => {
+        tryPort(index + 1);
+      });
+
+      server.listen(port, "127.0.0.1", () => {
+        staticServer = server;
+        resolve(`http://localhost:${port}`);
+      });
+    };
+
+    tryPort(0);
+  });
+}
+
+async function createWindow() {
+  const iconFile = process.platform === "win32" ? "icon.ico" : "icon.png";
+
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 720,
+    width: 1366,
+    height: 820,
     minWidth: 1024,
-    minHeight: 600,
+    minHeight: 640,
+    title: "BA-VES Desktop — Business Analysis Virtual Enterprise Simulation",
+    icon: path.join(__dirname, iconFile),
     show: false,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#102a43",
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -22,31 +139,60 @@ function createWindow() {
     },
   });
 
-  // Tắt menu mặc định (File, Edit, View, Window, Help...)
+  // Ẩn thanh menu mặc định (File, Edit, View, Window, Help...)
   Menu.setApplicationMenu(null);
 
-  // Tải trang từ dev server hoặc file dist tĩnh
-  if (isDev) {
-    mainWindow.loadURL("http://localhost:5173");
-    mainWindow.webContents.openDevTools({ mode: "detach" });
-  } else {
-    mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+  // Chặn phím tắt reload cục bộ trong cửa sổ Electron trên bản production
+  // (không dùng globalShortcut để tránh chiếm phím F5/Ctrl+R của app khác khi demo)
+  if (!isDev) {
+    mainWindow.webContents.on("before-input-event", (event, input) => {
+      if (input.type !== "keyDown") return;
+      const key = input.key.toLowerCase();
+      const ctrlOrMeta = input.control || input.meta;
+      if (key === "f5" || (ctrlOrMeta && key === "r")) {
+        event.preventDefault();
+      }
+    });
   }
 
-  // Hiển thị mượt khi đã sẵn sàng
-  mainWindow.once("ready-to-show", () => {
-    mainWindow.show();
-  });
+  // Tải trang từ Vite dev server (dev) hoặc server cục bộ phục vụ dist/ (production)
+  if (isDev) {
+    appBaseUrl = DEV_SERVER_URL;
+    mainWindow.loadURL(DEV_SERVER_URL);
+    mainWindow.webContents.openDevTools({ mode: "detach" });
+  } else {
+    const distDir = path.join(__dirname, "../dist");
+    const localUrl = await startStaticServer(distDir);
+    if (localUrl) {
+      appBaseUrl = localUrl;
+      mainWindow.loadURL(localUrl);
+    } else {
+      mainWindow.loadFile(path.join(distDir, "index.html"));
+    }
+  }
 
-  // Chặn điều hướng ngoại vi làm mất app SPA
-  mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("http://localhost:5173") && !url.startsWith("file://")) {
-      event.preventDefault();
+  // Hiển thị cửa sổ mượt sau khi render xong
+  mainWindow.once("ready-to-show", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
     }
   });
 
-  // Chặn mở popup / cửa sổ mới
-  mainWindow.webContents.setWindowOpenHandler(() => {
+  // Nếu điều hướng sang link ngoài (tài liệu, thanh toán, lấy API Key...), mở bằng trình duyệt mặc định
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!isInternalAppUrl(url)) {
+      event.preventDefault();
+      if (isSafeExternalUrl(url)) {
+        shell.openExternal(url);
+      }
+    }
+  });
+
+  // Mở popup link ngoài bằng trình duyệt mặc định thay vì cửa sổ Electron mới
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url) && !isInternalAppUrl(url)) {
+      shell.openExternal(url);
+    }
     return { action: "deny" };
   });
 
@@ -55,46 +201,32 @@ function createWindow() {
   });
 }
 
-// Window Controls IPC
-ipcMain.on("app:minimize", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.minimize();
-  }
-});
-
-ipcMain.on("app:maximize", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    if (mainWindow.isMaximized()) {
-      mainWindow.unmaximize();
-    } else {
-      mainWindow.maximize();
+// Single-instance lock: bấm lại biểu tượng Desktop sẽ focus cửa sổ đang mở
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
     }
-  }
-});
-
-ipcMain.on("app:close", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.close();
-  }
-});
-
-app.whenReady().then(() => {
-  createWindow();
-
-  // Chặn phím tắt reload trên bản production
-  if (!isDev) {
-    globalShortcut.register("CommandOrControl+R", () => {});
-    globalShortcut.register("F5", () => {});
-    globalShortcut.register("CommandOrControl+Shift+R", () => {});
-  }
-
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
+
+  app.whenReady().then(() => {
+    createWindow();
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+}
 
 app.on("will-quit", () => {
-  globalShortcut.unregisterAll();
+  if (staticServer) {
+    staticServer.close();
+    staticServer = null;
+  }
 });
 
 app.on("window-all-closed", () => {

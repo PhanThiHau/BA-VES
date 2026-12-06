@@ -1,6 +1,7 @@
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { RouteKey } from "../../types/models";
+import { assetUrl } from "../../utils/assetUrl";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -147,7 +148,7 @@ export function AuthLayout({ children, navigate }: AuthLayoutProps) {
       {/* 1. Full-Bleed Hero Background Image (Làm sáng và nổi bật ảnh nền) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <img
-          src="/images/landing/hero.webp"
+          src={assetUrl("/images/landing/hero.webp")}
           alt=""
           className="h-full w-full object-cover object-center brightness-105 contrast-[1.02]"
         />
