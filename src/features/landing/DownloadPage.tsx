@@ -131,7 +131,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Tôi dùng macOS hoặc Linux thì có sử dụng BA-VES được không?",
-    a: "Hoàn toàn được. Bạn có thể sử dụng đầy đủ 100% tính năng ngay trên phiên bản Web tại baves.id.vn bằng Chrome, Safari, Edge hoặc Firefox trong lúc đội ngũ hoàn thiện bộ cài ký số cho macOS (.dmg).",
+    a: "Hoàn toàn được. Bạn có thể sử dụng đầy đủ 100% tính năng ngay trên phiên bản Web tại baves.id.vn bằng Chrome, Safari, Edge hoặc Firefox mà không cần cài đặt.",
   },
 ];
 
@@ -486,7 +486,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
           </div>
         </section>
 
-        {/* Platform Selection Cards (Market Standard: Windows / Web / macOS) */}
+        {/* Platform Selection Cards: Windows Desktop & Web App */}
         <section className="mx-auto max-w-[1240px] px-6 py-20 lg:px-10">
           <div className="max-w-2xl">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
@@ -496,12 +496,12 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               Tải về máy tính hoặc truy cập tức thì trên trình duyệt
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate">
-              Tất cả phiên bản đều đồng bộ chung tài khoản, kịch bản mô phỏng và hồ sơ năng lực
+              Cả hai phiên bản đều đồng bộ chung tài khoản, kịch bản mô phỏng và hồ sơ năng lực
               BABOK® v3 của bạn.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
             {/* Windows Card (Primary Recommended) */}
             <div className="relative flex flex-col justify-between rounded-2xl border-2 border-navy bg-white p-6 shadow-lg shadow-navy/8">
               <div>
@@ -579,7 +579,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   Chrome · Edge · Safari · Firefox
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Truy cập ngay lập tức tại <span className="font-mono text-xs text-navy">baves.id.vn</span> mà không cần cài đặt phần mềm, phù hợp khi dùng máy phòng lab hoặc chuyển thiết bị nhanh.
+                  Truy cập ngay lập tức tại <span className="font-mono text-xs text-navy">baves.id.vn</span> mà không cần cài đặt phần mềm, phù hợp khi dùng macOS, Linux, máy phòng lab hoặc chuyển thiết bị nhanh.
                 </p>
 
                 <ul className="mt-4 space-y-2 text-xs text-navy/90">
@@ -605,51 +605,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy/25 bg-white px-4 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
                 >
                   <span>{user ? "Vào không gian Web" : "Mở ứng dụng Web"}</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-            </div>
-
-            {/* macOS Card */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate/20 bg-slate-50/70 p-6">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-slate border border-slate/20">
-                    <Laptop size={20} />
-                  </span>
-                  <span className="rounded-full bg-slate-200/80 px-3 py-1 text-[11px] font-bold text-slate">
-                    Sắp ra mắt
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-extrabold text-navy">macOS</h3>
-                <p className="mt-1 text-xs font-semibold text-slate">
-                  Apple Silicon (M1–M4) & Intel · Định dạng .dmg
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Bộ cài đặt đóng gói riêng cho macOS đang trong giai đoạn hoàn thiện ký số Apple
-                  Notarization để cài đặt liền mạch trên macOS Sequoia/Sonoma.
-                </p>
-
-                <ul className="mt-4 space-y-2 text-xs text-slate">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="shrink-0 text-slate/60" />
-                    Hỗ trợ phím tắt native trên macOS
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="shrink-0 text-slate/60" />
-                    Hiện tại người dùng Mac dùng trọn bộ trên Web
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-6 border-t border-slate/15 pt-5">
-                <button
-                  type="button"
-                  onClick={() => navigate(webEntryRoute)}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate/25 bg-white px-4 py-3 text-sm font-semibold text-navy transition-colors hover:border-navy/40 cursor-pointer"
-                >
-                  <span>Trải nghiệm trên Safari / Chrome</span>
                   <ArrowRight size={15} />
                 </button>
               </div>
