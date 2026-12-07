@@ -85,6 +85,15 @@ export function CohortAssignmentTab({
     attemptLimit: 2,
   });
 
+  const [editAssignForm, setEditAssignForm] = useState({
+    title: "",
+    instructions: "",
+    rubricId: "",
+    deadlineDate: "",
+    deadlineTime: "23:59",
+    attemptLimit: 2,
+  });
+
   const selectedScenarioNumericId =
     parseInt(String(assignForm.scenarioVersionId || "").replace(/\D/g, ""), 10) || 0;
   const availableRubricsForAssign = rubrics.filter(
@@ -100,15 +109,6 @@ export function CohortAssignmentTab({
       ((r.status === "Published" || r.status === 1 || String(r.status).toLowerCase() === "published") &&
         (!editingScenarioNumericId || r.scenarioVersionId === editingScenarioNumericId))
   );
-
-  const [editAssignForm, setEditAssignForm] = useState({
-    title: "",
-    instructions: "",
-    rubricId: "",
-    deadlineDate: "",
-    deadlineTime: "23:59",
-    attemptLimit: 2,
-  });
 
   const [cohortForm, setCohortForm] = useState({
     code: "",
@@ -163,6 +163,11 @@ export function CohortAssignmentTab({
           status: c.status === "Active" || c.status === 1 ? "active" : "archived",
         }));
         setLocalCohorts(mapped);
+        setAssignForm((prev) => {
+          if (prev.cohortId && mapped.some((c) => c.id === prev.cohortId)) return prev;
+          const fallback = mapped[0]?.id || "";
+          return prev.cohortId === fallback ? prev : { ...prev, cohortId: fallback };
+        });
       }
     } catch (e) {
       console.warn("Could not fetch cohorts from API:", e);

@@ -100,6 +100,49 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
     void load();
   }, []);
 
+  const averageScore =
+    progress?.averageDisplayScore != null ? Math.round(Number(progress.averageDisplayScore)) : null;
+  const averageRawScore =
+    progress?.averageRawScore != null ? Math.round(Number(progress.averageRawScore)) : null;
+  const sessions = progress?.sessions ?? [];
+  const areas = useMemo(() => toAreaViews(progress?.knowledgeAreas ?? []), [progress]);
+  const level = levelFromScore(averageScore);
+
+  const difficultyLabel = (value?: string | null) => {
+    const key = (value || "").toLowerCase();
+    if (key === "beginner") return "Cơ bản";
+    if (key === "intermediate") return "Trung cấp";
+    if (key === "advanced") return "Nâng cao";
+    return value || "—";
+  };
+
+  const openRecentSession = (ses: CompetencySessionScoreDto) => {
+    void openSessionWorkspace(
+      ses.sessionId,
+      ses.scenarioVersionId,
+      scenarioTitles[ses.scenarioVersionId] || `Kịch bản #${ses.scenarioVersionId}`
+    );
+    setCurrentSubmissionId(ses.latestSubmissionId ?? null);
+    if (ses.latestSubmissionId) {
+      navigate("assessment");
+      return;
+    }
+    navigate(isCompletedSession(ses) ? "simulation-history" : "simulation");
+  };
+
+  const scoredAreas = areas.filter((a) => a.score != null) as Array<AreaView & { score: number }>;
+  const strengths = [...scoredAreas].sort((a, b) => b.score - a.score).slice(0, 2);
+  const strengthCodes = new Set(strengths.map((s) => s.code));
+  const weakest = [...scoredAreas]
+    .sort((a, b) => a.score - b.score)
+    .filter((a) => !strengthCodes.has(a.code) || scoredAreas.length <= 2)
+    .slice(0, 2);
+  const unscored = areas.filter((a) => a.score == null);
+  const improveList = [...weakest, ...unscored].slice(0, 3);
+
+  const coveredCount = scoredAreas.length;
+  const focusArea = improveList[0] ?? null;
+
   const exportPdf = () => {
     if (!progress) return;
     const areaRowsHtml = areas
@@ -149,49 +192,6 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
     `;
     printStructuredReport("Hồ sơ năng lực BA-VES", bodyHtml);
   };
-
-  const averageScore =
-    progress?.averageDisplayScore != null ? Math.round(Number(progress.averageDisplayScore)) : null;
-  const averageRawScore =
-    progress?.averageRawScore != null ? Math.round(Number(progress.averageRawScore)) : null;
-  const sessions = progress?.sessions ?? [];
-  const areas = useMemo(() => toAreaViews(progress?.knowledgeAreas ?? []), [progress]);
-  const level = levelFromScore(averageScore);
-
-  const difficultyLabel = (value?: string | null) => {
-    const key = (value || "").toLowerCase();
-    if (key === "beginner") return "Cơ bản";
-    if (key === "intermediate") return "Trung cấp";
-    if (key === "advanced") return "Nâng cao";
-    return value || "—";
-  };
-
-  const openRecentSession = (ses: CompetencySessionScoreDto) => {
-    void openSessionWorkspace(
-      ses.sessionId,
-      ses.scenarioVersionId,
-      scenarioTitles[ses.scenarioVersionId] || `Kịch bản #${ses.scenarioVersionId}`
-    );
-    setCurrentSubmissionId(ses.latestSubmissionId ?? null);
-    if (ses.latestSubmissionId) {
-      navigate("assessment");
-      return;
-    }
-    navigate(isCompletedSession(ses) ? "simulation-history" : "simulation");
-  };
-
-  const scoredAreas = areas.filter((a) => a.score != null) as Array<AreaView & { score: number }>;
-  const strengths = [...scoredAreas].sort((a, b) => b.score - a.score).slice(0, 2);
-  const strengthCodes = new Set(strengths.map((s) => s.code));
-  const weakest = [...scoredAreas]
-    .sort((a, b) => a.score - b.score)
-    .filter((a) => !strengthCodes.has(a.code) || scoredAreas.length <= 2)
-    .slice(0, 2);
-  const unscored = areas.filter((a) => a.score == null);
-  const improveList = [...weakest, ...unscored].slice(0, 3);
-
-  const coveredCount = scoredAreas.length;
-  const focusArea = improveList[0] ?? null;
 
   return (
     <>

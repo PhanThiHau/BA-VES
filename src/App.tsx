@@ -1,4 +1,4 @@
-﻿import { useEffect } from "react";
+import { useEffect } from "react";
 import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { AppProvider } from "./contexts/AppContext";
@@ -6,6 +6,7 @@ import { AppRoutes } from "./routes/AppRoutes";
 import { SystemToastHost } from "./components/ui/SystemToastHost";
 import { SystemConfirmHost } from "./components/ui/SystemConfirmHost";
 import { RealtimeBridge } from "./components/RealtimeBridge";
+import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 
 export default function App() {
   useEffect(() => {
@@ -39,7 +40,9 @@ export default function App() {
     <Theme theme={neutralTheme} mode="light">
       <AppProvider>
         <RealtimeBridge />
-        <AppRoutes />
+        <AppErrorBoundary>
+          <AppRoutes />
+        </AppErrorBoundary>
         <SystemToastHost />
         <SystemConfirmHost />
       </AppProvider>
