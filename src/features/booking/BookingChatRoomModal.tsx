@@ -109,7 +109,10 @@ export function BookingChatRoomModal({ bookingId, onClose, onStatusChange }: Boo
     try {
       if (newStatus === "Completed") {
         await bookingService.closeSession(bookingId, expertSummaryNote || undefined);
-        toast.alert("Đã đóng buổi trao đổi.");
+        toast.success("Đã đóng buổi trao đổi thành công!");
+        if (onStatusChange) onStatusChange();
+        onClose();
+        return;
       } else {
         await bookingService.updateBookingStatus(bookingId, {
           status: newStatus,

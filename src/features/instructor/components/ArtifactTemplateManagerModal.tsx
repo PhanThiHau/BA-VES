@@ -426,6 +426,7 @@ export function ArtifactTemplateManagerModal({
 
       if (publishAfterSave && onAttachToSprint) {
         onAttachToSprint(templateDisplayCode(saved));
+        onClose();
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Không lưu được hồ sơ mẫu.";

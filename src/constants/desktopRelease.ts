@@ -1,4 +1,4 @@
-export const DESKTOP_APP_VERSION = "1.0.9";
+export const DESKTOP_APP_VERSION = "1.0.10";
 
 export const DESKTOP_INSTALLER_FILENAME = `BA-VES-Desktop-Setup-${DESKTOP_APP_VERSION}.exe`;
 
