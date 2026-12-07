@@ -1282,7 +1282,9 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
       setChangeNote("");
       setSubmitSuccessNotice(false);
       setIsSubmitModalOpen(false);
-      showToast(`Đã nộp bài "${docTitle}" thành công vào Hồ sơ bàn giao!`);
+      showToast(
+        `Đã nộp "${docTitle}" thành công! Bạn có thể sửa & nộp lại nhiều lần; khi muốn chấm hãy bấm Review Sprint.`
+      );
     } catch (err: any) {
       showToast("Lỗi khi nộp bài: " + (err.message || "Vui lòng thử lại"));
     } finally {
@@ -1633,7 +1635,7 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           {!isWorkspaceReadOnly && (
           <button
             onClick={() => setIsSubmitModalOpen(true)}
-            title="Nộp bài chính thức vào Hồ sơ bàn giao để AI & Giảng viên chấm điểm"
+            title="Nộp phiên bản hiện tại vào Hồ sơ bàn giao (có thể nộp nhiều lần trước khi bấm Review Sprint)"
             className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-3.5 h-8 text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
           >
             <Send size={13} className="shrink-0" />
@@ -2487,9 +2489,9 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                   </div>
 
                   <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-800 space-y-1">
-                    <p className="font-semibold">💡 Quy trình nộp bài:</p>
-                    <p>• Hệ thống sẽ tự động lưu bản nháp mới nhất, tạo mốc đóng băng phiên bản và gửi bài vào danh mục <strong>Hồ sơ bàn giao</strong>.</p>
-                    <p>• AI và Giảng viên sẽ tự động đối soát nội dung với dữ liệu phỏng vấn thu thập được.</p>
+                    <p className="font-semibold">💡 Quy trình nộp bài &amp; chấm điểm:</p>
+                    <p>• Hệ thống sẽ tự động lưu bản nháp mới nhất, đóng băng phiên bản mới và ghi nhận vào <strong>Hồ sơ bàn giao</strong>.</p>
+                    <p>• Bạn có thể chỉnh sửa và nộp lại bao nhiêu lần tùy thích. Khi đã sẵn sàng được chấm, hãy bấm <strong>Review Sprint</strong> — hệ thống sẽ chấm theo bản nộp mới nhất.</p>
                   </div>
                 </div>
 

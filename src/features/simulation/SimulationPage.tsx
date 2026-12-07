@@ -284,8 +284,8 @@ export function SimulationPage({
     if (!currentSessionId) return;
     if (
       !(await systemConfirm(
-        "Kết thúc phần phỏng vấn và chuyển sang Soạn Docs? Phiên vẫn đang làm cho đến khi bạn Nộp bài nghiệm thu ở Hồ sơ bàn giao.",
-        { title: "Kết thúc phỏng vấn", confirmLabel: "Tiếp tục" }
+        "Chuyển sang Soạn Docs? Phiên phỏng vấn vẫn đang mở — bạn có thể quay lại phỏng vấn, sửa và nộp tài liệu nhiều lần rồi bấm Review Sprint khi muốn chấm.",
+        { title: "Chuyển sang Soạn Docs", confirmLabel: "Tiếp tục" }
       ))
     ) {
       return;
@@ -603,8 +603,8 @@ export function SimulationPage({
                 {isWorkspaceReadOnly
                   ? "Chỉ xem · Đã nghiệm thu"
                   : isCompleting
-                    ? "Đang lưu..."
-                    : "Kết thúc phiên → Docs"}
+                    ? "Đang chuyển..."
+                    : "Chuyển sang Soạn Docs →"}
               </span>
             </button>
 

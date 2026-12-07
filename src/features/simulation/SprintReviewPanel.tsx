@@ -61,8 +61,18 @@ export function SprintGateBar({
     setBusy(false);
     void load();
     const timer = window.setInterval(() => void load(), 20_000);
-    return () => window.clearInterval(timer);
-  }, [load]);
+    const onArtifactSubmitted = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ sessionId?: number }>).detail;
+      if (!detail?.sessionId || detail.sessionId === sessionId) {
+        void load();
+      }
+    };
+    window.addEventListener("baves:artifact-submitted", onArtifactSubmitted);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("baves:artifact-submitted", onArtifactSubmitted);
+    };
+  }, [load, sessionId]);
 
   const runReview = async () => {
     if (!board || busy) return;

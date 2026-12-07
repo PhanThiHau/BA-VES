@@ -614,6 +614,14 @@ export function AssessmentPage({
       showToast("Chưa có bài nộp để gửi chuyên gia.", "warning");
       return;
     }
+    if (!canRunAiGrade) {
+      showToast(
+        gradeReadiness.reason ||
+          "Cần hoàn thành bấm Review Sprint cho tất cả các sprint và nộp đủ tài liệu bắt buộc trước khi gửi Chuyên gia.",
+        "warning"
+      );
+      return;
+    }
     setIsRequestingReview(true);
     try {
       await assessmentService.requestReview(
@@ -699,9 +707,14 @@ export function AssessmentPage({
               </Button>
               <Button
                 onClick={handleRequestHumanReview}
-                disabled={isRequestingReview || Boolean(accessError) || !submissionId}
+                disabled={isRequestingReview || Boolean(accessError) || !submissionId || !canRunAiGrade}
+                title={
+                  canRunAiGrade
+                    ? "Gửi hồ sơ để Chuyên gia BA thẩm định"
+                    : gradeReadiness.reason || "Hoàn thành Review Sprint và nộp đủ tài liệu trước khi gửi Chuyên gia"
+                }
                 variant="secondary"
-                className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
+                className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30 disabled:opacity-50"
               >
                 {isRequestingReview ? <Loader2 size={15} className="animate-spin" /> : <ClipboardCheck size={15} />}
                 Gửi Chuyên gia
@@ -798,19 +811,43 @@ export function AssessmentPage({
         </Card>
       ) : (
       <div>
-      {submissionId && !loading && !aiFeedback && !report?.expertReview && (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-xs text-amber-950">
-          <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" />
-          <div>
-            <p className="font-bold text-amber-900">
-              Bài nộp #{submissionId} đang ở trạng thái chờ xử lý / chưa hoàn tất chấm điểm
-            </p>
-            <p className="mt-0.5 leading-5">
-              Hệ thống chưa hiển thị điểm chính thức cho tới khi AI Assessor hoàn tất chấm bài hoặc Chuyên gia
-              chốt điểm hiệu chuẩn.
-              {canRunAiGrade ? " Bạn có thể bấm «Chạy AI Chấm điểm» ở thanh công cụ phía trên." : ""}
-            </p>
+      {!loading && !aiFeedback && !report?.expertReview && (
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-xs text-amber-950">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-bold text-amber-900">
+                {canRunAiGrade
+                  ? `Bài nộp #${submissionId ?? "—"} đã sẵn sàng chấm điểm tổng kết`
+                  : "Chưa đủ điều kiện chấm tổng kết (cần hoàn tất Review Sprint)"}
+              </p>
+              <p className="mt-0.5 leading-5">
+                {canRunAiGrade
+                  ? "Bạn đã hoàn tất các Sprint và nộp đủ tài liệu bắt buộc. Bấm «Chạy AI Chấm điểm» hoặc «Gửi Chuyên gia» ở thanh công cụ phía trên."
+                  : gradeReadiness.reason ||
+                    "Nộp đủ tài liệu bắt buộc (có thể sửa & nộp lại nhiều lần), sau đó bấm Review Sprint cho từng Sprint trước khi chấm tổng kết."}
+              </p>
+            </div>
           </div>
+          {!canRunAiGrade && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                size="sm"
+                onClick={() => navigate("artifacts")}
+                className="bg-navy text-xs font-bold text-white hover:bg-navy-light"
+              >
+                Mở Hồ sơ &amp; Review Sprint →
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => navigate("simulation")}
+                className="border-amber-300 bg-white text-xs font-semibold text-amber-950 hover:bg-amber-100/60"
+              >
+                Về Phỏng vấn
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
