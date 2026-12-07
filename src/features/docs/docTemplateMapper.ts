@@ -62,9 +62,39 @@ function normalizeTemplateHtml(html: string): string {
     .replace(/\s+-\s*<\/h1>/gi, "</h1>");
 }
 
+function escapeSectionHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function skeletonHtmlFromSections(template: ArtifactTemplateDto): string {
+  const sections = [...(template.sections ?? [])].sort(
+    (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
+  );
+  if (sections.length === 0) return "";
+  const heading = `<h1>${escapeSectionHtml(repairMojibake(template.name))}</h1>`;
+  const intro = template.description
+    ? `<p><em>${escapeSectionHtml(repairMojibake(template.description))}</em></p>`
+    : "";
+  const body = sections
+    .map((sec) => {
+      const title = escapeSectionHtml(repairMojibake(sec.title));
+      const instr = sec.instructions
+        ? `<p>${escapeSectionHtml(repairMojibake(sec.instructions))}</p>`
+        : "<p></p>";
+      return `<h2>${title}</h2>${instr}`;
+    })
+    .join("");
+  return `${heading}${intro}${body}`;
+}
+
 export function mapArtifactTemplateToDocTemplate(template: ArtifactTemplateDto): JiraDocTemplate {
   const code = (template.deliverableCode || template.code || `TMP-${template.id}`).toUpperCase();
   const checklist = parseChecklist(repairMojibake(template.checklistJson));
+  const fallbackHtml = skeletonHtmlFromSections(template);
   return {
     id: code.toLowerCase(),
     templateCode: code,
@@ -74,9 +104,9 @@ export function mapArtifactTemplateToDocTemplate(template: ArtifactTemplateDto):
     summary: repairMojibake(template.description || ""),
     issueKeyPrefix: template.issueKeyPrefix || code.replace("DEL-", ""),
     defaultTitle: repairMojibake(template.defaultTitle || template.name),
-    htmlContent: normalizeTemplateHtml(template.sampleHtmlContent || ""),
+    htmlContent: normalizeTemplateHtml(template.sampleHtmlContent || fallbackHtml),
     skeletonHtmlContent: normalizeTemplateHtml(
-      template.skeletonHtmlContent || template.sampleHtmlContent || ""
+      template.skeletonHtmlContent || template.sampleHtmlContent || fallbackHtml
     ),
     checklist: checklist.length > 0 ? checklist : checklistFromSections(template),
   };

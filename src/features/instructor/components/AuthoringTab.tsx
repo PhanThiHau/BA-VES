@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Copy,
+  FileText,
   Layers3,
   Plus,
   Save,
@@ -17,7 +18,8 @@ import {
   type ScenarioDefinitionDto,
 } from "../../../services/scenarioAuthoringService";
 import { AuthoringRubricsManager } from "./AuthoringRubricsManager";
-import { SprintTemplateAttach } from "./SprintTemplateAttach";
+import { ArtifactTemplateManagerModal } from "./ArtifactTemplateManagerModal";
+import { reloadTemplateCatalog, SprintTemplateAttach } from "./SprintTemplateAttach";
 import {
   createSprintPlan,
   emptySprintPlans,
@@ -392,6 +394,12 @@ export function AuthoringTab({
   const [showNewEventModal, setShowNewEventModal] = useState(false);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [editingRuleIndex, setEditingRuleIndex] = useState<number | null>(null);
+  const [templateManager, setTemplateManager] = useState<{
+    open: boolean;
+    initialCode?: string;
+    startInCreate?: boolean;
+    attachSprintIdx?: number;
+  }>({ open: false });
 
   const [newScenForm, setNewScenForm] = useState({
     title: "",
@@ -1577,9 +1585,20 @@ export function AuthoringTab({
               </button>
             ))}
           </div>
-          <Button type="button" size="sm" onClick={beginCreateScenario} className="gap-1.5 text-xs">
-            <Plus size={14} /> Tạo kịch bản mới
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setTemplateManager({ open: true })}
+              className="gap-1.5 text-xs"
+            >
+              <FileText size={14} /> Hồ sơ mẫu
+            </Button>
+            <Button type="button" size="sm" onClick={beginCreateScenario} className="gap-1.5 text-xs">
+              <Plus size={14} /> Tạo kịch bản mới
+            </Button>
+          </div>
         </div>
       )}
 
@@ -2184,6 +2203,20 @@ export function AuthoringTab({
                         compact
                         onChange={(next) =>
                           syncSprints(sprints.map((s, i) => (i === idx ? next : s)))
+                        }
+                        onCreateNew={() =>
+                          setTemplateManager({
+                            open: true,
+                            startInCreate: true,
+                            attachSprintIdx: idx,
+                          })
+                        }
+                        onManageTemplate={(code) =>
+                          setTemplateManager({
+                            open: true,
+                            initialCode: code,
+                            attachSprintIdx: idx,
+                          })
                         }
                       />
                     </div>
@@ -2971,6 +3004,33 @@ export function AuthoringTab({
           <p className="mt-1 text-xs text-slate">Bấm “Tạo kịch bản mới” trên danh sách để bắt đầu soạn.</p>
         </Card>
       )}
+
+      <ArtifactTemplateManagerModal
+        open={templateManager.open}
+        initialCode={templateManager.initialCode}
+        startInCreate={templateManager.startInCreate}
+        attachSprintNo={
+          templateManager.attachSprintIdx != null
+            ? sprints[templateManager.attachSprintIdx]?.sprintNo
+            : undefined
+        }
+        onAttachToSprint={(code) => {
+          const targetIdx = templateManager.attachSprintIdx;
+          if (targetIdx == null) return;
+          const up = code.trim().toUpperCase();
+          syncSprints(
+            sprints.map((s, i) =>
+              i === targetIdx && !s.templateCodes.includes(up)
+                ? { ...s, templateCodes: [...s.templateCodes, up] }
+                : s
+            )
+          );
+        }}
+        onCatalogChanged={() => {
+          void reloadTemplateCatalog();
+        }}
+        onClose={() => setTemplateManager({ open: false })}
+      />
     </div>
   );
 }

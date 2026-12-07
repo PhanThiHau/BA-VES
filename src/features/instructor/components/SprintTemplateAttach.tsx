@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileText, Loader2, Plus, X } from "lucide-react";
+import { Edit3, FileText, Loader2, Plus, X } from "lucide-react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import {
@@ -60,6 +60,10 @@ async function loadSharedCatalog(force = false): Promise<ArtifactTemplateDto[]> 
   return sharedCatalogPromise;
 }
 
+export async function reloadTemplateCatalog(): Promise<ArtifactTemplateDto[]> {
+  return loadSharedCatalog(true);
+}
+
 function useTemplateCatalog() {
   const [snapshot, setSnapshot] = useState<CatalogCache>(sharedCatalog);
 
@@ -97,6 +101,7 @@ export function SprintTemplateAttach({
   readOnly = false,
   compact = false,
   onCreateNew,
+  onManageTemplate,
 }: {
   sprint: SprintPlan;
   onChange: (next: SprintPlan) => void;
@@ -105,6 +110,8 @@ export function SprintTemplateAttach({
   compact?: boolean;
   /** Optional: open create-template flow then attach to this sprint. */
   onCreateNew?: () => void;
+  /** Optional: open template manager (with optional initial code) to view/edit/clone sections. */
+  onManageTemplate?: (templateCode?: string) => void;
 }) {
   const { loading, error, published, resolve } = useTemplateCatalog();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -137,16 +144,30 @@ export function SprintTemplateAttach({
           )}
         </p>
         {!readOnly && (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={loading || available.length === 0}
-            onClick={() => setPickerOpen((open) => !open)}
-            className="h-7 gap-1 px-2 text-[11px]"
-          >
-            <Plus size={12} /> {pickerOpen ? "Đóng" : "Thêm mẫu"}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            {onManageTemplate && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => onManageTemplate()}
+                className="h-7 gap-1 px-2 text-[11px]"
+                title="Xem, tạo mới hoặc chỉnh sửa các mục hồ sơ mẫu"
+              >
+                <Edit3 size={12} /> Sửa mẫu
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={loading || (available.length === 0 && !onCreateNew)}
+              onClick={() => setPickerOpen((open) => !open)}
+              className="h-7 gap-1 px-2 text-[11px]"
+            >
+              <Plus size={12} /> {pickerOpen ? "Đóng" : "Thêm mẫu"}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -181,6 +202,16 @@ export function SprintTemplateAttach({
                   {tpl?.name || code}
                 </span>
                 {tpl ? <Badge tone="green">{String(tpl.artifactType)}</Badge> : null}
+                {!readOnly && onManageTemplate && (
+                  <button
+                    type="button"
+                    onClick={() => onManageTemplate(code)}
+                    className="rounded p-0.5 text-slate hover:bg-sky-50 hover:text-navy"
+                    title={`Xem / chỉnh sửa các mục của ${code}`}
+                  >
+                    <Edit3 size={11} />
+                  </button>
+                )}
                 {!readOnly && (
                   <button
                     type="button"
