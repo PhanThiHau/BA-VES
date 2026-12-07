@@ -244,7 +244,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   };
 
   return (
-    <>
+    <div className="w-full pb-6">
       <PageHeader
         eyebrow="Bước 4/5 · Sản phẩm bàn giao BA (Artifacts & Deliverables)"
         title="Bộ tài liệu bàn giao (BA Artifacts)"
@@ -273,13 +273,14 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       />
 
       {/* Tabs navigation */}
-      <div className="mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border border-slate/15 bg-white p-1.5 shadow-xs">
+      <div className="mb-5 flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-slate/15 bg-white p-1.5 shadow-xs">
         {tabs.map((item) => (
           <button
             key={item}
+            type="button"
             onClick={() => setTab(item)}
             className={classNames(
-              "shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-all",
+              "shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
               tab === item
                 ? "bg-navy text-white shadow-xs"
                 : "text-slate hover:bg-mist/30 hover:text-navy"
@@ -314,7 +315,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       {tab === "Nghiệm thu phiên học" && (
         <CompletionGate navigate={navigate} items={deliverablesList} />
       )}
-    </>
+    </div>
   );
 }
 

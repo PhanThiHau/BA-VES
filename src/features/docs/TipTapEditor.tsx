@@ -2559,7 +2559,7 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
 
             {/* Filter & Search Bar: Modern Segmented Control */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-6 py-2.5 shrink-0">
-              <div className="flex items-center gap-1 p-1 bg-slate-200/60 rounded-xl overflow-x-auto">
+              <div className="flex shrink-0 items-center gap-1 p-1 bg-slate-200/60 rounded-xl overflow-x-auto">
                 {[
                   { id: "All", label: `Tất cả mẫu (${docTemplates.length})` },
                   { id: "Business Analysis", label: "Phân tích nghiệp vụ" },
