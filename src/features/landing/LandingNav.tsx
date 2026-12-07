@@ -52,25 +52,25 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
           </span>
         </button>
 
-        <nav className="hidden items-center gap-8 lg:flex" aria-label="Landing page sections">
+        <nav className="hidden items-center gap-5 xl:gap-7 lg:flex" aria-label="Landing page sections">
           {navItems.map((item) => (
             <button
               key={item.section}
               type="button"
               onClick={() => scrollToSection(item.section)}
-              className={linkClass(true)}
+              className={`${linkClass(true)} whitespace-nowrap cursor-pointer`}
             >
               {item.label}
             </button>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2 xl:gap-3 lg:flex">
           {onOpenDownload && (
             <button
               type="button"
               onClick={onOpenDownload}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
                 ? "text-navy hover:bg-slate-100"
                 : "text-white/90 hover:bg-white/10 hover:text-white"
                 }`}
@@ -82,7 +82,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
           <button
             type="button"
             onClick={() => go("payment")}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${scrolled
+            className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
               ? "text-navy hover:text-brass"
               : "text-white/90 hover:text-white"
               }`}
@@ -92,7 +92,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
           <button
             type="button"
             onClick={() => go("login")}
-            className={`rounded-full border px-5 py-2 text-sm font-semibold transition-colors ${scrolled
+            className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
               ? "border-navy/20 text-navy hover:border-navy/50"
               : "border-white/40 text-white hover:border-white/80"
               }`}
@@ -102,7 +102,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
           <button
             type="button"
             onClick={() => go("register")}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${scrolled
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
               ? "bg-navy text-white hover:bg-navy-deep"
               : "bg-white text-navy hover:bg-offwhite"
               }`}

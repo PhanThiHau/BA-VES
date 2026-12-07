@@ -25,7 +25,10 @@ import {
   DESKTOP_DOWNLOAD_URL,
   DESKTOP_INSTALLER_FILENAME,
   DESKTOP_RELEASES_PAGE_URL,
+  isRunningInElectron,
 } from "../../constants/desktopRelease";
+import { useApp } from "../../contexts/AppContext";
+import { homeRouteForRoles } from "../../utils/roles";
 import { FooterSection } from "./FooterSection";
 import { useScrolledPast } from "./hooks";
 
@@ -104,7 +107,7 @@ const SYSTEM_REQUIREMENTS = [
   {
     icon: HardDrive,
     label: "Dung lượng trống",
-    value: "Tối thiểu 250 MB ổ cứng cho bộ cài và bộ đệm ứng dụng",
+    value: "Tối thiểu 500 MB ổ cứng trống (tệp bộ cài ~128 MB)",
   },
   {
     icon: Wifi,
@@ -133,10 +136,13 @@ const FAQ_ITEMS = [
 ];
 
 export function DownloadPage({ navigate }: DownloadPageProps) {
+  const { user } = useApp();
   const scrolled = useScrolledPast(24);
   const platform = useMemo(() => detectClientPlatform(), []);
+  const inElectron = isRunningInElectron();
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const webEntryRoute: RouteKey = user ? homeRouteForRoles(user.roles) : "login";
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -218,7 +224,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
             <button
               type="button"
               onClick={() => navigate("payment")}
-              className={`hidden rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:inline-flex cursor-pointer ${
+              className={`hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:inline-flex cursor-pointer ${
                 scrolled ? "text-navy hover:text-brass" : "text-white/90 hover:text-white"
               }`}
             >
@@ -226,26 +232,28 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
             </button>
             <button
               type="button"
-              onClick={() => navigate("login")}
-              className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
+              onClick={() => navigate(webEntryRoute)}
+              className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
                 scrolled
                   ? "border-navy/20 text-navy hover:border-navy/50"
                   : "border-white/40 text-white hover:border-white/80"
               }`}
             >
-              Đăng nhập
+              {user ? "Vào không gian" : "Đăng nhập"}
             </button>
-            <button
-              type="button"
-              onClick={() => navigate("register")}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
-                scrolled
-                  ? "bg-navy text-white hover:bg-navy-deep"
-                  : "bg-white text-navy hover:bg-offwhite"
-              }`}
-            >
-              Đăng ký
-            </button>
+            {!user && (
+              <button
+                type="button"
+                onClick={() => navigate("register")}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
+                  scrolled
+                    ? "bg-navy text-white hover:bg-navy-deep"
+                    : "bg-white text-navy hover:bg-offwhite"
+                }`}
+              >
+                Đăng ký
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -283,7 +291,16 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   tảng.
                 </p>
 
-                {platform === "macos" && (
+                {inElectron && (
+                  <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs text-emerald-100">
+                    <CheckCircle2 size={14} className="shrink-0 text-emerald-300" />
+                    <span>
+                      Bạn đang sử dụng trực tiếp ứng dụng <strong>BA-VES Desktop v{DESKTOP_APP_VERSION}</strong> (đã bật Live-Sync).
+                    </span>
+                  </div>
+                )}
+
+                {!inElectron && platform === "macos" && (
                   <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2 text-xs text-amber-100">
                     <Laptop size={14} className="shrink-0 text-amber-300" />
                     <span>
@@ -306,11 +323,11 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
                   <button
                     type="button"
-                    onClick={() => navigate("login")}
+                    onClick={() => navigate(webEntryRoute)}
                     className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/12 cursor-pointer"
                   >
                     <Globe size={16} />
-                    <span>Dùng ngay trên Web</span>
+                    <span>{user ? "Mở không gian làm việc" : "Dùng ngay trên Web"}</span>
                     <ArrowRight size={15} />
                   </button>
                 </div>
@@ -584,10 +601,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <div className="mt-6 border-t border-slate/10 pt-5">
                 <button
                   type="button"
-                  onClick={() => navigate("login")}
+                  onClick={() => navigate(webEntryRoute)}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy/25 bg-white px-4 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
                 >
-                  <span>Mở ứng dụng Web</span>
+                  <span>{user ? "Vào không gian Web" : "Mở ứng dụng Web"}</span>
                   <ArrowRight size={15} />
                 </button>
               </div>
@@ -629,7 +646,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <div className="mt-6 border-t border-slate/15 pt-5">
                 <button
                   type="button"
-                  onClick={() => navigate("scenarios")}
+                  onClick={() => navigate(webEntryRoute)}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate/25 bg-white px-4 py-3 text-sm font-semibold text-navy transition-colors hover:border-navy/40 cursor-pointer"
                 >
                   <span>Trải nghiệm trên Safari / Chrome</span>
