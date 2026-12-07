@@ -45,6 +45,7 @@ jobs:
           if (-not $installer) {
             throw "Installer exe not found in release/"
           }
+          Copy-Item $installer.FullName "release/BA-VES-Desktop-Setup.exe" -Force
           "installer_name=$($installer.Name)" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
@@ -56,10 +57,11 @@ jobs:
             ## BA-VES Desktop ${{ github.ref_name }} (Windows 64-bit)
 
             ### Hướng dẫn cài đặt
-            1. Tải file **${{ steps.meta.outputs.installer_name }}** bên dưới.
+            1. Tải file **${{ steps.meta.outputs.installer_name }}** (hoặc **BA-VES-Desktop-Setup.exe**) bên dưới.
             2. Chạy trình cài đặt (nếu Windows SmartScreen hiện cảnh báo, chọn **More info** → **Run anyway**).
             3. Mở shortcut **BA-VES Desktop** trên màn hình Desktop và đăng nhập bằng tài khoản BA-VES của bạn.
           files: |
+            release/BA-VES-Desktop-Setup.exe
             release/BA-VES-Desktop-Setup-*.exe
             release/BA-VES-Desktop-Setup-*.exe.blockmap
           make_latest: true

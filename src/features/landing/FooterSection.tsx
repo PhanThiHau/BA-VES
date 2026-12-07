@@ -63,7 +63,17 @@ export function FooterSection({ navigate, onExploreSection }: FooterSectionProps
                 <li key={link.label}>
                   <button
                     type="button"
-                    onClick={() => navigate(link.route)}
+                    onClick={() => {
+                      if (
+                        link.route === "download" &&
+                        typeof window !== "undefined" &&
+                        window.location.pathname.replace(/\/+$/, "").toLowerCase() === "/download"
+                      ) {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        return;
+                      }
+                      navigate(link.route);
+                    }}
                     className="text-sm font-medium text-slate transition-colors hover:text-navy cursor-pointer"
                   >
                     {link.label}

@@ -24,12 +24,14 @@ import {
   DESKTOP_APP_VERSION,
   DESKTOP_DOWNLOAD_URL,
   DESKTOP_INSTALLER_FILENAME,
+  DESKTOP_LATEST_RELEASE_API_URL,
   DESKTOP_RELEASES_PAGE_URL,
   isRunningInElectron,
 } from "../../constants/desktopRelease";
 import { useApp } from "../../contexts/AppContext";
-import { homeRouteForRoles } from "../../utils/roles";
+import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { FooterSection } from "./FooterSection";
+import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
 
 interface DownloadPageProps {
@@ -135,6 +137,14 @@ const FAQ_ITEMS = [
   },
 ];
 
+interface LiveReleaseInfo {
+  version: string;
+  fileName: string;
+  downloadUrl: string;
+  releaseUrl: string;
+  sizeMb: number | null;
+}
+
 export function DownloadPage({ navigate }: DownloadPageProps) {
   const { user } = useApp();
   const scrolled = useScrolledPast(24);
@@ -142,15 +152,91 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
   const inElectron = isRunningInElectron();
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [releaseInfo, setReleaseInfo] = useState<LiveReleaseInfo>({
+    version: DESKTOP_APP_VERSION,
+    fileName: DESKTOP_INSTALLER_FILENAME,
+    downloadUrl: DESKTOP_DOWNLOAD_URL,
+    releaseUrl: DESKTOP_RELEASES_PAGE_URL,
+    sizeMb: 128,
+  });
+
   const webEntryRoute: RouteKey = user ? homeRouteForRoles(user.roles) : "login";
+  const showPricingButton = !user || resolveAppRole(user.roles) === "learner";
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch(DESKTOP_LATEST_RELEASE_API_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            tag_name?: string;
+            html_url?: string;
+            assets?: Array<{ name?: string; browser_download_url?: string; size?: number }>;
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const exeAsset =
+            assets.find((a) => /^BA-VES-Desktop-Setup-\d+.*\.exe$/i.test(a.name || "")) ||
+            assets.find((a) => /\.exe$/i.test(a.name || ""));
+          if (!exeAsset?.browser_download_url) return;
+          const cleanVersion = String(data.tag_name || DESKTOP_APP_VERSION).replace(/^v/i, "");
+          const sizeMb =
+            typeof exeAsset.size === "number" && exeAsset.size > 0
+              ? Math.max(1, Math.round(exeAsset.size / (1024 * 1024)))
+              : null;
+          setReleaseInfo({
+            version: cleanVersion || DESKTOP_APP_VERSION,
+            fileName: exeAsset.name || DESKTOP_INSTALLER_FILENAME,
+            downloadUrl: exeAsset.browser_download_url,
+            releaseUrl: data.html_url || DESKTOP_RELEASES_PAGE_URL,
+            sizeMb,
+          });
+        }
+      )
+      .catch(() => {
+        /* giữ thông tin mặc định nếu mạng/GitHub API giới hạn tốc độ */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleStartDownload = () => {
     setDownloadStarted(true);
   };
+
+  const installSteps = useMemo(
+    () => [
+      {
+        ...INSTALL_STEPS[0],
+        description: `Nhấn nút tải để nhận tệp ${releaseInfo.fileName}${releaseInfo.sizeMb ? ` (~${releaseInfo.sizeMb} MB)` : ""} chính thức từ trang phát hành của BA-VES.`,
+      },
+      INSTALL_STEPS[1],
+      INSTALL_STEPS[2],
+    ],
+    [releaseInfo.fileName, releaseInfo.sizeMb]
+  );
+
+  const systemRequirements = useMemo(
+    () =>
+      SYSTEM_REQUIREMENTS.map((req) =>
+        req.label === "Dung lượng trống"
+          ? {
+              ...req,
+              value: `Tối thiểu 500 MB ổ cứng trống (tệp bộ cài ~${releaseInfo.sizeMb ?? 128} MB)`,
+            }
+          : req
+      ),
+    [releaseInfo.sizeMb]
+  );
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
@@ -221,15 +307,17 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <Download size={14} className="text-brass" />
               Tải ứng dụng
             </span>
-            <button
-              type="button"
-              onClick={() => navigate("payment")}
-              className={`hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:inline-flex cursor-pointer ${
-                scrolled ? "text-navy hover:text-brass" : "text-white/90 hover:text-white"
-              }`}
-            >
-              Gói cước & Credits
-            </button>
+            {showPricingButton && (
+              <button
+                type="button"
+                onClick={() => navigate("payment")}
+                className={`hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:inline-flex cursor-pointer ${
+                  scrolled ? "text-navy hover:text-brass" : "text-white/90 hover:text-white"
+                }`}
+              >
+                Gói cước & Credits
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate(webEntryRoute)}
@@ -277,7 +365,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <div>
                 <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
                   <Sparkles size={13} className="text-brass" />
-                  <span>BA-VES Desktop · Phiên bản v{DESKTOP_APP_VERSION} · Live-Sync</span>
+                  <span>BA-VES Desktop · Phiên bản v{releaseInfo.version} · Live-Sync</span>
                 </div>
 
                 <h1 className="mt-6 font-display text-[clamp(2.2rem,4.6vw,3.6rem)] font-extrabold leading-[1.08] tracking-[-0.03em]">
@@ -295,7 +383,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs text-emerald-100">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-300" />
                     <span>
-                      Bạn đang sử dụng trực tiếp ứng dụng <strong>BA-VES Desktop v{DESKTOP_APP_VERSION}</strong> (đã bật Live-Sync).
+                      Bạn đang sử dụng trực tiếp ứng dụng <strong>BA-VES Desktop v{releaseInfo.version}</strong> (đã bật Live-Sync).
                     </span>
                   </div>
                 )}
@@ -304,16 +392,16 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2 text-xs text-amber-100">
                     <Laptop size={14} className="shrink-0 text-amber-300" />
                     <span>
-                      Bạn đang dùng macOS — hiện đã có bộ cài chính thức cho Windows (.exe). Trên
-                      Mac, bạn có thể dùng ngay phiên bản Web đầy đủ tính năng.
+                      Bạn đang dùng macOS — bộ cài Desktop hiện hỗ trợ Windows 64-bit (.exe). Trên
+                      máy Mac, bạn có thể sử dụng đầy đủ tính năng ngay trên phiên bản Web.
                     </span>
                   </div>
                 )}
 
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
                   <a
-                    href={DESKTOP_DOWNLOAD_URL}
-                    download={DESKTOP_INSTALLER_FILENAME}
+                    href={releaseInfo.downloadUrl}
+                    download={releaseInfo.fileName}
                     onClick={handleStartDownload}
                     className="group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-navy shadow-xl shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-offwhite"
                   >
@@ -336,14 +424,14 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
                     <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
                     <span>
-                      Đang tải xuống <strong className="font-mono text-white">{DESKTOP_INSTALLER_FILENAME}</strong>. Nếu trình duyệt chưa tự tải,{" "}
+                      Đang tải xuống <strong className="font-mono text-white">{releaseInfo.fileName}</strong>. Nếu trình duyệt chưa tự tải,{" "}
                       <a
-                        href={DESKTOP_RELEASES_PAGE_URL}
+                        href={releaseInfo.releaseUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-bold underline underline-offset-2 hover:text-white"
                       >
-                        mở trực tiếp trang GitHub Releases
+                        mở trực tiếp trang phát hành
                       </a>
                       .
                     </span>
@@ -364,12 +452,12 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                     Miễn phí tải xuống
                   </span>
                   <a
-                    href={DESKTOP_RELEASES_PAGE_URL}
+                    href={releaseInfo.releaseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-semibold text-white/90 underline decoration-white/35 underline-offset-4 hover:text-brass"
                   >
-                    Ghi chú phát hành
+                    Ghi chú phát hành v{releaseInfo.version}
                     <ExternalLink size={12} />
                   </a>
                 </div>
@@ -385,7 +473,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                         B
                       </span>
                       <span className="text-[11px] font-semibold text-mist/90">
-                        BA-VES Desktop — v{DESKTOP_APP_VERSION}
+                        BA-VES Desktop — v{releaseInfo.version}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -516,7 +604,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
                 <h3 className="mt-5 font-display text-xl font-extrabold text-navy">Windows</h3>
                 <p className="mt-1 text-xs font-semibold text-slate">
-                  Windows 10 / 11 (64-bit) · Phiên bản v{DESKTOP_APP_VERSION}
+                  Windows 10 / 11 (64-bit) · Phiên bản v{releaseInfo.version}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-slate">
                   Bộ cài đặt NSIS 1-click chính thức (<span className="font-mono text-xs text-navy">.exe</span>), tích hợp Live-Sync tự động cập nhật giao diện mới nhất từ máy chủ.
@@ -540,8 +628,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
               <div className="mt-6 space-y-2.5 border-t border-slate/10 pt-5">
                 <a
-                  href={DESKTOP_DOWNLOAD_URL}
-                  download={DESKTOP_INSTALLER_FILENAME}
+                  href={releaseInfo.downloadUrl}
+                  download={releaseInfo.fileName}
                   onClick={handleStartDownload}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
                 >
@@ -549,7 +637,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <span>Tải cho Windows (.exe)</span>
                 </a>
                 <a
-                  href={DESKTOP_RELEASES_PAGE_URL}
+                  href={releaseInfo.releaseUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate/20 px-4 py-2 text-xs font-semibold text-slate transition-colors hover:border-navy/40 hover:text-navy"
@@ -659,7 +747,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </h2>
 
               <div className="mt-8 space-y-4">
-                {INSTALL_STEPS.map((item) => (
+                {installSteps.map((item) => (
                   <div
                     key={item.step}
                     className="flex gap-4 rounded-2xl border border-slate/15 bg-white p-5 shadow-2xs"
@@ -689,7 +777,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
               <div className="mt-8 rounded-2xl border border-slate/15 bg-[#f8fafc] p-6">
                 <div className="space-y-4">
-                  {SYSTEM_REQUIREMENTS.map((req) => {
+                  {systemRequirements.map((req) => {
                     const Icon = req.icon;
                     return (
                       <div
@@ -713,16 +801,16 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </div>
 
                 <div className="mt-6 rounded-xl border border-navy/15 bg-white p-4">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-slate">Tệp cài đặt:</span>
-                    <span className="font-mono font-bold text-navy">
-                      {DESKTOP_INSTALLER_FILENAME}
+                    <span className="font-mono font-bold text-navy break-all text-right">
+                      {releaseInfo.fileName}
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-between text-xs">
                     <span className="text-slate">Phiên bản hiện tại:</span>
                     <span className="font-mono font-bold text-emerald-700">
-                      v{DESKTOP_APP_VERSION} (Stable)
+                      v{releaseInfo.version} (Stable)
                     </span>
                   </div>
                 </div>
@@ -791,8 +879,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href={DESKTOP_DOWNLOAD_URL}
-                download={DESKTOP_INSTALLER_FILENAME}
+                href={releaseInfo.downloadUrl}
+                download={releaseInfo.fileName}
                 onClick={handleStartDownload}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-navy transition-colors hover:bg-offwhite"
               >
@@ -801,17 +889,23 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </a>
               <button
                 type="button"
-                onClick={() => navigate("register")}
+                onClick={() => navigate(user ? webEntryRoute : "register")}
                 className="rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
               >
-                Tạo tài khoản miễn phí
+                {user ? "Vào không gian làm việc" : "Tạo tài khoản miễn phí"}
               </button>
             </div>
           </div>
         </section>
       </main>
 
-      <FooterSection navigate={navigate} onExploreSection={() => navigate("landing")} />
+      <FooterSection
+        navigate={navigate}
+        onExploreSection={(section) => {
+          navigate("landing");
+          window.setTimeout(() => scrollToSection(section), 140);
+        }}
+      />
     </div>
   );
 }
