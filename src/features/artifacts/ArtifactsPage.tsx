@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Edit3, Eye, FileCheck2, FileText, History, Link2, MessageSquareText, Sparkles, UploadCloud, Wand2, Loader2, Send, Save } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Edit3, Eye, FileCheck2, FileText, History, Link2, MessageSquareText, Sparkles, UploadCloud, Wand2, Loader2, Send, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
@@ -141,7 +141,6 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   const { currentSessionId, setActiveDocTarget, isWorkspaceReadOnly } = useApp();
   const [tab, setTab] = useState<Tab>("Gói tài liệu bàn giao");
   const [selectedId, setSelectedId] = useState("");
-  const [singleDelMode, setSingleDelMode] = useState(false);
   const [deliverablesList, setDeliverablesList] = useState<Deliverable[]>([]);
   const [backendArtifacts, setBackendArtifacts] = useState<ArtifactDto[]>([]);
   const [templates, setTemplates] = useState<ArtifactTemplateDto[]>([]);
@@ -376,7 +375,6 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
   };
 
   useEffect(() => {
-    setSingleDelMode(false);
     void loadArtifactsData();
     const onSubmitted = (ev: Event) => {
       const detail = (ev as CustomEvent<{ sessionId?: number; artifactId?: number }>).detail;
@@ -404,13 +402,6 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       artifactId: item.backendArtifactId,
     });
     navigate("docs");
-  };
-
-  const openSingleDeliverable = (item: Deliverable) => {
-    setSelectedId(item.id);
-    setSingleDelMode(true);
-    setTab("Tải lên & Quản lý phiên bản");
-    document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleGenerateSampleDraft = async () => {
@@ -464,10 +455,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
               <Eye size={16} /> Trung tâm Phân tích
             </Button>
             <Button
-              onClick={() => {
-                setSingleDelMode(false);
-                setTab("Tải lên & Quản lý phiên bản");
-              }}
+              onClick={() => setTab("Tải lên & Quản lý phiên bản")}
               className="bg-navy text-xs font-semibold hover:bg-navy-light"
             >
               <UploadCloud size={16} /> Tải lên bản mới
@@ -485,10 +473,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           <button
             key={item}
             type="button"
-            onClick={() => {
-              setSingleDelMode(false);
-              setTab(item);
-            }}
+            onClick={() => setTab(item)}
             className={classNames(
               "shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
               tab === item
@@ -506,28 +491,18 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           items={deliverablesList}
           selectedId={selectedId}
           readiness={readiness}
-          onEdit={openSingleDeliverable}
-          onOpenReviewTab={() => {
-            setSingleDelMode(false);
-            setTab("AI & Chuyên gia phản biện");
-          }}
+          onEdit={openInDocEditor}
+          onOpenReviewTab={() => setTab("AI & Chuyên gia phản biện")}
         />
       )}
       {tab === "Tải lên & Quản lý phiên bản" && (
         <UploadWorkspace
           items={deliverablesList}
           selected={selected}
-          singleDelMode={singleDelMode}
           submittedAtByVersionId={submittedAtByVersionId}
           onSelect={setSelectedId}
           onEditA4={openInDocEditor}
-          onBackToList={() => {
-            setSingleDelMode(false);
-            setTab("Gói tài liệu bàn giao");
-            document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
-          }}
           onSubmittedDone={() => {
-            setSingleDelMode(false);
             setTab("Gói tài liệu bàn giao");
             document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
           }}
@@ -550,11 +525,8 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             const matched = deliverablesList.find(
               (d) => d.id.toUpperCase() === code.trim().toUpperCase()
             );
-            if (matched) openSingleDeliverable(matched);
-            else {
-              setSingleDelMode(false);
-              setTab("Gói tài liệu bàn giao");
-            }
+            if (matched) openInDocEditor(matched);
+            else setTab("Gói tài liệu bàn giao");
           }}
         />
       )}
@@ -564,14 +536,8 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           items={deliverablesList}
           sprintBoard={sprintBoard}
           readiness={readiness}
-          onGoToReviewSprint={() => {
-            setSingleDelMode(false);
-            setTab("AI & Chuyên gia phản biện");
-          }}
-          onGoToDeliverables={() => {
-            setSingleDelMode(false);
-            setTab("Gói tài liệu bàn giao");
-          }}
+          onGoToReviewSprint={() => setTab("AI & Chuyên gia phản biện")}
+          onGoToDeliverables={() => setTab("Gói tài liệu bàn giao")}
         />
       )}
     </div>
@@ -602,7 +568,7 @@ function DeliverableList({
         <div className="flex flex-col gap-3 border-b border-slate/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-navy">Danh mục tài liệu bàn giao BA</h2>
-            <p className="text-xs text-slate">Bấm trực tiếp vào từng tài liệu để mở trang chỉnh sửa và nộp riêng tài liệu đó ({items.length} mục)</p>
+            <p className="text-xs text-slate">Bấm trực tiếp vào từng tài liệu để mở ngay trang soạn thảo Docs cho tài liệu đó ({items.length} mục)</p>
           </div>
           <Badge tone={approvedCount === items.length && items.length > 0 ? "green" : "amber"}>
             {approvedCount}/{items.length} tài liệu đã nộp/duyệt
@@ -732,11 +698,9 @@ function DeliverableList({
 function UploadWorkspace({
   items,
   selected,
-  singleDelMode = false,
   submittedAtByVersionId,
   onSelect,
   onEditA4,
-  onBackToList,
   onSubmittedDone,
   backendArtifact,
   currentSessionId,
@@ -744,11 +708,9 @@ function UploadWorkspace({
 }: {
   items: Deliverable[];
   selected?: Deliverable;
-  singleDelMode?: boolean;
   submittedAtByVersionId: Record<number, string>;
   onSelect: (id: string) => void;
   onEditA4: (item: Deliverable) => void;
-  onBackToList?: () => void;
   onSubmittedDone?: () => void;
   backendArtifact?: ArtifactDto;
   currentSessionId: number | null;
@@ -909,50 +871,30 @@ function UploadWorkspace({
   }
 
   return (
-    <div
-      className={classNames(
-        singleDelMode ? "space-y-5" : "grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]"
-      )}
-    >
-      {singleDelMode ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate/15 bg-white px-4 py-3 shadow-2xs">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onBackToList}
-            className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
-          >
-            <ArrowLeft size={14} /> Quay lại danh mục tài liệu
-          </Button>
-          <span className="text-xs text-slate">
-            Đang mở riêng: <strong className="font-mono text-navy">{selected.id}</strong> · {selected.title}
-          </span>
+    <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <Card className="h-fit overflow-hidden border-slate/15">
+        <div className="border-b border-slate/10 p-5">
+          <h2 className="text-sm font-bold text-navy">Chọn tài liệu cần tải lên</h2>
         </div>
-      ) : (
-        <Card className="h-fit overflow-hidden border-slate/15">
-          <div className="border-b border-slate/10 p-5">
-            <h2 className="text-sm font-bold text-navy">Chọn tài liệu cần tải lên</h2>
-          </div>
-          <div className="p-2 space-y-1">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => onSelect(item.id)}
-                className={classNames(
-                  "flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors cursor-pointer",
-                  selected.id === item.id ? "bg-mist/40 font-semibold" : "hover:bg-mist/10"
-                )}
-              >
-                <div>
-                  <span className="font-mono text-xs font-bold text-slate">{item.id}</span>
-                  <p className="mt-0.5 text-xs font-medium text-navy">{item.title}</p>
-                </div>
-                {statusBadge(item.status)}
-              </button>
-            ))}
-          </div>
-        </Card>
-      )}
+        <div className="p-2 space-y-1">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onSelect(item.id)}
+              className={classNames(
+                "flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors cursor-pointer",
+                selected.id === item.id ? "bg-mist/40 font-semibold" : "hover:bg-mist/10"
+              )}
+            >
+              <div>
+                <span className="font-mono text-xs font-bold text-slate">{item.id}</span>
+                <p className="mt-0.5 text-xs font-medium text-navy">{item.title}</p>
+              </div>
+              {statusBadge(item.status)}
+            </button>
+          ))}
+        </div>
+      </Card>
 
       <div className="space-y-6">
         <Card className="p-6 border-slate/15">

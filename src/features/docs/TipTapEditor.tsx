@@ -1283,7 +1283,9 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
       setSubmitSuccessNotice(false);
       setIsSubmitModalOpen(false);
       showToast(
-        `Đã nộp "${docTitle}" thành công! Bạn có thể sửa & nộp lại nhiều lần; khi muốn chấm hãy bấm Review Sprint.`
+        `Đã nộp "${docTitle}" thành công! Bạn có thể sửa & nộp lại nhiều lần; khi muốn chấm hãy bấm Review Sprint.`,
+        "Về Hồ sơ →",
+        () => navigate("artifacts")
       );
     } catch (err: any) {
       showToast("Lỗi khi nộp bài: " + (err.message || "Vui lòng thử lại"));
