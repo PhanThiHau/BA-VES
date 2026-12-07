@@ -37,12 +37,15 @@ jobs:
         run: npx electron-builder --win --x64 --publish never
 
       - name: Verify installer output
+        id: meta
         shell: pwsh
         run: |
           Get-ChildItem release
-          if (-not (Test-Path "release/BA-VES-Desktop-Setup-*.exe")) {
+          $installer = Get-ChildItem "release/BA-VES-Desktop-Setup-*.exe" | Select-Object -First 1
+          if (-not $installer) {
             throw "Installer exe not found in release/"
           }
+          "installer_name=$($installer.Name)" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -53,7 +56,7 @@ jobs:
             ## BA-VES Desktop ${{ github.ref_name }} (Windows 64-bit)
 
             ### Hướng dẫn cài đặt
-            1. Tải file **BA-VES-Desktop-Setup-1.0.0.exe** bên dưới.
+            1. Tải file **${{ steps.meta.outputs.installer_name }}** bên dưới.
             2. Chạy trình cài đặt (nếu Windows SmartScreen hiện cảnh báo, chọn **More info** → **Run anyway**).
             3. Mở shortcut **BA-VES Desktop** trên màn hình Desktop và đăng nhập bằng tài khoản BA-VES của bạn.
           files: |

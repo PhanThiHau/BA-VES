@@ -19,6 +19,7 @@ import { AnalysisHubPage } from "../features/analysis/AnalysisHubPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { LandingPage } from "../features/landing/LandingPage";
+import { DownloadPage } from "../features/landing/DownloadPage";
 import { PaymentPage } from "../features/commerce/PaymentPage";
 import { CartPage } from "../features/commerce/CartPage";
 import { BookingPage } from "../features/booking/BookingPage";
@@ -35,7 +36,7 @@ import {
 import type { RouteKey } from "../types/models";
 import { toast } from "../utils/systemToast";
 
-const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "login", "register"]);
+const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "download", "login", "register"]);
 
 function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefined): boolean {
   if (route === "admin") return isAdminRole(roles);
@@ -81,6 +82,7 @@ export function AppRoutes() {
   }, [route, isUnauthenticated, isWaitingAuth, setActiveDocTarget, navigate]);
 
   if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
+  if (route === "download") return <PageTransition route={route}><DownloadPage navigate={navigate} /></PageTransition>;
   if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
   if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
 

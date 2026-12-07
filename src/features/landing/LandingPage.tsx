@@ -11,7 +11,6 @@ import { ScenarioSection } from "./ScenarioSection";
 import { WorkspacesSection } from "./WorkspacesSection";
 import { CtaSection } from "./CtaSection";
 import { FooterSection } from "./FooterSection";
-import { DesktopDownloadModal } from "./DesktopDownloadModal";
 import { isRunningInElectron } from "../../constants/desktopRelease";
 import { useScrollProgress, useScrolledPast } from "./hooks";
 
@@ -87,9 +86,8 @@ function ScrollToTopWidget() {
 }
 
 export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void }) {
-  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const showDesktopDownload = !isRunningInElectron();
-  const openDownloadModal = showDesktopDownload ? () => setDownloadModalOpen(true) : undefined;
+  const openDownloadPage = showDesktopDownload ? () => navigate("download") : undefined;
 
   useEffect(() => {
     AOS.init({
@@ -104,7 +102,7 @@ export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void 
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
-      <LandingNav navigate={navigate} onOpenDownload={openDownloadModal} />
+      <LandingNav navigate={navigate} onOpenDownload={openDownloadPage} />
       <main>
         <HeroSection navigate={navigate} />
         <ContextSection navigate={navigate} />
@@ -116,12 +114,6 @@ export function LandingPage({ navigate }: { navigate: (route: RouteKey) => void 
       </main>
       <FooterSection navigate={navigate} />
       <ScrollToTopWidget />
-      {showDesktopDownload && (
-        <DesktopDownloadModal
-          open={downloadModalOpen}
-          onClose={() => setDownloadModalOpen(false)}
-        />
-      )}
     </div>
   );
 }

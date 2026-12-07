@@ -156,7 +156,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
                 className="flex w-full items-center justify-center gap-2 rounded-full border border-navy/20 bg-slate-50 px-5 py-2.5 text-sm font-semibold text-navy hover:bg-slate-100"
               >
                 <Download size={15} />
-                Tải ứng dụng Desktop (.exe)
+                Tải ứng dụng
               </button>
             )}
             <button

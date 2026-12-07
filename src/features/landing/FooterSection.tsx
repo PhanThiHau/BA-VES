@@ -1,20 +1,26 @@
 import type { RouteKey } from "../../types/models";
+import { isRunningInElectron } from "../../constants/desktopRelease";
 import { navItems } from "./data";
 import { scrollToSection } from "./primitives";
 
 interface FooterSectionProps {
   navigate: (route: RouteKey) => void;
+  onExploreSection?: (section: string) => void;
 }
 
 const accessLinks = [
   { label: "Đăng ký tài khoản", route: "register" as const },
   { label: "Đăng nhập", route: "login" as const },
+  { label: "Tải ứng dụng Desktop", route: "download" as const, hideInElectron: true },
   { label: "Tất cả kịch bản", route: "scenarios" as const },
   { label: "Gói cước & Bản quyền", route: "payment" as const },
   { label: "Lịch hẹn Chuyên gia", route: "booking" as const },
 ];
 
-export function FooterSection({ navigate }: FooterSectionProps) {
+export function FooterSection({ navigate, onExploreSection }: FooterSectionProps) {
+  const inElectron = isRunningInElectron();
+  const visibleAccessLinks = accessLinks.filter((l) => !(inElectron && l.hideInElectron));
+
   return (
     <footer className="border-t border-slate/10 bg-white">
       <div className="mx-auto max-w-[1240px] px-6 py-16 lg:px-10">
@@ -38,8 +44,10 @@ export function FooterSection({ navigate }: FooterSectionProps) {
                 <li key={item.section}>
                   <button
                     type="button"
-                    onClick={() => scrollToSection(item.section)}
-                    className="text-sm font-medium text-slate transition-colors hover:text-navy"
+                    onClick={() =>
+                      onExploreSection ? onExploreSection(item.section) : scrollToSection(item.section)
+                    }
+                    className="text-sm font-medium text-slate transition-colors hover:text-navy cursor-pointer"
                   >
                     {item.label}
                   </button>
@@ -51,7 +59,7 @@ export function FooterSection({ navigate }: FooterSectionProps) {
           <nav aria-label="Access">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate">Truy cập</p>
             <ul className="mt-4 space-y-2.5">
-              {accessLinks.map((link) => (
+              {visibleAccessLinks.map((link) => (
                 <li key={link.label}>
                   <button
                     type="button"

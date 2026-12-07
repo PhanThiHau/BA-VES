@@ -1,6 +1,10 @@
-export const DESKTOP_APP_VERSION = "1.0.0";
+export const DESKTOP_APP_VERSION = "1.0.1";
 
 export const DESKTOP_INSTALLER_FILENAME = `BA-VES-Desktop-Setup-${DESKTOP_APP_VERSION}.exe`;
+
+export const DESKTOP_RELEASES_PAGE_URL =
+  import.meta.env.VITE_DESKTOP_RELEASES_URL ||
+  "https://github.com/PhanThiHau/BA-VES/releases/latest";
 
 export const DESKTOP_DOWNLOAD_URL =
   import.meta.env.VITE_DESKTOP_DOWNLOAD_URL ||

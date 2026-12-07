@@ -4,6 +4,7 @@ export const NAVIGATE_EVENT = "baves:navigate";
 
 export const ROUTES: Record<RouteKey, string> = {
   landing: "/",
+  download: "/download",
   login: "/login",
   register: "/register",
   dashboard: "/learner",
