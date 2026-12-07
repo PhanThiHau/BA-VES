@@ -1279,7 +1279,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
 
       setDocStatus("IN REVIEW");
       writeScopedDoc(STORAGE_STATUS_KEY, currentSessionId, "IN REVIEW", persistTemplateRef.current);
-      setSubmitSuccessNotice(true);
+      setChangeNote("");
+      setSubmitSuccessNotice(false);
+      setIsSubmitModalOpen(false);
+      showToast(`Đã nộp bài "${docTitle}" thành công vào Hồ sơ bàn giao!`);
     } catch (err: any) {
       showToast("Lỗi khi nộp bài: " + (err.message || "Vui lòng thử lại"));
     } finally {

@@ -340,6 +340,10 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           selected={selected}
           onSelect={setSelectedId}
           onEditA4={openInDocEditor}
+          onSubmittedDone={() => {
+            setTab("Gói tài liệu bàn giao");
+            document.getElementById("app-main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+          }}
           backendArtifact={selectedBackendArtifact}
           currentSessionId={currentSessionId}
           onRefresh={(submittedArtifactId?: number) => void loadArtifactsData(submittedArtifactId)}
@@ -527,6 +531,7 @@ function UploadWorkspace({
   selected,
   onSelect,
   onEditA4,
+  onSubmittedDone,
   backendArtifact,
   currentSessionId,
   onRefresh,
@@ -535,6 +540,7 @@ function UploadWorkspace({
   selected?: Deliverable;
   onSelect: (id: string) => void;
   onEditA4: (item: Deliverable) => void;
+  onSubmittedDone?: () => void;
   backendArtifact?: ArtifactDto;
   currentSessionId: number | null;
   onRefresh: (submittedArtifactId?: number) => void;
@@ -629,7 +635,9 @@ function UploadWorkspace({
         setCurrentSubmissionId(subRes.id);
       }
       toast.success(`Đã nộp gói tài liệu ${selected?.title || ""} thành công!`);
-      onRefresh(backendArtifact?.id);
+      setChangeNote("");
+      onRefresh(backendArtifact?.id ?? selected?.backendArtifactId);
+      onSubmittedDone?.();
     } catch (e: any) {
       toast.error(`Lỗi nộp bài: ${e.message}`);
     } finally {
