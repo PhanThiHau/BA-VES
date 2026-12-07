@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Eye, FileCheck2, FileText, History, Link2, MessageSquareText, Sparkles, UploadCloud, Wand2, Loader2, Send, Save } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, Clock3, Edit3, Eye, FileCheck2, FileText, History, Link2, MessageSquareText, Sparkles, UploadCloud, Wand2, Loader2, Send, Save } from "lucide-react";
 import { useState, useEffect } from "react";
 import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
@@ -65,6 +65,8 @@ interface Deliverable {
   evidence: string;
   reviewer: string;
   required: boolean;
+  artifactTemplateId?: number;
+  backendArtifactId?: number;
 }
 
 const statusBadge = (status: DeliverableStatus) => {
@@ -76,7 +78,7 @@ const statusBadge = (status: DeliverableStatus) => {
 };
 
 export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => void }) {
-  const { currentSessionId } = useApp();
+  const { currentSessionId, setActiveDocTarget } = useApp();
   const [tab, setTab] = useState<Tab>("Gói tài liệu bàn giao");
   const [selectedId, setSelectedId] = useState("");
   const [deliverablesList, setDeliverablesList] = useState<Deliverable[]>([]);
@@ -125,8 +127,16 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
       const matchedArtIds = new Set<number>();
 
       for (const tmpl of tmpls) {
+        const canonicalCode = (
+          tmpl.deliverableCode ||
+          tmpl.code ||
+          String(tmpl.artifactType || `TPL-${tmpl.id}`)
+        ).toUpperCase();
         const found = arts.find(
-          (a) => a.artifactTemplateId === tmpl.id || a.templateCode === tmpl.artifactType
+          (a) =>
+            a.artifactTemplateId === tmpl.id ||
+            (a.templateCode && a.templateCode.toUpperCase() === canonicalCode) ||
+            a.templateCode === tmpl.artifactType
         );
         if (found) {
           matchedArtIds.add(found.id);
@@ -137,20 +147,22 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             statusLower === "finalized" ||
             submittedArtifactIds.has(found.id);
           mapped.push({
-            id: found.templateCode || String(found.id),
+            id: (found.templateCode || canonicalCode).toUpperCase(),
             title: found.title || tmpl.name,
             purpose: tmpl.description || "Tài liệu bàn giao BA chuẩn BABOK® v3.",
-            files: `${found.templateCode || "ARTIFACT"}_v${found.currentVersionNo}.0.json`,
+            files: `${(found.templateCode || canonicalCode).toUpperCase()}_v${found.currentVersionNo ?? 0}.0.json`,
             formats: "JSON · DOCX · PDF",
-            version: `v${found.currentVersionNo}.0`,
+            version: `v${found.currentVersionNo ?? 0}.0`,
             status: isSubmitted ? "submitted" : "needs-revision",
             evidence: isSubmitted ? "Đã nộp bài" : "Bản nháp trên hệ thống",
             reviewer: "AI Assessor + Chuyên gia",
             required: true,
+            artifactTemplateId: tmpl.id,
+            backendArtifactId: found.id,
           });
         } else {
           mapped.push({
-            id: String(tmpl.artifactType || `TPL-${tmpl.id}`),
+            id: canonicalCode,
             title: tmpl.name,
             purpose: tmpl.description || "Mẫu tài liệu bàn giao chuẩn hệ thống.",
             files: "Chưa khởi tạo",
@@ -160,6 +172,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             evidence: "Chưa tạo bản nháp",
             reviewer: "Chờ học viên tạo",
             required: true,
+            artifactTemplateId: tmpl.id,
           });
         }
       }
@@ -174,16 +187,18 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
             statusLower === "finalized" ||
             submittedArtifactIds.has(art.id);
           mapped.push({
-            id: art.templateCode || `ART-${art.id}`,
+            id: (art.templateCode || `ART-${art.id}`).toUpperCase(),
             title: art.title,
             purpose: "Tài liệu bàn giao của phiên thực hành.",
-            files: `${art.templateCode || "ART"}_v${art.currentVersionNo}.0.json`,
-            version: `v${art.currentVersionNo}.0`,
+            files: `${(art.templateCode || "ART").toUpperCase()}_v${art.currentVersionNo ?? 0}.0.json`,
+            version: `v${art.currentVersionNo ?? 0}.0`,
             formats: "JSON · DOCX · PDF",
             status: isSubmitted ? "submitted" : "needs-revision",
             evidence: isSubmitted ? "Đã nộp bài" : "Bản nháp",
             reviewer: "AI Assessor + Chuyên gia",
             required: true,
+            artifactTemplateId: art.artifactTemplateId,
+            backendArtifactId: art.id,
           });
         }
       }
@@ -211,8 +226,26 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
 
   const selected = deliverablesList.find((item) => item.id === selectedId) ?? deliverablesList[0];
   const selectedBackendArtifact = backendArtifacts.find(
-    (a) => (a.templateCode || `ART-${a.id}`) === selected?.id || a.title === selected?.title
+    (a) =>
+      (selected?.backendArtifactId != null && a.id === selected.backendArtifactId) ||
+      (selected?.artifactTemplateId != null && a.artifactTemplateId === selected.artifactTemplateId) ||
+      (a.templateCode || `ART-${a.id}`).toUpperCase() === (selected?.id || "").toUpperCase() ||
+      a.title === selected?.title
   );
+
+  const openInDocEditor = (item: Deliverable) => {
+    setSelectedId(item.id);
+    setActiveDocTarget({
+      templateId: item.id,
+      artifactId: item.backendArtifactId,
+    });
+    navigate("docs");
+  };
+
+  const openInQuickEdit = (item: Deliverable) => {
+    setSelectedId(item.id);
+    setTab("Tải lên & Quản lý phiên bản");
+  };
 
   const handleGenerateSampleDraft = async () => {
     if (!currentSessionId) {
@@ -296,6 +329,8 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           items={deliverablesList}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onEditA4={openInDocEditor}
+          onQuickEdit={openInQuickEdit}
           onUpload={() => setTab("Tải lên & Quản lý phiên bản")}
         />
       )}
@@ -304,6 +339,7 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
           items={deliverablesList}
           selected={selected}
           onSelect={setSelectedId}
+          onEditA4={openInDocEditor}
           backendArtifact={selectedBackendArtifact}
           currentSessionId={currentSessionId}
           onRefresh={(submittedArtifactId?: number) => void loadArtifactsData(submittedArtifactId)}
@@ -323,14 +359,18 @@ function DeliverableList({
   items,
   selectedId,
   onSelect,
+  onEditA4,
+  onQuickEdit,
   onUpload,
 }: {
   items: Deliverable[];
   selectedId: string;
   onSelect: (id: string) => void;
+  onEditA4: (item: Deliverable) => void;
+  onQuickEdit: (item: Deliverable) => void;
   onUpload: () => void;
 }) {
-  const approvedCount = items.filter((i) => i.status === "approved" || i.status === "ai-reviewed").length;
+  const approvedCount = items.filter((i) => i.status === "approved" || i.status === "submitted" || i.status === "ai-reviewed").length;
   const reviewingCount = items.filter((i) => i.status === "needs-revision").length;
   const missingCount = items.filter((i) => i.status === "missing").length;
   const pct = items.length > 0 ? Math.round(((approvedCount + reviewingCount) / items.length) * 100) : 0;
@@ -341,7 +381,7 @@ function DeliverableList({
         <div className="flex flex-col gap-3 border-b border-slate/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-navy">Danh mục tài liệu bàn giao BA</h2>
-            <p className="text-xs text-slate">Đồng bộ từ hệ thống Artifact Templates & Session Artifacts ({items.length} mục)</p>
+            <p className="text-xs text-slate">Bấm vào từng mục hồ sơ mẫu để mở trình soạn thảo A4 hoặc sửa bản nháp ({items.length} mục)</p>
           </div>
           <Badge tone={approvedCount === items.length && items.length > 0 ? "green" : "amber"}>
             {approvedCount}/{items.length} tài liệu đã nộp/duyệt
@@ -355,19 +395,31 @@ function DeliverableList({
             </div>
           ) : (
             items.map((item) => (
-              <button
+              <div
                 key={item.id}
-                onClick={() => onSelect(item.id)}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  onSelect(item.id);
+                  onEditA4(item);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelect(item.id);
+                    onEditA4(item);
+                  }
+                }}
                 className={classNames(
-                  "grid w-full gap-4 p-5 text-left transition-colors md:grid-cols-[1fr_170px_140px] md:items-center",
-                  selectedId === item.id ? "bg-mist/30" : "bg-white hover:bg-mist/10"
+                  "grid w-full cursor-pointer gap-4 p-5 text-left transition-colors md:grid-cols-[1fr_160px_190px] md:items-center",
+                  selectedId === item.id ? "bg-mist/30" : "bg-white hover:bg-mist/15"
                 )}
               >
                 <div className="flex gap-3.5">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy/10 text-navy">
                     <FileText size={20} />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-bold text-slate">{item.id}</span>
                       {item.required ? (
@@ -390,11 +442,35 @@ function DeliverableList({
                   <p className="mt-1 break-words font-mono text-xs font-semibold text-navy">{item.files}</p>
                 </div>
 
-                <div className="md:text-right">
-                  {statusBadge(item.status)}
-                  <p className="mt-1.5 text-[11px] text-slate">{item.evidence}</p>
+                <div className="flex flex-col gap-2 md:items-end">
+                  <div className="flex items-center gap-2 md:justify-end">
+                    {statusBadge(item.status)}
+                  </div>
+                  <p className="text-[11px] text-slate">{item.evidence}</p>
+                  <div className="mt-0.5 flex flex-wrap gap-1.5 md:justify-end">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEditA4(item);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-navy px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-navy-light cursor-pointer"
+                    >
+                      <Edit3 size={12} /> Soạn A4
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onQuickEdit(item);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-navy transition hover:bg-mist/30 cursor-pointer"
+                    >
+                      <UploadCloud size={12} /> Sửa nháp / Nộp
+                    </button>
+                  </div>
                 </div>
-              </button>
+              </div>
             ))
           )}
         </div>
@@ -450,6 +526,7 @@ function UploadWorkspace({
   items,
   selected,
   onSelect,
+  onEditA4,
   backendArtifact,
   currentSessionId,
   onRefresh,
@@ -457,6 +534,7 @@ function UploadWorkspace({
   items: Deliverable[];
   selected?: Deliverable;
   onSelect: (id: string) => void;
+  onEditA4: (item: Deliverable) => void;
   backendArtifact?: ArtifactDto;
   currentSessionId: number | null;
   onRefresh: (submittedArtifactId?: number) => void;
@@ -475,18 +553,31 @@ function UploadWorkspace({
       artifactService
         .getArtifactVersions(backendArtifact.id)
         .then((vList) => setVersions(vList))
-        .catch(() => { });
+        .catch(() => setVersions([]));
+    } else {
+      setVersions([]);
     }
-  }, [backendArtifact?.id]);
+  }, [backendArtifact?.id, backendArtifact?.draftPlainTextContent, selected?.id]);
+
+  const ensureBackendArtifactId = async (): Promise<number | null> => {
+    if (backendArtifact?.id) return backendArtifact.id;
+    if (!currentSessionId || !selected?.artifactTemplateId) return null;
+    const created = await artifactService.createSessionArtifact(currentSessionId, {
+      artifactTemplateId: selected.artifactTemplateId,
+      title: selected.title,
+    });
+    return created.id;
+  };
 
   const handleSaveDraft = async () => {
-    if (!backendArtifact?.id) {
-      toast.info("Chưa có hồ sơ trên máy chủ để lưu bản nháp.");
-      return;
-    }
     setIsSavingDraft(true);
     try {
-      await artifactService.updateDraft(backendArtifact.id, {
+      const artId = await ensureBackendArtifactId();
+      if (!artId) {
+        toast.info("Vui lòng bắt đầu phiên thực hành trước khi lưu bản nháp.");
+        return;
+      }
+      await artifactService.updateDraft(artId, {
         draftPlainTextContent: draftContent,
         draftStructuredContentJson: JSON.stringify({ note: changeNote, content: draftContent }),
       });
@@ -500,13 +591,14 @@ function UploadWorkspace({
   };
 
   const handleFreezeVersion = async () => {
-    if (!backendArtifact?.id) {
-      toast.info("Vui lòng khởi tạo tài liệu mẫu trước khi đóng băng phiên bản.");
-      return;
-    }
     setIsFreezing(true);
     try {
-      const v = await artifactService.freezeVersion(backendArtifact.id, {
+      const artId = await ensureBackendArtifactId();
+      if (!artId) {
+        toast.info("Vui lòng bắt đầu phiên thực hành trước khi đóng băng phiên bản.");
+        return;
+      }
+      const v = await artifactService.freezeVersion(artId, {
         plainTextContent: draftContent || `Tài liệu ${selected?.title || ""} - ${selected?.id || ""}`,
         structuredContentJson: JSON.stringify({
           changeNote: changeNote || "Cập nhật tài liệu bàn giao mới",
@@ -514,7 +606,7 @@ function UploadWorkspace({
         }),
       });
       toast.success(`Đã đóng băng phiên bản v${v.versionNo}.0 thành công!`);
-      const vList = await artifactService.getArtifactVersions(backendArtifact.id);
+      const vList = await artifactService.getArtifactVersions(artId);
       setVersions(vList);
       onRefresh();
     } catch (e: any) {
@@ -560,14 +652,12 @@ function UploadWorkspace({
           <h2 className="text-sm font-bold text-navy">Chọn tài liệu cần tải lên</h2>
         </div>
         <div className="p-2 space-y-1">
-          {items
-            .filter((item) => item.required)
-            .map((item) => (
+          {items.map((item) => (
               <button
                 key={item.id}
                 onClick={() => onSelect(item.id)}
                 className={classNames(
-                  "flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors",
+                  "flex w-full items-center justify-between rounded-xl p-3 text-left transition-colors cursor-pointer",
                   selected.id === item.id ? "bg-mist/40 font-semibold" : "hover:bg-mist/10"
                 )}
               >
@@ -636,6 +726,15 @@ function UploadWorkspace({
           </label>
 
           <div className="mt-4 flex flex-wrap gap-3">
+            <Button
+              type="button"
+              onClick={() => onEditA4(selected)}
+              variant="secondary"
+              className="gap-2 border-navy/25 text-xs font-semibold text-navy hover:bg-mist/30"
+            >
+              <Edit3 size={15} />
+              Mở trình soạn thảo A4
+            </Button>
             <Button
               onClick={handleSaveDraft}
               disabled={isSavingDraft}
