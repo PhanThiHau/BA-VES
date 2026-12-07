@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Cpu,
   Download,
-  ExternalLink,
   FileText,
   Globe,
   HardDrive,
@@ -25,11 +24,8 @@ import {
   DESKTOP_DOWNLOAD_URL,
   DESKTOP_INSTALLER_FILENAME,
   DESKTOP_LATEST_RELEASE_API_URL,
-  DESKTOP_RELEASES_PAGE_URL,
   isRunningInElectron,
 } from "../../constants/desktopRelease";
-import { useApp } from "../../contexts/AppContext";
-import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { FooterSection } from "./FooterSection";
 import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
@@ -39,6 +35,13 @@ interface DownloadPageProps {
 }
 
 type DetectedPlatform = "windows" | "macos" | "other";
+
+interface LiveReleaseInfo {
+  version: string;
+  fileName: string;
+  downloadUrl: string;
+  sizeMb: number;
+}
 
 function detectClientPlatform(): DetectedPlatform {
   if (typeof navigator === "undefined") return "windows";
@@ -75,11 +78,11 @@ const DESKTOP_HIGHLIGHTS = [
   },
 ];
 
-const INSTALL_STEPS = [
+const INSTALL_STEPS_BASE = [
   {
     step: "01",
     title: "Tải bộ cài đặt Windows (.exe)",
-    description: `Nhấn nút tải để nhận tệp ${DESKTOP_INSTALLER_FILENAME} chính thức từ trang phát hành của BA-VES.`,
+    description: "",
   },
   {
     step: "02",
@@ -95,7 +98,7 @@ const INSTALL_STEPS = [
   },
 ];
 
-const SYSTEM_REQUIREMENTS = [
+const SYSTEM_REQUIREMENTS_BASE = [
   {
     icon: Monitor,
     label: "Hệ điều hành",
@@ -125,7 +128,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Khi cài trên Windows, gặp thông báo xanh «Windows protected your PC» thì xử lý thế nào?",
-    a: "Đây là cảnh báo SmartScreen mặc định của Windows với các ứng dụng cài đặt mới phát hành chưa mua chứng chỉ EV Code Signing. Bạn chỉ cần bấm «More info» (Thông tin thêm) rồi chọn «Run anyway» (Vẫn chạy) để cài đặt bình thường.",
+    a: "Đây là cảnh báo SmartScreen mặc định của Windows với các ứng dụng mới phát hành chưa gắn chứng chỉ EV Code Signing. Bạn chỉ cần bấm «More info» (Thông tin thêm) rồi chọn «Run anyway» (Vẫn chạy) để cài đặt bình thường.",
   },
   {
     q: "Khi BA-VES có tính năng mới, tôi có cần tải lại file .exe không?",
@@ -137,16 +140,7 @@ const FAQ_ITEMS = [
   },
 ];
 
-interface LiveReleaseInfo {
-  version: string;
-  fileName: string;
-  downloadUrl: string;
-  releaseUrl: string;
-  sizeMb: number | null;
-}
-
 export function DownloadPage({ navigate }: DownloadPageProps) {
-  const { user } = useApp();
   const scrolled = useScrolledPast(24);
   const platform = useMemo(() => detectClientPlatform(), []);
   const inElectron = isRunningInElectron();
@@ -156,12 +150,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
     version: DESKTOP_APP_VERSION,
     fileName: DESKTOP_INSTALLER_FILENAME,
     downloadUrl: DESKTOP_DOWNLOAD_URL,
-    releaseUrl: DESKTOP_RELEASES_PAGE_URL,
     sizeMb: 128,
   });
-
-  const webEntryRoute: RouteKey = user ? homeRouteForRoles(user.roles) : "login";
-  const showPricingButton = !user || resolveAppRole(user.roles) === "learner";
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -177,7 +167,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         (
           data: {
             tag_name?: string;
-            html_url?: string;
             assets?: Array<{ name?: string; browser_download_url?: string; size?: number }>;
           } | null
         ) => {
@@ -191,18 +180,17 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
           const sizeMb =
             typeof exeAsset.size === "number" && exeAsset.size > 0
               ? Math.max(1, Math.round(exeAsset.size / (1024 * 1024)))
-              : null;
+              : 128;
           setReleaseInfo({
             version: cleanVersion || DESKTOP_APP_VERSION,
             fileName: exeAsset.name || DESKTOP_INSTALLER_FILENAME,
             downloadUrl: exeAsset.browser_download_url,
-            releaseUrl: data.html_url || DESKTOP_RELEASES_PAGE_URL,
             sizeMb,
           });
         }
       )
       .catch(() => {
-        /* giữ thông tin mặc định nếu mạng/GitHub API giới hạn tốc độ */
+        /* giữ fallback bộ cài ổn định nếu không gọi được API */
       });
     return () => {
       cancelled = true;
@@ -213,25 +201,32 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
     setDownloadStarted(true);
   };
 
+  const scrollToInstallGuide = () => {
+    const el = document.getElementById("install-guide");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   const installSteps = useMemo(
     () => [
       {
-        ...INSTALL_STEPS[0],
-        description: `Nhấn nút tải để nhận tệp ${releaseInfo.fileName}${releaseInfo.sizeMb ? ` (~${releaseInfo.sizeMb} MB)` : ""} chính thức từ trang phát hành của BA-VES.`,
+        ...INSTALL_STEPS_BASE[0],
+        description: `Nhấn nút tải để nhận tệp ${releaseInfo.fileName} (~${releaseInfo.sizeMb} MB) chính thức dành cho Windows 64-bit.`,
       },
-      INSTALL_STEPS[1],
-      INSTALL_STEPS[2],
+      INSTALL_STEPS_BASE[1],
+      INSTALL_STEPS_BASE[2],
     ],
     [releaseInfo.fileName, releaseInfo.sizeMb]
   );
 
   const systemRequirements = useMemo(
     () =>
-      SYSTEM_REQUIREMENTS.map((req) =>
+      SYSTEM_REQUIREMENTS_BASE.map((req) =>
         req.label === "Dung lượng trống"
           ? {
               ...req,
-              value: `Tối thiểu 500 MB ổ cứng trống (tệp bộ cài ~${releaseInfo.sizeMb ?? 128} MB)`,
+              value: `Tối thiểu 500 MB ổ cứng trống (tệp bộ cài ~${releaseInfo.sizeMb} MB)`,
             }
           : req
       ),
@@ -240,7 +235,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
-      {/* Top Navigation Bar matching LandingNav */}
+      {/* Top Navigation Bar — chuẩn trang công khai, luôn đi đúng Trang chủ / Đăng nhập / Đăng ký */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           scrolled
@@ -285,7 +280,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
             <button
               type="button"
               onClick={() => navigate("landing")}
-              className={`hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors md:inline-flex cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 scrolled
                   ? "text-slate hover:bg-slate-100 hover:text-navy"
                   : "text-white/80 hover:bg-white/10 hover:text-white"
@@ -298,7 +293,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             <span
-              className={`hidden items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold md:inline-flex ${
+              className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold md:inline-flex ${
                 scrolled
                   ? "bg-navy/8 text-navy"
                   : "bg-white/15 text-white border border-white/20"
@@ -307,41 +302,28 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <Download size={14} className="text-brass" />
               Tải ứng dụng
             </span>
-            {showPricingButton && (
-              <button
-                type="button"
-                onClick={() => navigate("payment")}
-                className={`hidden whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:inline-flex cursor-pointer ${
-                  scrolled ? "text-navy hover:text-brass" : "text-white/90 hover:text-white"
-                }`}
-              >
-                Gói cước & Credits
-              </button>
-            )}
             <button
               type="button"
-              onClick={() => navigate(webEntryRoute)}
+              onClick={() => navigate("login")}
               className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
                 scrolled
                   ? "border-navy/20 text-navy hover:border-navy/50"
                   : "border-white/40 text-white hover:border-white/80"
               }`}
             >
-              {user ? "Vào không gian" : "Đăng nhập"}
+              Đăng nhập
             </button>
-            {!user && (
-              <button
-                type="button"
-                onClick={() => navigate("register")}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
-                  scrolled
-                    ? "bg-navy text-white hover:bg-navy-deep"
-                    : "bg-white text-navy hover:bg-offwhite"
-                }`}
-              >
-                Đăng ký
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => navigate("register")}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
+                scrolled
+                  ? "bg-navy text-white hover:bg-navy-deep"
+                  : "bg-white text-navy hover:bg-offwhite"
+              }`}
+            >
+              Đăng ký
+            </button>
           </div>
         </div>
       </header>
@@ -349,7 +331,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
       <main>
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-br from-[#091a2c] via-navy-deep to-[#163656] pb-20 pt-32 text-white lg:pb-28 lg:pt-36">
-          {/* Subtle atmospheric glow */}
           <div
             className="pointer-events-none absolute -right-32 -top-24 h-[460px] w-[460px] rounded-full bg-brass/15 blur-3xl"
             aria-hidden="true"
@@ -361,7 +342,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
           <div className="relative z-10 mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-              {/* Left Copy & Primary CTA */}
+              {/* Left Copy & Primary Download CTA */}
               <div>
                 <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
                   <Sparkles size={13} className="text-brass" />
@@ -383,7 +364,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs text-emerald-100">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-300" />
                     <span>
-                      Bạn đang sử dụng trực tiếp ứng dụng <strong>BA-VES Desktop v{releaseInfo.version}</strong> (đã bật Live-Sync).
+                      Bạn đang sử dụng trực tiếp ứng dụng{" "}
+                      <strong>BA-VES Desktop v{releaseInfo.version}</strong> (đã bật Live-Sync).
                     </span>
                   </div>
                 )}
@@ -405,18 +387,20 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                     onClick={handleStartDownload}
                     className="group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-navy shadow-xl shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-offwhite"
                   >
-                    <ArrowDownToLine size={18} className="text-navy transition-transform group-hover:translate-y-0.5" />
+                    <ArrowDownToLine
+                      size={18}
+                      className="text-navy transition-transform group-hover:translate-y-0.5"
+                    />
                     <span>Tải cho Windows (64-bit · .exe)</span>
                   </a>
 
                   <button
                     type="button"
-                    onClick={() => navigate(webEntryRoute)}
+                    onClick={scrollToInstallGuide}
                     className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/12 cursor-pointer"
                   >
-                    <Globe size={16} />
-                    <span>{user ? "Mở không gian làm việc" : "Dùng ngay trên Web"}</span>
-                    <ArrowRight size={15} />
+                    <span>Hướng dẫn cài đặt</span>
+                    <ChevronDown size={15} />
                   </button>
                 </div>
 
@@ -424,14 +408,15 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
                     <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
                     <span>
-                      Đang tải xuống <strong className="font-mono text-white">{releaseInfo.fileName}</strong>. Nếu trình duyệt chưa tự tải,{" "}
+                      Đang tải xuống{" "}
+                      <strong className="font-mono text-white">{releaseInfo.fileName}</strong> (~
+                      {releaseInfo.sizeMb} MB). Nếu trình duyệt chưa tự tải,{" "}
                       <a
-                        href={releaseInfo.releaseUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        href={releaseInfo.downloadUrl}
+                        download={releaseInfo.fileName}
                         className="font-bold underline underline-offset-2 hover:text-white"
                       >
-                        mở trực tiếp trang phát hành
+                        bấm tải lại tại đây
                       </a>
                       .
                     </span>
@@ -449,24 +434,18 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 size={13} className="text-brass" />
+                    Dung lượng ~{releaseInfo.sizeMb} MB
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="text-brass" />
                     Miễn phí tải xuống
                   </span>
-                  <a
-                    href={releaseInfo.releaseUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-white/90 underline decoration-white/35 underline-offset-4 hover:text-brass"
-                  >
-                    Ghi chú phát hành v{releaseInfo.version}
-                    <ExternalLink size={12} />
-                  </a>
                 </div>
               </div>
 
               {/* Right Visual: Clean Desktop App Window Preview */}
               <div className="relative">
                 <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0e2238]/95 shadow-2xl shadow-black/40 backdrop-blur-md">
-                  {/* Mock Desktop Titlebar */}
                   <div className="flex items-center justify-between border-b border-white/10 bg-[#091829] px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <span className="grid h-5 w-5 place-items-center rounded bg-white text-[10px] font-extrabold text-navy">
@@ -483,9 +462,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                     </div>
                   </div>
 
-                  {/* App Preview Body */}
                   <div className="grid grid-cols-[96px_1fr] bg-[#f4f7fa] text-navy">
-                    {/* Mini Sidebar */}
                     <div className="border-r border-slate/15 bg-white p-3">
                       <div className="space-y-1.5">
                         <div className="rounded-lg bg-navy px-2 py-1.5 text-[10px] font-bold text-white">
@@ -512,7 +489,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                       </div>
                     </div>
 
-                    {/* Mini Workspace Content */}
                     <div className="space-y-3 p-4">
                       <div className="flex items-center justify-between">
                         <div>
@@ -554,13 +530,17 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                           </strong>
                         </div>
                         <div className="rounded-xl border border-slate/15 bg-white p-2.5 text-center">
-                          <span className="block text-[9px] font-semibold text-slate">Hiệu chuẩn</span>
+                          <span className="block text-[9px] font-semibold text-slate">
+                            Hiệu chuẩn
+                          </span>
                           <strong className="font-mono text-xs font-extrabold text-navy">
                             AI + Expert
                           </strong>
                         </div>
                         <div className="rounded-xl border border-slate/15 bg-white p-2.5 text-center">
-                          <span className="block text-[9px] font-semibold text-slate">Năng lực</span>
+                          <span className="block text-[9px] font-semibold text-slate">
+                            Năng lực
+                          </span>
                           <strong className="font-mono text-xs font-extrabold text-brass">
                             6 Vùng KA
                           </strong>
@@ -590,7 +570,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {/* Windows Card (Primary Recommended) */}
+            {/* Windows Card */}
             <div className="relative flex flex-col justify-between rounded-2xl border-2 border-navy bg-white p-6 shadow-lg shadow-navy/8">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -602,12 +582,17 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   </span>
                 </div>
 
-                <h3 className="mt-5 font-display text-xl font-extrabold text-navy">Windows</h3>
+                <h3 className="mt-5 font-display text-xl font-extrabold text-navy">
+                  BA-VES Desktop cho Windows
+                </h3>
                 <p className="mt-1 text-xs font-semibold text-slate">
-                  Windows 10 / 11 (64-bit) · Phiên bản v{releaseInfo.version}
+                  Windows 10 / 11 (64-bit) · Phiên bản v{releaseInfo.version} · ~
+                  {releaseInfo.sizeMb} MB
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Bộ cài đặt NSIS 1-click chính thức (<span className="font-mono text-xs text-navy">.exe</span>), tích hợp Live-Sync tự động cập nhật giao diện mới nhất từ máy chủ.
+                  Bộ cài đặt 1-Click chính thức (
+                  <span className="font-mono text-xs text-navy">.exe</span>), tích hợp Live-Sync tự
+                  động cập nhật giao diện mới nhất từ máy chủ.
                 </p>
 
                 <ul className="mt-4 space-y-2 text-xs text-navy/90">
@@ -626,7 +611,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </ul>
               </div>
 
-              <div className="mt-6 space-y-2.5 border-t border-slate/10 pt-5">
+              <div className="mt-6 border-t border-slate/10 pt-5">
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
@@ -635,15 +620,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 >
                   <ArrowDownToLine size={16} />
                   <span>Tải cho Windows (.exe)</span>
-                </a>
-                <a
-                  href={releaseInfo.releaseUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate/20 px-4 py-2 text-xs font-semibold text-slate transition-colors hover:border-navy/40 hover:text-navy"
-                >
-                  <span>Xem trang phát hành GitHub</span>
-                  <ExternalLink size={12} />
                 </a>
               </div>
             </div>
@@ -667,7 +643,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   Chrome · Edge · Safari · Firefox
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Truy cập ngay lập tức tại <span className="font-mono text-xs text-navy">baves.id.vn</span> mà không cần cài đặt phần mềm, phù hợp khi dùng macOS, Linux, máy phòng lab hoặc chuyển thiết bị nhanh.
+                  Truy cập ngay lập tức tại{" "}
+                  <span className="font-mono text-xs text-navy">baves.id.vn</span> mà không cần cài
+                  đặt phần mềm, phù hợp khi dùng macOS, Linux, máy phòng lab hoặc chuyển thiết bị
+                  nhanh.
                 </p>
 
                 <ul className="mt-4 space-y-2 text-xs text-navy/90">
@@ -689,10 +668,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <div className="mt-6 border-t border-slate/10 pt-5">
                 <button
                   type="button"
-                  onClick={() => navigate(webEntryRoute)}
+                  onClick={() => navigate("login")}
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy/25 bg-white px-4 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
                 >
-                  <span>{user ? "Vào không gian Web" : "Mở ứng dụng Web"}</span>
+                  <span>Đăng nhập bản Web</span>
                   <ArrowRight size={15} />
                 </button>
               </div>
@@ -735,9 +714,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         </section>
 
         {/* 3-Step Installation Guide + System Requirements */}
-        <section className="mx-auto max-w-[1240px] px-6 py-20 lg:px-10">
+        <section id="install-guide" className="mx-auto max-w-[1240px] scroll-mt-24 px-6 py-20 lg:px-10">
           <div className="grid gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-            {/* 3 Steps */}
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
                 Hướng dẫn nhanh
@@ -766,10 +744,9 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </div>
             </div>
 
-            {/* System Requirements Card */}
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
-                Cấu hình & Thông tin bản phát hành
+                Cấu hình & Thông tin ứng dụng
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
                 Yêu cầu hệ thống
@@ -873,8 +850,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 Sẵn sàng bước vào doanh nghiệp ảo BA-VES?
               </h2>
               <p className="mt-1.5 text-sm text-mist/80">
-                Tải ứng dụng Desktop cho Windows hoặc đăng nhập trực tiếp trên trình duyệt ngay hôm
-                nay.
+                Tải ứng dụng Desktop cho Windows hoặc đăng ký tài khoản để trải nghiệm ngay trên
+                trình duyệt.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -889,10 +866,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </a>
               <button
                 type="button"
-                onClick={() => navigate(user ? webEntryRoute : "register")}
+                onClick={() => navigate("register")}
                 className="rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
               >
-                {user ? "Vào không gian làm việc" : "Tạo tài khoản miễn phí"}
+                Tạo tài khoản miễn phí
               </button>
             </div>
           </div>
