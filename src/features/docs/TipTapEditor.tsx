@@ -446,8 +446,8 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
 
         const preferred = normalizeTemplateKey(
           pendingDocTargetRef.current?.templateId ||
-            persistTemplateRef.current ||
-            readLastTemplateId(persistSessionRef.current)
+          persistTemplateRef.current ||
+          readLastTemplateId(persistSessionRef.current)
         );
         const matched = mapped.find((x) => x.id === preferred) || mapped[0];
         if (matched && !pendingDocTargetRef.current) {
@@ -1295,11 +1295,27 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
   };
 
   // Apply API template into TipTap (Skeleton or Sample)
-  const applyTemplate = (tmpl: JiraDocTemplate, mode: "skeleton" | "sample" = "skeleton") => {
+  const applyTemplate = (
+    tmpl: JiraDocTemplate,
+    mode: "skeleton" | "sample" = "skeleton",
+    options?: { isReset?: boolean }
+  ) => {
     if (!editor) return;
+    const contentToApply = (
+      mode === "skeleton" ? (tmpl.skeletonHtmlContent || tmpl.htmlContent) : tmpl.htmlContent
+    )?.trim();
+    if (!contentToApply) {
+      showToast("Biểu mẫu chưa tải xong khung sườn. Vui lòng thử lại sau giây lát.");
+      return;
+    }
+
     try {
+      const prevTid = normalizeTemplateKey(persistTemplateRef.current);
+      const nextTid = normalizeTemplateKey(tmpl.id);
+      const isSameTemplate = prevTid === nextTid;
+
       // Keep previous DEL draft before switching template inside the same session
-      if (persistTemplateRef.current && persistTemplateRef.current !== tmpl.id) {
+      if (persistTemplateRef.current && !isSameTemplate) {
         persistLocalWorkspace(
           persistSessionRef.current,
           editor.getHTML(),
@@ -1310,24 +1326,45 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         );
       }
 
-      const contentToApply = mode === "skeleton" ? (tmpl.skeletonHtmlContent || tmpl.htmlContent) : tmpl.htmlContent;
       applyEditorContent(contentToApply);
 
+      const nextStatus: DocStatus = options?.isReset ? "DRAFT" : docStatusRef.current;
+      const nextArtifactId = isSameTemplate ? backendArtifactIdRef.current : null;
+
       setDocTitle(tmpl.defaultTitle);
+      setDocStatus(nextStatus);
       setSelectedTemplateId(tmpl.id);
       persistTemplateRef.current = tmpl.id;
-      setBackendArtifactId(null);
+      setBackendArtifactId(nextArtifactId);
       persistLocalWorkspace(
         persistSessionRef.current,
         contentToApply,
         tmpl.defaultTitle,
-        docStatusRef.current,
+        nextStatus,
         tmpl.id,
-        null
+        nextArtifactId
       );
       setIsTemplateModalOpen(false);
 
-      if (mode === "skeleton") {
+      // Sync reset/template back to existing backend draft so reloading from Hồ sơ keeps the reset
+      if (nextArtifactId && currentSessionId && !isWorkspaceReadOnly) {
+        const plainText = editor.getText().trim() || tmpl.defaultTitle;
+        const tipTapJson = editor.getJSON();
+        void artifactService
+          .updateDraft(nextArtifactId, {
+            draftStructuredContentJson: packDraftStructuredContent(editor.getHTML(), tipTapJson),
+            draftPlainTextContent: plainText,
+          })
+          .catch((err) => {
+            console.warn("Could not sync reset draft to backend:", err);
+          });
+      }
+
+      if (options?.isReset) {
+        showToast(
+          `🔄 Đã đặt lại "${tmpl.name}" (${tmpl.templateCode}) về khung sườn chuẩn và đồng bộ bản nháp!`
+        );
+      } else if (mode === "skeleton") {
         showToast(
           `📐 Đã nạp khung sườn làm bài "${tmpl.name}" (${tmpl.templateCode})! Hãy mở Sổ tay Hướng dẫn để xem tiêu chí.`
         );
@@ -1504,26 +1541,24 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         <div className="relative mx-2 shrink-0">
           <button
             onClick={() => setShowStatusMenu(!showStatusMenu)}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-bold border transition whitespace-nowrap shrink-0 shadow-2xs ${
-              docStatus === "APPROVED"
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-bold border transition whitespace-nowrap shrink-0 shadow-2xs ${docStatus === "APPROVED"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100/80"
                 : docStatus === "IN REVIEW"
-                ? "bg-blue-50 text-[#0052cc] border-blue-200 hover:bg-blue-100/80"
-                : docStatus === "NEEDS REVISION"
-                ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/80"
-                : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80"
-            }`}
+                  ? "bg-blue-50 text-[#0052cc] border-blue-200 hover:bg-blue-100/80"
+                  : docStatus === "NEEDS REVISION"
+                    ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/80"
+                    : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80"
+              }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                docStatus === "APPROVED"
+              className={`h-1.5 w-1.5 rounded-full shrink-0 ${docStatus === "APPROVED"
                   ? "bg-emerald-600"
                   : docStatus === "IN REVIEW"
-                  ? "bg-[#0052cc]"
-                  : docStatus === "NEEDS REVISION"
-                  ? "bg-rose-600"
-                  : "bg-slate-500"
-              }`}
+                    ? "bg-[#0052cc]"
+                    : docStatus === "NEEDS REVISION"
+                      ? "bg-rose-600"
+                      : "bg-slate-500"
+                }`}
             />
             <span className="tracking-wide uppercase text-[10px]">{docStatus}</span>
             <ChevronDown size={11} className="opacity-60 shrink-0 ml-0.5" />
@@ -1542,15 +1577,14 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                 >
                   <span className="flex items-center gap-2">
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        st === "APPROVED"
+                      className={`h-1.5 w-1.5 rounded-full ${st === "APPROVED"
                           ? "bg-emerald-600"
                           : st === "IN REVIEW"
-                          ? "bg-[#0052cc]"
-                          : st === "NEEDS REVISION"
-                          ? "bg-rose-600"
-                          : "bg-slate-400"
-                      }`}
+                            ? "bg-[#0052cc]"
+                            : st === "NEEDS REVISION"
+                              ? "bg-rose-600"
+                              : "bg-slate-400"
+                        }`}
                     />
                     {st}
                   </span>
@@ -1567,19 +1601,17 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           <button
             onClick={() => setIsGuideOpen(!isGuideOpen)}
             title="Mở Sổ tay Biểu mẫu & Tiêu chí chấm điểm của Giảng viên & AI"
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 h-8 text-xs font-bold transition shadow-2xs whitespace-nowrap shrink-0 ${
-              isGuideOpen
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 h-8 text-xs font-bold transition shadow-2xs whitespace-nowrap shrink-0 ${isGuideOpen
                 ? "bg-amber-500 text-white border-amber-600 shadow-sm"
                 : "border-amber-200 bg-amber-50/90 text-amber-900 hover:bg-amber-100"
-            }`}
+              }`}
           >
             <BookOpen size={13} className="shrink-0" />
             <span className="hidden md:inline">Sổ tay Biểu mẫu</span>
             <span className="md:hidden">Sổ tay</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold shrink-0 ${
-                isGuideOpen ? "bg-white text-amber-700" : "bg-amber-200 text-amber-950"
-              }`}
+              className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold shrink-0 ${isGuideOpen ? "bg-white text-amber-700" : "bg-amber-200 text-amber-950"
+                }`}
             >
               Guide
             </span>
@@ -1587,62 +1619,64 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
 
           {/* Template Picker */}
           {!isWorkspaceReadOnly && (
-          <button
-            onClick={() => setIsTemplateModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0052cc] px-2.5 sm:px-3 h-8 text-xs font-bold transition shadow-2xs whitespace-nowrap shrink-0"
-          >
-            <LayoutTemplate size={13} className="text-[#0052cc] shrink-0" />
-            <span className="hidden md:inline">Thư viện biểu mẫu</span>
-            <span className="md:hidden">Biểu mẫu</span>
-          </button>
+            <button
+              onClick={() => setIsTemplateModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 hover:bg-blue-100 text-[#0052cc] px-2.5 sm:px-3 h-8 text-xs font-bold transition shadow-2xs whitespace-nowrap shrink-0"
+            >
+              <LayoutTemplate size={13} className="text-[#0052cc] shrink-0" />
+              <span className="hidden md:inline">Thư viện biểu mẫu</span>
+              <span className="md:hidden">Biểu mẫu</span>
+            </button>
           )}
 
           {/* Reset Template button */}
           {!isWorkspaceReadOnly && (
-          <button
-            onClick={() => {
-              void (async () => {
-                if (
-                  await systemConfirm(
-                    `Bạn có chắc muốn đặt lại tài liệu về khung sườn chuẩn "${activeTemplate.name}"?`,
-                    { title: "Đặt lại tài liệu", confirmLabel: "Đặt lại", tone: "warning" }
-                  )
-                ) {
-                  applyTemplate(activeTemplate, "skeleton");
-                }
-              })();
-            }}
-            title="Đặt lại nội dung về khung sườn chuẩn của biểu mẫu hiện tại"
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-800 px-2 sm:px-2.5 h-8 text-xs font-medium transition shadow-2xs whitespace-nowrap shrink-0"
-          >
-            <RotateCcw size={13} className="text-slate-500 shrink-0" />
-            <span className="hidden xl:inline">Đặt lại mẫu</span>
-          </button>
+            <button
+              type="button"
+              disabled={templatesLoading || docTemplates.length === 0}
+              onClick={() => {
+                void (async () => {
+                  if (
+                    await systemConfirm(
+                      `Bạn có chắc muốn đặt lại tài liệu về khung sườn chuẩn "${activeTemplate.name}"? Nội dung đang soạn hiện tại sẽ được thay bằng khung sườn mẫu.`,
+                      { title: "Đặt lại tài liệu", confirmLabel: "Đặt lại", tone: "warning" }
+                    )
+                  ) {
+                    applyTemplate(activeTemplate, "skeleton", { isReset: true });
+                  }
+                })();
+              }}
+              title="Đặt lại nội dung về khung sườn chuẩn của biểu mẫu hiện tại"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-800 px-2 sm:px-2.5 h-8 text-xs font-medium transition shadow-2xs whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+            >
+              <RotateCcw size={13} className="text-slate-500 shrink-0" />
+              <span className="hidden xl:inline">Đặt lại mẫu</span>
+            </button>
           )}
 
           {/* Save Draft */}
           {!isWorkspaceReadOnly && (
-          <button
-            onClick={() => handleSave(true)}
-            disabled={isSaving}
-            title="Lưu bản nháp vào Hồ sơ bàn giao (Ctrl+S)"
-            className="flex items-center gap-1.5 rounded-lg bg-[#0052cc] hover:bg-[#0747a6] text-white px-3 sm:px-3.5 h-8 text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            {isSaving ? <Loader2 size={13} className="animate-spin shrink-0" /> : <Save size={13} className="shrink-0" />}
-            <span>{isSaving ? "Đang lưu..." : "Lưu"}</span>
-          </button>
+            <button
+              onClick={() => handleSave(true)}
+              disabled={isSaving}
+              title="Lưu bản nháp vào Hồ sơ bàn giao (Ctrl+S)"
+              className="flex items-center gap-1.5 rounded-lg bg-[#0052cc] hover:bg-[#0747a6] text-white px-3 sm:px-3.5 h-8 text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              {isSaving ? <Loader2 size={13} className="animate-spin shrink-0" /> : <Save size={13} className="shrink-0" />}
+              <span>{isSaving ? "Đang lưu..." : "Lưu"}</span>
+            </button>
           )}
 
           {/* Submit Deliverable */}
           {!isWorkspaceReadOnly && (
-          <button
-            onClick={() => setIsSubmitModalOpen(true)}
-            title="Nộp phiên bản hiện tại vào Hồ sơ bàn giao (có thể nộp nhiều lần trước khi bấm Review Sprint)"
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-3.5 h-8 text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
-          >
-            <Send size={13} className="shrink-0" />
-            <span>Nộp bài</span>
-          </button>
+            <button
+              onClick={() => setIsSubmitModalOpen(true)}
+              title="Nộp phiên bản hiện tại vào Hồ sơ bàn giao (có thể nộp nhiều lần trước khi bấm Review Sprint)"
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-3.5 h-8 text-xs font-bold transition shadow-xs whitespace-nowrap shrink-0"
+            >
+              <Send size={13} className="shrink-0" />
+              <span>Nộp bài</span>
+            </button>
           )}
 
           {/* Print / PDF */}
@@ -1682,44 +1716,40 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         <div className="flex items-center gap-0.5 bg-slate-100/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
           <button
             onClick={() => editor?.chain().focus().setParagraph().run()}
-            className={`px-2 py-1 text-[11px] font-semibold rounded-md transition ${
-              editor?.isActive("paragraph")
+            className={`px-2 py-1 text-[11px] font-semibold rounded-md transition ${editor?.isActive("paragraph")
                 ? "bg-white text-slate-900 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
+              }`}
             title="Đoạn văn thường"
           >
             Văn bản
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${
-              editor?.isActive("heading", { level: 1 })
+            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${editor?.isActive("heading", { level: 1 })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
+              }`}
             title="Tiêu đề 1 (H1)"
           >
             H1
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${
-              editor?.isActive("heading", { level: 2 })
+            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${editor?.isActive("heading", { level: 2 })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
+              }`}
             title="Tiêu đề 2 (H2)"
           >
             H2
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
-            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${
-              editor?.isActive("heading", { level: 3 })
+            className={`px-1.5 py-1 text-[11px] font-bold rounded-md transition ${editor?.isActive("heading", { level: 3 })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-            }`}
+              }`}
             title="Tiêu đề 3 (H3)"
           >
             H3
@@ -1730,45 +1760,40 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         <div className="flex items-center gap-0.5 bg-slate-100/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
           <button
             onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("bold") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("bold") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Đậm (Ctrl+B)"
           >
             <Bold size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("italic") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("italic") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Nghiêng (Ctrl+I)"
           >
             <Italic size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleUnderline().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("underline") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("underline") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Gạch chân (Ctrl+U)"
           >
             <UnderlineIcon size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleStrike().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("strike") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("strike") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Gạch ngang"
           >
             <Strikethrough size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleCode().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("code") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("code") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Mã nguồn inline"
           >
             <Code size={14} />
@@ -1890,11 +1915,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           <button
             type="button"
             onClick={() => editor?.chain().focus().setTextAlign("left").run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive({ textAlign: "left" })
+            className={`p-1 rounded-md transition ${editor?.isActive({ textAlign: "left" })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:bg-white/50"
-            }`}
+              }`}
             title="Căn trái"
           >
             <AlignLeft size={14} />
@@ -1902,11 +1926,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           <button
             type="button"
             onClick={() => editor?.chain().focus().setTextAlign("center").run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive({ textAlign: "center" })
+            className={`p-1 rounded-md transition ${editor?.isActive({ textAlign: "center" })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:bg-white/50"
-            }`}
+              }`}
             title="Căn giữa"
           >
             <AlignCenter size={14} />
@@ -1914,11 +1937,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           <button
             type="button"
             onClick={() => editor?.chain().focus().setTextAlign("right").run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive({ textAlign: "right" })
+            className={`p-1 rounded-md transition ${editor?.isActive({ textAlign: "right" })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:bg-white/50"
-            }`}
+              }`}
             title="Căn phải"
           >
             <AlignRight size={14} />
@@ -1926,11 +1948,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           <button
             type="button"
             onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive({ textAlign: "justify" })
+            className={`p-1 rounded-md transition ${editor?.isActive({ textAlign: "justify" })
                 ? "bg-white text-[#0052cc] shadow-2xs"
                 : "text-slate-600 hover:bg-white/50"
-            }`}
+              }`}
             title="Căn đều hai lề"
           >
             <AlignJustify size={14} />
@@ -1941,36 +1962,32 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         <div className="flex items-center gap-0.5 bg-slate-100/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
           <button
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("bulletList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("bulletList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Danh sách gạch đầu dòng"
           >
             <List size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("orderedList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("orderedList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Danh sách đánh số"
           >
             <ListOrdered size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleTaskList().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("taskList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("taskList") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Danh sách công việc (Checkbox)"
           >
             <CheckSquare size={14} />
           </button>
           <button
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-            className={`p-1 rounded-md transition ${
-              editor?.isActive("blockquote") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
-            }`}
+            className={`p-1 rounded-md transition ${editor?.isActive("blockquote") ? "bg-white text-[#0052cc] shadow-2xs" : "text-slate-600 hover:bg-white/50"
+              }`}
             title="Trích dẫn (Quote)"
           >
             <Quote size={14} />
@@ -2017,11 +2034,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                   return next;
                 });
               }}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shadow-2xs ${
-                editor?.isActive("table") || tableMenuOpen
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shadow-2xs ${editor?.isActive("table") || tableMenuOpen
                   ? "bg-blue-50 border-blue-200 text-[#0052cc]"
                   : "bg-white border-slate-200/80 text-slate-700 hover:bg-slate-50"
-              }`}
+                }`}
               title="Thao tác Bảng (Table)"
               aria-expanded={tableMenuOpen}
               aria-haspopup="menu"
@@ -2211,33 +2227,30 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
             <div className="flex border-b border-slate-200 bg-white px-2 pt-1 shrink-0">
               <button
                 onClick={() => setGuideTab("checklist")}
-                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${
-                  guideTab === "checklist"
+                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${guideTab === "checklist"
                     ? "border-[#0052cc] text-[#0052cc]"
                     : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 <CheckSquare size={13} />
                 <span>Cấu trúc ({activeTemplate.checklist?.length || 0})</span>
               </button>
               <button
                 onClick={() => setGuideTab("blocks")}
-                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${
-                  guideTab === "blocks"
+                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${guideTab === "blocks"
                     ? "border-[#0052cc] text-[#0052cc]"
                     : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 <Layers size={13} />
                 <span>Khối mẫu ({COMMON_BUILDING_BLOCKS.length})</span>
               </button>
               <button
                 onClick={() => setGuideTab("sample")}
-                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${
-                  guideTab === "sample"
+                className={`flex-1 py-2 text-xs font-bold border-b-2 transition flex items-center justify-center gap-1.5 ${guideTab === "sample"
                     ? "border-[#0052cc] text-[#0052cc]"
                     : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 <Eye size={13} />
                 <span>Bài mẫu</span>
@@ -2264,11 +2277,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                     return (
                       <div
                         key={item.id}
-                        className={`rounded-xl border p-3.5 transition ${
-                          isDone
+                        className={`rounded-xl border p-3.5 transition ${isDone
                             ? "bg-emerald-50/60 border-emerald-300"
                             : "bg-white border-slate-200 shadow-xs hover:border-blue-300"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start gap-2.5">
                           <button
@@ -2288,9 +2300,8 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                           </button>
                           <div className="flex-1 min-w-0">
                             <h4
-                              className={`text-xs font-bold ${
-                                isDone ? "line-through text-slate-500" : "text-slate-900"
-                              }`}
+                              className={`text-xs font-bold ${isDone ? "line-through text-slate-500" : "text-slate-900"
+                                }`}
                             >
                               {item.title}
                             </h4>
@@ -2576,11 +2587,10 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
-                      selectedCategory === cat.id
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === cat.id
                         ? "bg-white text-[#0052cc] shadow-xs font-bold"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-                    }`}
+                      }`}
                   >
                     {cat.label}
                   </button>
