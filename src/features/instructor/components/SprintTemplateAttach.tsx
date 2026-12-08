@@ -152,9 +152,9 @@ export function SprintTemplateAttach({
                 variant="secondary"
                 onClick={() => onManageTemplate()}
                 className="h-7 gap-1 px-2 text-[11px]"
-                title="Xem, tạo mới hoặc chỉnh sửa các mục hồ sơ mẫu"
+                title="Xem, tạo, chỉnh sửa hoặc lưu trữ hồ sơ mẫu"
               >
-                <Edit3 size={12} /> Sửa mẫu
+                <Edit3 size={12} /> Quản lý mẫu
               </Button>
             )}
             <Button

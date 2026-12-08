@@ -18,6 +18,7 @@ import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import {
   artifactService,
+  type ArtifactTemplateDocumentPayload,
   type ArtifactTemplateDto,
   type ArtifactTemplateSectionDto,
 } from "../../../services/artifactService";
@@ -60,6 +61,26 @@ function templateDisplayCode(t: ArtifactTemplateDto): string {
   return (t.code || t.deliverableCode || `TMP-${t.id}`).toUpperCase();
 }
 
+const STATUS_LABEL = { Draft: "Bản nháp", Published: "Đã ban hành", Archived: "Đã lưu trữ" };
+const STATUS_ORDER = { Draft: 0, Published: 1, Archived: 2 };
+const DOCUMENT_TEXT_FIELDS = [
+  { key: "category", label: "Nhóm tài liệu", maxLength: 80 },
+  { key: "defaultTitle", label: "Tiêu đề mặc định", maxLength: 200 },
+  { key: "issueKeyPrefix", label: "Tiền tố mã công việc", maxLength: 20 },
+] as const;
+const DOCUMENT_CONTENT_FIELDS = [
+  { key: "skeletonHtmlContent", label: "Khung tài liệu (HTML)", placeholder: "<h1>Tên tài liệu</h1><h2>Phạm vi</h2>" },
+  { key: "sampleHtmlContent", label: "Bài mẫu đã điền (HTML)", placeholder: "<h2>Phạm vi</h2><p>Ví dụ nội dung...</p>" },
+  { key: "checklistJson", label: "Checklist tùy chỉnh (JSON)", placeholder: '[{"id":"scope","title":"Phạm vi","description":"Mô tả phạm vi nghiệp vụ."}]' },
+] as const;
+
+function sortTemplates(list: ArtifactTemplateDto[]) {
+  return [...list].sort((a, b) =>
+    STATUS_ORDER[templateStatusKind(a.status)] - STATUS_ORDER[templateStatusKind(b.status)] ||
+    templateDisplayCode(a).localeCompare(templateDisplayCode(b), "en")
+  );
+}
+
 interface SectionDraft {
   localId: string;
   sectionKey: string;
@@ -74,6 +95,15 @@ interface TemplateFormDraft {
   artifactType: string;
   description: string;
   sections: SectionDraft[];
+  document: {
+    category: string;
+    defaultTitle: string;
+    issueKeyPrefix: string;
+    displayOrder: string;
+    skeletonHtmlContent: string;
+    sampleHtmlContent: string;
+    checklistJson: string;
+  };
 }
 
 function makeLocalId(): string {
@@ -96,6 +126,15 @@ function emptyTemplateDraft(suggestedCode = ""): TemplateFormDraft {
     name: "",
     artifactType: "BRD",
     description: "",
+    document: {
+      category: "",
+      defaultTitle: "",
+      issueKeyPrefix: "",
+      displayOrder: "0",
+      skeletonHtmlContent: "",
+      sampleHtmlContent: "",
+      checklistJson: "",
+    },
     sections: [
       {
         localId: makeLocalId(),
@@ -134,18 +173,25 @@ function draftFromTemplate(tpl: ArtifactTemplateDto, cloneCode?: string): Templa
     artifactType: normalizeArtifactType(tpl.artifactType),
     description: tpl.description || "",
     sections: sectionsFromDto(tpl.sections),
+    document: {
+      category: tpl.category ?? "",
+      defaultTitle: tpl.defaultTitle ?? "",
+      issueKeyPrefix: tpl.issueKeyPrefix ?? "",
+      displayOrder: String(tpl.displayOrder ?? 0),
+      skeletonHtmlContent: tpl.skeletonHtmlContent ?? "",
+      sampleHtmlContent: tpl.sampleHtmlContent ?? "",
+      checklistJson: tpl.checklistJson ?? "",
+    },
   };
 }
 
 function suggestCloneCode(baseCode: string, existingCodes: Set<string>): string {
-  const clean = baseCode.replace(/[^A-Za-z0-9_-]/g, "").toUpperCase() || "TPL";
-  let n = 2;
-  let candidate = `${clean}-V${n}`;
-  while (existingCodes.has(candidate.toUpperCase()) && n < 99) {
-    n += 1;
-    candidate = `${clean}-V${n}`;
+  const clean = baseCode.replace(/[^A-Za-z0-9_-]/g, "").replace(/^[-_]+/, "").toUpperCase() || "TPL";
+  for (let n = 2; ; n += 1) {
+    const suffix = `-V${n}`;
+    const candidate = `${clean.slice(0, 60 - suffix.length)}${suffix}`;
+    if (!existingCodes.has(candidate)) return candidate;
   }
-  return candidate.slice(0, 60);
 }
 
 interface ArtifactTemplateManagerModalProps {
@@ -158,7 +204,9 @@ interface ArtifactTemplateManagerModalProps {
   /** Nếu mở từ 1 Sprint cụ thể, hiển thị nút gắn nhanh vào Sprint đó. */
   attachSprintNo?: number;
   onAttachToSprint?: (templateCode: string) => void;
-  /** Gọi sau khi tạo / sửa / ban hành để làm mới catalog dùng chung. */
+  /** Bao gồm cả các Sprint đang soạn nhưng chưa lưu. */
+  sprintTemplateCodes?: string[];
+  /** Gọi sau khi thay đổi để làm mới catalog dùng chung. */
   onCatalogChanged?: () => void;
 }
 
@@ -169,12 +217,15 @@ export function ArtifactTemplateManagerModal({
   startInCreate = false,
   attachSprintNo,
   onAttachToSprint,
+  sprintTemplateCodes,
   onCatalogChanged,
 }: ArtifactTemplateManagerModalProps) {
   const [templates, setTemplates] = useState<ArtifactTemplateDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<"create" | "view-edit">("view-edit");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -193,6 +244,12 @@ export function ArtifactTemplateManagerModal({
 
   const selectedStatus = selectedTemplate ? templateStatusKind(selectedTemplate.status) : "Draft";
   const isReadOnly = mode === "view-edit" && selectedTemplate != null && selectedStatus !== "Draft";
+  const busy = loading || saving || publishing || removing;
+  const editorDisabled = isReadOnly || busy || confirmRemoval;
+  const removalLabel = selectedStatus === "Published" ? "Lưu trữ mẫu" : "Xóa bản nháp";
+  const isAttachedLocally = selectedTemplate != null && sprintTemplateCodes?.some((code) =>
+    code.toUpperCase() === templateDisplayCode(selectedTemplate) || code === String(selectedTemplate.id)
+  );
 
   const filteredTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -205,20 +262,15 @@ export function ArtifactTemplateManagerModal({
     );
   }, [templates, search]);
 
-  const loadTemplates = async (preferSelectId?: number | null, preferCode?: string) => {
+  const loadTemplates = async (preferCode?: string) => {
     setLoading(true);
     setErrorMsg(null);
     try {
       const list = await artifactService.getTemplates();
-      const sorted = [...(list || [])].sort((a, b) => {
-        const aDraft = templateStatusKind(a.status) === "Draft" ? 0 : 1;
-        const bDraft = templateStatusKind(b.status) === "Draft" ? 0 : 1;
-        if (aDraft !== bDraft) return aDraft - bDraft;
-        return templateDisplayCode(a).localeCompare(templateDisplayCode(b), "en");
-      });
+      const sorted = sortTemplates(list || []);
       setTemplates(sorted);
 
-      if (startInCreate && preferSelectId === undefined && !preferCode) {
+      if (startInCreate && !preferCode) {
         setMode("create");
         setSelectedId(null);
         setForm(emptyTemplateDraft());
@@ -226,9 +278,7 @@ export function ArtifactTemplateManagerModal({
       }
 
       let pick: ArtifactTemplateDto | undefined;
-      if (preferSelectId != null) {
-        pick = sorted.find((t) => t.id === preferSelectId);
-      } else if (preferCode) {
+      if (preferCode) {
         const up = preferCode.trim().toUpperCase();
         pick = sorted.find((t) => templateDisplayCode(t) === up);
       }
@@ -252,17 +302,21 @@ export function ArtifactTemplateManagerModal({
 
   useEffect(() => {
     if (!open) return;
-    void loadTemplates(undefined, initialCode);
+    setSearch("");
+    setConfirmRemoval(false);
+    void loadTemplates(initialCode);
   }, [open, initialCode, startInCreate]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape" || busy) return;
+      if (confirmRemoval) setConfirmRemoval(false);
+      else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, busy, confirmRemoval]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -297,11 +351,19 @@ export function ArtifactTemplateManagerModal({
     }));
   };
 
+  const updateDocument = (key: keyof TemplateFormDraft["document"], value: string) => {
+    setForm((prev) => ({ ...prev, document: { ...prev.document, [key]: value } }));
+  };
+
   const addSection = () => {
-    setForm((prev) => ({
-      ...prev,
-      sections: [...prev.sections, emptySection(prev.sections.length)],
-    }));
+    setForm((prev) => {
+      const keys = new Set(prev.sections.map((s) => s.sectionKey.trim().toUpperCase()));
+      let next = emptySection(prev.sections.length);
+      for (let index = prev.sections.length + 1; keys.has(next.sectionKey); index += 1) {
+        next = emptySection(index);
+      }
+      return { ...prev, sections: [...prev.sections, next] };
+    });
   };
 
   const removeSection = (localId: string) => {
@@ -345,6 +407,10 @@ export function ArtifactTemplateManagerModal({
     if (form.description.trim().length > 1000) {
       return "Mô tả hồ sơ mẫu tối đa 1000 ký tự.";
     }
+    const order = Number(form.document.displayOrder);
+    if (!Number.isInteger(order) || order < 0 || order > 2_147_483_647) {
+      return "Thứ tự hiển thị phải là số nguyên không âm, tối đa 2.147.483.647.";
+    }
     if (form.sections.length === 0) {
       return "Hồ sơ mẫu phải có ít nhất 1 đề mục.";
     }
@@ -379,7 +445,18 @@ export function ArtifactTemplateManagerModal({
       isRequired: s.isRequired,
     }));
 
+  const buildDocumentPayload = (): ArtifactTemplateDocumentPayload => ({
+    category: form.document.category.trim() || undefined,
+    defaultTitle: form.document.defaultTitle.trim() || undefined,
+    issueKeyPrefix: form.document.issueKeyPrefix.trim() || undefined,
+    displayOrder: Number(form.document.displayOrder),
+    skeletonHtmlContent: form.document.skeletonHtmlContent.trim() || undefined,
+    sampleHtmlContent: form.document.sampleHtmlContent.trim() || undefined,
+    checklistJson: form.document.checklistJson.trim() || undefined,
+  });
+
   const handleSave = async (publishAfterSave: boolean) => {
+    if (editorDisabled || (mode !== "create" && !selectedTemplate)) return;
     const errText = validateForm();
     if (errText) {
       setErrorMsg(errText);
@@ -398,6 +475,7 @@ export function ArtifactTemplateManagerModal({
           artifactType: form.artifactType,
           description: form.description.trim() || undefined,
           publishImmediately: publishAfterSave,
+          document: buildDocumentPayload(),
           sections: buildSectionsPayload(),
         });
         toast.success(
@@ -411,8 +489,11 @@ export function ArtifactTemplateManagerModal({
           name: form.name.trim(),
           artifactType: form.artifactType,
           description: form.description.trim() || null,
+          document: buildDocumentPayload(),
           sections: buildSectionsPayload(),
         });
+        const updated = saved;
+        setTemplates((prev) => prev.map((t) => t.id === updated.id ? updated : t));
         if (publishAfterSave) {
           saved = await artifactService.publishTemplate(saved.id);
           toast.success(`Đã cập nhật và ban hành hồ sơ mẫu ${templateDisplayCode(saved)}.`);
@@ -421,10 +502,12 @@ export function ArtifactTemplateManagerModal({
         }
       }
 
+      const result = saved;
+      setTemplates((prev) => sortTemplates([...prev.filter((t) => t.id !== result.id), result]));
+      selectTemplate(saved);
       onCatalogChanged?.();
-      await loadTemplates(saved.id);
 
-      if (publishAfterSave && onAttachToSprint) {
+      if (publishAfterSave && attachSprintNo != null && onAttachToSprint) {
         onAttachToSprint(templateDisplayCode(saved));
         onClose();
       }
@@ -438,6 +521,39 @@ export function ArtifactTemplateManagerModal({
     }
   };
 
+  const handleRemove = async () => {
+    if (!selectedTemplate || !confirmRemoval || selectedStatus === "Archived" || isAttachedLocally || busy) return;
+    setRemoving(true);
+    setErrorMsg(null);
+    try {
+      await artifactService.removeTemplate(selectedTemplate.id);
+      if (selectedStatus === "Published") {
+        const archived: ArtifactTemplateDto = { ...selectedTemplate, status: "Archived" };
+        setTemplates(sortTemplates(templates.map((t) => t.id === archived.id ? archived : t)));
+        selectTemplate(archived);
+        toast.success(`Đã lưu trữ hồ sơ mẫu ${templateDisplayCode(archived)}.`);
+      } else {
+        const remaining = templates.filter((t) => t.id !== selectedTemplate.id);
+        setTemplates(remaining);
+        if (remaining[0]) selectTemplate(remaining[0]);
+        else startCreateBlank();
+        toast.success(`Đã xóa bản nháp ${templateDisplayCode(selectedTemplate)}.`);
+      }
+      onCatalogChanged?.();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Không thể xóa hoặc lưu trữ hồ sơ mẫu.";
+      setErrorMsg(message);
+      toast.error(message);
+    } finally {
+      setConfirmRemoval(false);
+      setRemoving(false);
+    }
+  };
+
+  const requestClose = () => {
+    if (!busy && !confirmRemoval) onClose();
+  };
+
   const inputClass =
     "w-full rounded-xl border border-[#d9e4ec] bg-white px-3 py-2 text-xs text-[#102a43] outline-none focus:border-[#2f638c] disabled:bg-[#f4f7fa] disabled:text-[#486581]";
 
@@ -447,7 +563,7 @@ export function ArtifactTemplateManagerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="artifact-template-manager-title"
-      onClick={onClose}
+      onClick={requestClose}
     >
       <div
         className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#d9e4ec] bg-white shadow-2xl"
@@ -461,16 +577,17 @@ export function ArtifactTemplateManagerModal({
             </span>
             <div>
               <h3 id="artifact-template-manager-title" className="text-sm font-extrabold text-navy">
-                Quản lý &amp; Chỉnh sửa Hồ sơ mẫu (Artifact Templates)
+                Quản lý hồ sơ mẫu
               </h3>
               <p className="text-[11px] text-slate">
-                Tạo mới, chỉnh sửa các đề mục (Sections) cho bản nháp hoặc nhân bản mẫu đã ban hành để tùy chỉnh.
+                Tạo, chỉnh sửa và ban hành mẫu tài liệu cho học viên.
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
+            disabled={busy || confirmRemoval}
             aria-label="Đóng"
             className="grid h-8 w-8 place-items-center rounded-lg text-slate hover:bg-slate-200/60 hover:text-navy cursor-pointer"
           >
@@ -487,6 +604,7 @@ export function ArtifactTemplateManagerModal({
                 type="button"
                 size="sm"
                 onClick={startCreateBlank}
+                disabled={busy || confirmRemoval}
                 className="w-full gap-1.5 text-xs"
               >
                 <Plus size={14} /> Tạo hồ sơ mẫu mới
@@ -517,6 +635,7 @@ export function ArtifactTemplateManagerModal({
                     <button
                       key={tpl.id}
                       type="button"
+                      disabled={busy || confirmRemoval}
                       onClick={() => selectTemplate(tpl)}
                       className={`w-full rounded-xl border p-2.5 text-left transition cursor-pointer ${
                         active
@@ -529,7 +648,7 @@ export function ArtifactTemplateManagerModal({
                           {templateDisplayCode(tpl)}
                         </span>
                         <Badge tone={status === "Published" ? "green" : status === "Draft" ? "amber" : "navy"}>
-                          {status === "Published" ? "Đã ban hành" : status === "Draft" ? "Bản nháp" : "Lưu trữ"}
+                          {STATUS_LABEL[status]}
                         </Badge>
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs font-bold text-navy">{tpl.name}</p>
@@ -546,7 +665,7 @@ export function ArtifactTemplateManagerModal({
           {/* Right: Editor / Detail */}
           <div className="flex min-h-0 flex-col overflow-y-auto p-5">
             {errorMsg && (
-              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+              <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
                 {errorMsg}
               </div>
             )}
@@ -554,9 +673,11 @@ export function ArtifactTemplateManagerModal({
             {isReadOnly && selectedTemplate && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3">
                 <div className="text-xs text-amber-950">
-                  <p className="font-bold">Hồ sơ mẫu này đã ban hành (chỉ xem)</p>
+                  <p className="font-bold">{STATUS_LABEL[selectedStatus]} (chỉ xem)</p>
                   <p className="mt-0.5 text-[11px] text-amber-900/85">
-                    Để giữ nguyên tính nhất quán cho các bài học viên đã nộp, mẫu đã ban hành không sửa trực tiếp. Bạn có thể nhân bản toàn bộ đề mục sang mẫu mới để chỉnh sửa.
+                    {selectedStatus === "Archived"
+                      ? "Mẫu không còn xuất hiện trong danh sách cho học viên hoặc Sprint mới. Bạn có thể nhân bản mẫu để dùng lại."
+                      : "Mẫu đã ban hành không sửa trực tiếp để giữ nguyên cấu trúc cho học viên. Bạn có thể nhân bản mẫu để chỉnh sửa."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -564,15 +685,17 @@ export function ArtifactTemplateManagerModal({
                     type="button"
                     size="sm"
                     onClick={startCloneFromSelected}
+                    disabled={busy || confirmRemoval}
                     className="gap-1.5 text-xs"
                   >
                     <Copy size={13} /> Nhân bản &amp; chỉnh sửa các mục
                   </Button>
-                  {attachSprintNo && onAttachToSprint && (
+                  {selectedStatus === "Published" && attachSprintNo != null && onAttachToSprint && (
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
+                      disabled={busy || confirmRemoval}
                       onClick={() => {
                         onAttachToSprint(templateDisplayCode(selectedTemplate));
                         onClose();
@@ -590,7 +713,7 @@ export function ArtifactTemplateManagerModal({
               <label className="block text-xs font-bold text-navy">
                 Mã hồ sơ mẫu *
                 <input
-                  disabled={mode !== "create"}
+                  disabled={mode !== "create" || editorDisabled}
                   maxLength={60}
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
@@ -602,7 +725,7 @@ export function ArtifactTemplateManagerModal({
               <label className="block text-xs font-bold text-navy">
                 Loại tài liệu BA *
                 <select
-                  disabled={isReadOnly}
+                  disabled={editorDisabled}
                   value={form.artifactType}
                   onChange={(e) => setForm({ ...form, artifactType: e.target.value })}
                   className={`${inputClass} mt-1`}
@@ -619,7 +742,7 @@ export function ArtifactTemplateManagerModal({
             <label className="mt-3 block text-xs font-bold text-navy">
               Tên hồ sơ mẫu *
               <input
-                disabled={isReadOnly}
+                disabled={editorDisabled}
                 maxLength={200}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -631,7 +754,7 @@ export function ArtifactTemplateManagerModal({
             <label className="mt-3 block text-xs font-bold text-navy">
               Mô tả mục đích sử dụng
               <textarea
-                disabled={isReadOnly}
+                disabled={editorDisabled}
                 rows={2}
                 maxLength={1000}
                 value={form.description}
@@ -640,6 +763,54 @@ export function ArtifactTemplateManagerModal({
                 className={`${inputClass} mt-1`}
               />
             </label>
+
+            <details className="mt-4 rounded-lg border border-slate/20 px-3 py-2">
+              <summary className="cursor-pointer text-xs font-bold text-navy">Nội dung tài liệu nâng cao (tùy chọn)</summary>
+              <p className="mt-2 text-xs text-slate">
+                Nếu không nhập khung HTML hoặc checklist, trình soạn thảo sẽ tạo từ các đề mục bên dưới.
+              </p>
+              <section className="mt-3 grid gap-3 sm:grid-cols-2" aria-label="Thông tin tài liệu">
+                {DOCUMENT_TEXT_FIELDS.map(({ key, label, maxLength }) => (
+                  <label key={key} className="block text-xs font-bold text-navy">
+                    {label}
+                    <input
+                      disabled={editorDisabled}
+                      maxLength={maxLength}
+                      value={form.document[key]}
+                      onChange={(e) => updateDocument(key, e.target.value)}
+                      className={`${inputClass} mt-1`}
+                    />
+                  </label>
+                ))}
+                <label className="block text-xs font-bold text-navy">
+                  Thứ tự hiển thị
+                  <input
+                    type="number"
+                    min={0}
+                    max={2_147_483_647}
+                    disabled={editorDisabled}
+                    value={form.document.displayOrder}
+                    onChange={(e) => updateDocument("displayOrder", e.target.value)}
+                    className={`${inputClass} mt-1`}
+                  />
+                </label>
+              </section>
+              {DOCUMENT_CONTENT_FIELDS.map(({ key, label, placeholder }) => (
+                <label key={key} className="mt-3 block text-xs font-bold text-navy">
+                  {label}
+                  <textarea
+                    disabled={editorDisabled}
+                    rows={4}
+                    spellCheck={false}
+                    maxLength={250_000}
+                    value={form.document[key]}
+                    placeholder={placeholder}
+                    onChange={(e) => updateDocument(key, e.target.value)}
+                    className={`${inputClass} mt-1 font-mono`}
+                  />
+                </label>
+              ))}
+            </details>
 
             {/* Sections list */}
             <div className="mt-5">
@@ -658,6 +829,7 @@ export function ArtifactTemplateManagerModal({
                     size="sm"
                     variant="secondary"
                     onClick={addSection}
+                    disabled={editorDisabled}
                     className="gap-1 text-xs"
                   >
                     <Plus size={13} /> Thêm mục
@@ -683,7 +855,7 @@ export function ArtifactTemplateManagerModal({
                         <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#d9e4ec] bg-white px-2 py-1 text-[11px] font-semibold text-navy">
                           <input
                             type="checkbox"
-                            disabled={isReadOnly}
+                            disabled={editorDisabled}
                             checked={sec.isRequired}
                             onChange={(e) =>
                               updateSection(sec.localId, { isRequired: e.target.checked })
@@ -695,7 +867,7 @@ export function ArtifactTemplateManagerModal({
                           <>
                             <button
                               type="button"
-                              disabled={idx === 0}
+                              disabled={editorDisabled || idx === 0}
                               onClick={() => moveSection(idx, -1)}
                               title="Đưa lên"
                               className="rounded-lg border border-[#d9e4ec] bg-white p-1 text-slate hover:text-navy disabled:opacity-40 cursor-pointer"
@@ -704,7 +876,7 @@ export function ArtifactTemplateManagerModal({
                             </button>
                             <button
                               type="button"
-                              disabled={idx === form.sections.length - 1}
+                              disabled={editorDisabled || idx === form.sections.length - 1}
                               onClick={() => moveSection(idx, 1)}
                               title="Đưa xuống"
                               className="rounded-lg border border-[#d9e4ec] bg-white p-1 text-slate hover:text-navy disabled:opacity-40 cursor-pointer"
@@ -713,6 +885,7 @@ export function ArtifactTemplateManagerModal({
                             </button>
                             <button
                               type="button"
+                              disabled={editorDisabled || form.sections.length <= 1}
                               onClick={() => removeSection(sec.localId)}
                               title="Xóa mục"
                               className="rounded-lg border border-rose-200 bg-white p-1 text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -728,7 +901,7 @@ export function ArtifactTemplateManagerModal({
                       <label className="block text-[11px] font-semibold text-slate">
                         Mã mục *
                         <input
-                          disabled={isReadOnly}
+                          disabled={editorDisabled}
                           maxLength={80}
                           value={sec.sectionKey}
                           onChange={(e) =>
@@ -741,7 +914,7 @@ export function ArtifactTemplateManagerModal({
                       <label className="block text-[11px] font-semibold text-slate">
                         Tiêu đề đề mục *
                         <input
-                          disabled={isReadOnly}
+                          disabled={editorDisabled}
                           maxLength={200}
                           value={sec.title}
                           onChange={(e) => updateSection(sec.localId, { title: e.target.value })}
@@ -754,7 +927,7 @@ export function ArtifactTemplateManagerModal({
                     <label className="mt-2.5 block text-[11px] font-semibold text-slate">
                       Hướng dẫn / gợi ý cho học viên
                       <textarea
-                        disabled={isReadOnly}
+                        disabled={editorDisabled}
                         rows={2}
                         maxLength={2000}
                         value={sec.instructions}
@@ -772,26 +945,63 @@ export function ArtifactTemplateManagerModal({
           </div>
         </div>
 
+        {confirmRemoval && selectedTemplate && (
+          <section aria-label={removalLabel} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/20 bg-rose-50 px-5 py-3">
+            <p className="text-xs text-rose-800" role="status">
+              {selectedStatus === "Draft"
+                ? `Xóa vĩnh viễn bản nháp ${templateDisplayCode(selectedTemplate)}?`
+                : `Lưu trữ ${templateDisplayCode(selectedTemplate)} và ẩn khỏi danh sách mẫu cho học viên và Sprint mới?`}
+            </p>
+            <Button type="button" size="sm" variant="secondary" disabled={removing} onClick={() => setConfirmRemoval(false)} autoFocus>
+              Hủy
+            </Button>
+            <Button type="button" size="sm" variant="danger" disabled={removing} onClick={() => void handleRemove()}>
+              {removing && <Loader2 size={13} className="animate-spin" />}
+              {removalLabel}
+            </Button>
+          </section>
+        )}
+
         {/* Footer actions */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e9ef] bg-[#f8fafc] px-5 py-3">
           <p className="text-[11px] text-slate">
             {mode === "create"
               ? "Đang soạn hồ sơ mẫu mới."
               : selectedTemplate
-                ? `Đang xem ${templateDisplayCode(selectedTemplate)} (${selectedStatus === "Published" ? "Đã ban hành" : "Bản nháp"}).`
+                ? `Đang xem ${templateDisplayCode(selectedTemplate)} (${STATUS_LABEL[selectedStatus]}).`
                 : ""}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="secondary" onClick={onClose}>
+            {selectedTemplate && selectedStatus !== "Archived" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                disabled={busy || confirmRemoval}
+                onClick={() => {
+                  if (isAttachedLocally) {
+                    const message = "Mẫu đang gắn với một Sprint trong kịch bản này. Hãy gỡ mẫu và lưu kịch bản trước.";
+                    setErrorMsg(message);
+                    toast.error(message);
+                    return;
+                  }
+                  setErrorMsg(null);
+                  setConfirmRemoval(true);
+                }}
+              >
+                <Trash2 size={13} /> {removalLabel}
+              </Button>
+            )}
+            <Button type="button" size="sm" variant="secondary" disabled={busy || confirmRemoval} onClick={requestClose}>
               Đóng
             </Button>
-            {!isReadOnly && (
+            {!isReadOnly && (mode === "create" || selectedTemplate) && (
               <>
                 <Button
                   type="button"
                   size="sm"
                   variant="secondary"
-                  disabled={saving || publishing}
+                  disabled={editorDisabled}
                   onClick={() => void handleSave(false)}
                   className="gap-1.5 text-xs"
                 >
@@ -801,7 +1011,7 @@ export function ArtifactTemplateManagerModal({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={saving || publishing}
+                  disabled={editorDisabled}
                   onClick={() => void handleSave(true)}
                   className="gap-1.5 text-xs"
                 >

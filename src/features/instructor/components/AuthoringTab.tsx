@@ -1592,7 +1592,7 @@ export function AuthoringTab({
               onClick={() => setTemplateManager({ open: true })}
               className="gap-1.5 text-xs"
             >
-              <FileText size={14} /> Hồ sơ mẫu
+              <FileText size={14} /> Quản lý hồ sơ mẫu
             </Button>
             <Button type="button" size="sm" onClick={beginCreateScenario} className="gap-1.5 text-xs">
               <Plus size={14} /> Tạo kịch bản mới
@@ -3030,6 +3030,7 @@ export function AuthoringTab({
         open={templateManager.open}
         initialCode={templateManager.initialCode}
         startInCreate={templateManager.startInCreate}
+        sprintTemplateCodes={templateManager.open ? sprints.flatMap((s) => s.templateCodes) : undefined}
         attachSprintNo={
           templateManager.attachSprintIdx != null
             ? sprints[templateManager.attachSprintIdx]?.sprintNo

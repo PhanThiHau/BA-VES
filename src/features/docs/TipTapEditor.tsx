@@ -437,14 +437,14 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only seed at mount
   }, []);
 
-  // Load DEL-01..DEL-08 templates from API (no FE mock)
+  // Load the published document catalog from the API.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         setTemplatesLoading(true);
         setTemplatesError(null);
-        const apiTemplates = await artifactService.getTemplates();
+        const apiTemplates = await artifactService.getTemplates("Published");
         const mapped = sortDocTemplates(apiTemplates.map(mapArtifactTemplateToDocTemplate));
         if (cancelled) return;
         setDocTemplates(mapped);

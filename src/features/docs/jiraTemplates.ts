@@ -18,6 +18,7 @@ export interface JiraDocTemplate {
   htmlContent: string; // Sample HTML from API
   skeletonHtmlContent: string; // Scaffold HTML from API
   checklist: TemplateChecklistItem[];
+  displayOrder?: number;
 }
 
 export interface BuildingBlockItem {

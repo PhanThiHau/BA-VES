@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import type { ArtifactTemplateDto } from "../../services/artifactService";
 import type { JiraDocTemplate, TemplateChecklistItem } from "./jiraTemplates";
 
@@ -22,7 +23,7 @@ function parseChecklist(raw: string | null | undefined): TemplateChecklistItem[]
       title: String(item.title ?? `Section ${index + 1}`),
       description: String(item.description ?? ""),
       rubricHint: String(item.rubricHint ?? ""),
-      snippetHtml: String(item.snippetHtml ?? ""),
+      snippetHtml: sanitizeTemplateHtml(String(item.snippetHtml ?? "")),
     }));
   } catch {
     return [];
@@ -35,7 +36,7 @@ function checklistFromSections(template: ArtifactTemplateDto): TemplateChecklist
     title: section.title,
     description: section.instructions ?? "",
     rubricHint: "",
-    snippetHtml: `<h2>${section.title}</h2><p>${section.instructions ?? ""}</p>`,
+    snippetHtml: `<h2>${escapeSectionHtml(section.title)}</h2><p>${escapeSectionHtml(section.instructions ?? "")}</p>`,
   }));
 }
 
@@ -56,10 +57,17 @@ export function repairMojibake(text: string | null | undefined): string {
 }
 
 function normalizeTemplateHtml(html: string): string {
-  return repairMojibake(html)
+  return sanitizeTemplateHtml(repairMojibake(html)
     .replace(/â€¢/g, "&bull;")
     .replace(/\u2022/g, "&bull;")
-    .replace(/\s+-\s*<\/h1>/gi, "</h1>");
+    .replace(/\s+-\s*<\/h1>/gi, "</h1>"));
+}
+
+function sanitizeTemplateHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ["style", "form", "input", "button"],
+  });
 }
 
 function escapeSectionHtml(text: string): string {
@@ -104,14 +112,18 @@ export function mapArtifactTemplateToDocTemplate(template: ArtifactTemplateDto):
     summary: repairMojibake(template.description || ""),
     issueKeyPrefix: template.issueKeyPrefix || code.replace("DEL-", ""),
     defaultTitle: repairMojibake(template.defaultTitle || template.name),
+    displayOrder: template.displayOrder,
     htmlContent: normalizeTemplateHtml(template.sampleHtmlContent || fallbackHtml),
     skeletonHtmlContent: normalizeTemplateHtml(
-      template.skeletonHtmlContent || template.sampleHtmlContent || fallbackHtml
+      template.skeletonHtmlContent || fallbackHtml || template.sampleHtmlContent || ""
     ),
     checklist: checklist.length > 0 ? checklist : checklistFromSections(template),
   };
 }
 
 export function sortDocTemplates(templates: JiraDocTemplate[]): JiraDocTemplate[] {
-  return [...templates].sort((a, b) => a.templateCode.localeCompare(b.templateCode, "en"));
+  return [...templates].sort((a, b) =>
+    (a.displayOrder || Number.MAX_SAFE_INTEGER) - (b.displayOrder || Number.MAX_SAFE_INTEGER) ||
+    a.templateCode.localeCompare(b.templateCode, "en")
+  );
 }

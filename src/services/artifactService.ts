@@ -77,12 +77,23 @@ export interface SubmissionDto {
   submittedAt: string;
 }
 
+export interface ArtifactTemplateDocumentPayload {
+  category?: string;
+  defaultTitle?: string;
+  issueKeyPrefix?: string;
+  displayOrder: number;
+  skeletonHtmlContent?: string;
+  sampleHtmlContent?: string;
+  checklistJson?: string;
+}
+
 export interface CreateArtifactTemplatePayload {
   code: string;
   name: string;
   artifactType: number | string;
   description?: string;
   publishImmediately?: boolean;
+  document?: ArtifactTemplateDocumentPayload;
   sections: {
     sectionKey: string;
     title: string;
@@ -96,6 +107,7 @@ export interface UpdateArtifactTemplatePayload {
   name: string;
   artifactType: number | string;
   description?: string | null;
+  document?: ArtifactTemplateDocumentPayload;
   sections: {
     sectionKey: string;
     title: string;
@@ -117,8 +129,9 @@ export interface FreezeVersionPayload {
 
 export const artifactService = {
   // 1. Quản lý Artifact Templates
-  async getTemplates(): Promise<ArtifactTemplateDto[]> {
-    return apiClient.get<ArtifactTemplateDto[]>("/api/artifact-templates");
+  async getTemplates(status?: "Draft" | "Published" | "Archived"): Promise<ArtifactTemplateDto[]> {
+    const query = status ? `?status=${status}` : "";
+    return apiClient.get<ArtifactTemplateDto[]>(`/api/artifact-templates${query}`);
   },
 
   async getTemplateById(id: number): Promise<ArtifactTemplateDto> {
@@ -136,6 +149,10 @@ export const artifactService = {
 
   async publishTemplate(id: number): Promise<ArtifactTemplateDto> {
     return apiClient.post<ArtifactTemplateDto>(`/api/artifact-templates/${id}/publish`);
+  },
+
+  async removeTemplate(id: number): Promise<void> {
+    return apiClient.delete<void>(`/api/artifact-templates/${id}`);
   },
 
   // 2. Artifacts trong phiên làm việc (Session Artifacts)
