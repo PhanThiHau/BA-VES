@@ -37,11 +37,13 @@ import { AdminAuthoringTab } from "./components/AdminAuthoringTab";
 import { AdminDomainsTab } from "./components/AdminDomainsTab";
 import { AdminBabokTab } from "./components/AdminBabokTab";
 import { AdminPaymentsTab } from "./components/AdminPaymentsTab";
+import { ArtifactTemplateTab } from "../templates/ArtifactTemplateTab";
 
-type AdminTabId = "overview" | "authoring" | "users" | "domains" | "babok" | "payments";
+type AdminTabId = "overview" | "authoring" | "templates" | "users" | "domains" | "babok" | "payments";
 const VALID_ADMIN_TABS: AdminTabId[] = [
   "overview",
   "authoring",
+  "templates",
   "users",
   "domains",
   "babok",
@@ -388,6 +390,7 @@ export function AdminPage() {
       )}
 
       {currentTab === "authoring" && <AdminAuthoringTab />}
+      <ArtifactTemplateTab active={currentTab === "templates"} />
 
       {currentTab === "users" && (
         <div className="space-y-4">

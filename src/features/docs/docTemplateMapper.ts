@@ -56,14 +56,14 @@ export function repairMojibake(text: string | null | undefined): string {
   }
 }
 
-function normalizeTemplateHtml(html: string): string {
+export function normalizeTemplateHtml(html: string): string {
   return sanitizeTemplateHtml(repairMojibake(html)
     .replace(/â€¢/g, "&bull;")
     .replace(/\u2022/g, "&bull;")
     .replace(/\s+-\s*<\/h1>/gi, "</h1>"));
 }
 
-function sanitizeTemplateHtml(html: string): string {
+export function sanitizeTemplateHtml(html: string): string {
   return DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ["style", "form", "input", "button"],
@@ -113,7 +113,7 @@ export function mapArtifactTemplateToDocTemplate(template: ArtifactTemplateDto):
     issueKeyPrefix: template.issueKeyPrefix || code.replace("DEL-", ""),
     defaultTitle: repairMojibake(template.defaultTitle || template.name),
     displayOrder: template.displayOrder,
-    htmlContent: normalizeTemplateHtml(template.sampleHtmlContent || fallbackHtml),
+    htmlContent: normalizeTemplateHtml(template.sampleHtmlContent || template.skeletonHtmlContent || fallbackHtml),
     skeletonHtmlContent: normalizeTemplateHtml(
       template.skeletonHtmlContent || fallbackHtml || template.sampleHtmlContent || ""
     ),

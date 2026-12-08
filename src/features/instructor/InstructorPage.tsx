@@ -29,9 +29,10 @@ import { OverviewTab } from "./components/OverviewTab";
 import { AuthoringTab } from "./components/AuthoringTab";
 import { CohortAssignmentTab } from "./components/CohortAssignmentTab";
 import { CompetencyAnalyticsTab } from "./components/CompetencyAnalyticsTab";
+import { ArtifactTemplateTab } from "../templates/ArtifactTemplateTab";
 
-type TabId = "overview" | "authoring" | "cohorts" | "analytics";
-const VALID_TABS: TabId[] = ["overview", "authoring", "cohorts", "analytics"];
+type TabId = "overview" | "authoring" | "templates" | "cohorts" | "analytics";
+const VALID_TABS: TabId[] = ["overview", "authoring", "templates", "cohorts", "analytics"];
 
 function authoringStatus(reviewState: string | undefined, hasPublished: boolean): ScenarioVersion["status"] {
   if (reviewState === "PendingReview") return "Chờ duyệt";
@@ -457,6 +458,8 @@ export function InstructorPage() {
           onSubmitForReview={handleSubmitForReview}
         />
       )}
+
+      <ArtifactTemplateTab active={activeTab === "templates"} />
 
       {activeTab === "cohorts" && (
         <CohortAssignmentTab

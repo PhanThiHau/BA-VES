@@ -105,6 +105,7 @@ const PORTAL_TAB_SLUGS: Record<PortalRole, Record<string, string>> = {
   admin: {
     overview: "",
     authoring: "scenarios",
+    templates: "templates",
     users: "users",
     domains: "domains",
     babok: "babok",
@@ -120,6 +121,7 @@ const PORTAL_TAB_SLUGS: Record<PortalRole, Record<string, string>> = {
   instructor: {
     overview: "",
     authoring: "scenarios",
+    templates: "templates",
     cohorts: "cohorts",
     analytics: "analytics",
   },
@@ -130,6 +132,7 @@ const PORTAL_SLUG_TO_TAB: Record<PortalRole, Record<string, string>> = {
     overview: "overview",
     scenarios: "authoring",
     authoring: "authoring",
+    templates: "templates",
     users: "users",
     domains: "domains",
     babok: "babok",
@@ -147,6 +150,7 @@ const PORTAL_SLUG_TO_TAB: Record<PortalRole, Record<string, string>> = {
     overview: "overview",
     scenarios: "authoring",
     authoring: "authoring",
+    templates: "templates",
     cohorts: "cohorts",
     review: "cohorts",
     analytics: "analytics",

@@ -7,6 +7,7 @@ import {
   CalendarCheck2,
   ClipboardCheck,
   CreditCard,
+  FileText,
   GraduationCap,
   Layers3,
   LayoutDashboard,
@@ -90,6 +91,7 @@ const instructorMenuItems: Array<{
 }> = [
   { tab: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { tab: "authoring", label: "Kịch bản mô phỏng", icon: Layers3 },
+  { tab: "templates", label: "Hồ sơ mẫu", icon: FileText },
   { tab: "cohorts", label: "Lớp học", icon: Users },
   { tab: "analytics", label: "Bảng điểm", icon: BarChart3 },
 ];
@@ -103,6 +105,7 @@ const adminMenuItems: Array<{
 }> = [
   { tab: "overview", label: "Tổng quan hệ thống", icon: LayoutDashboard },
   { tab: "authoring", label: "Kịch bản hệ thống", icon: Layers3 },
+  { tab: "templates", label: "Hồ sơ mẫu", icon: FileText },
   { tab: "users", label: "Tài khoản & Phân quyền", icon: Users },
   { tab: "domains", label: "Lĩnh vực & Ứng dụng", icon: AppWindow },
   { tab: "babok", label: "Khung chuẩn BABOK", icon: BookOpenCheck },
