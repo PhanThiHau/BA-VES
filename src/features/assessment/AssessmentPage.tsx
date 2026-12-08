@@ -5,7 +5,6 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { AppToast, type ToastTone } from "../../components/ui/AppToast";
-import { PageHeader } from "../../components/common/PageHeader";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 import type { RouteKey } from "../../types/models";
 import { useApp } from "../../contexts/AppContext";
@@ -680,69 +679,62 @@ export function AssessmentPage({
         <AppToast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />
       )}
       {!embedded ? (
-        <PageHeader
-          eyebrow="Bước 5/5 · Đánh giá & Chấm điểm năng lực (Assessment & Debrief)"
-          title="Báo cáo Đánh giá Năng lực Thực chiến"
-          description="Đo lường năng lực hành vi thực tế qua biên bản phỏng vấn, quyết định xử lý tình huống và chất lượng hồ sơ bàn giao theo chuẩn BABOK® v3."
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="secondary"
-                onClick={() => navigate("artifacts")}
-                className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
-              >
-                <ArrowLeft size={14} /> Xem lại Hồ sơ BA
-              </Button>
-              <Button
-                onClick={handleReEvaluate}
-                disabled={isEvaluating || loading || !canRunAiGrade || Boolean(accessError) || !submissionId}
-                title={
-                  canRunAiGrade
-                    ? "Chạy AI chấm điểm BABOK"
-                    : gradeReadiness.reason || "Hoàn thành mọi sprint và nộp đủ docs trước"
-                }
-                className="gap-2 bg-navy text-xs font-semibold hover:bg-navy-light text-white shadow-sm disabled:opacity-50"
-              >
-                {isEvaluating ? <Loader2 size={15} className="animate-spin" /> : <RefreshCcw size={15} />}
-                {isEvaluating ? "Đang chấm điểm AI..." : "Chạy AI Chấm điểm"}
-              </Button>
-              <Button
-                onClick={handleRequestHumanReview}
-                disabled={isRequestingReview || Boolean(accessError) || !submissionId || !canRunAiGrade}
-                title={
-                  canRunAiGrade
-                    ? "Gửi hồ sơ để Chuyên gia BA thẩm định"
-                    : gradeReadiness.reason || "Hoàn thành Review Sprint và nộp đủ tài liệu trước khi gửi Chuyên gia"
-                }
-                variant="secondary"
-                className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30 disabled:opacity-50"
-              >
-                {isRequestingReview ? <Loader2 size={15} className="animate-spin" /> : <ClipboardCheck size={15} />}
-                Gửi Chuyên gia
-              </Button>
-              <Button
-                onClick={() => navigate("booking")}
-                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
-              >
-                <MessageSquare size={14} /> Đặt lịch Cố vấn 1-on-1
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={exportPdf}
-                disabled={!report && !aiFeedback}
-                className="gap-2 border-slate/20 text-xs font-semibold text-navy"
-              >
-                <Download size={15} /> Xuất báo cáo PDF
-              </Button>
-              <Button
-                onClick={() => navigate("progress")}
-                className="gap-2 bg-brass text-navy-deep text-xs font-bold hover:bg-brass-light shadow-sm"
-              >
-                <BarChart3 size={15} /> Hồ sơ năng lực BABOK <ArrowRight size={14} />
-              </Button>
-            </div>
-          }
-        />
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => navigate("artifacts")}
+            className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
+          >
+            <ArrowLeft size={14} /> Xem lại Hồ sơ BA
+          </Button>
+          <Button
+            onClick={handleReEvaluate}
+            disabled={isEvaluating || loading || !canRunAiGrade || Boolean(accessError) || !submissionId}
+            title={
+              canRunAiGrade
+                ? "Chạy AI chấm điểm BABOK"
+                : gradeReadiness.reason || "Hoàn thành mọi sprint và nộp đủ docs trước"
+            }
+            className="gap-2 bg-navy text-xs font-semibold hover:bg-navy-light text-white shadow-sm disabled:opacity-50"
+          >
+            {isEvaluating ? <Loader2 size={15} className="animate-spin" /> : <RefreshCcw size={15} />}
+            {isEvaluating ? "Đang chấm điểm AI..." : "Chạy AI Chấm điểm"}
+          </Button>
+          <Button
+            onClick={handleRequestHumanReview}
+            disabled={isRequestingReview || Boolean(accessError) || !submissionId || !canRunAiGrade}
+            title={
+              canRunAiGrade
+                ? "Gửi hồ sơ để Chuyên gia BA thẩm định"
+                : gradeReadiness.reason || "Hoàn thành Review Sprint và nộp đủ tài liệu trước khi gửi Chuyên gia"
+            }
+            variant="secondary"
+            className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30 disabled:opacity-50"
+          >
+            {isRequestingReview ? <Loader2 size={15} className="animate-spin" /> : <ClipboardCheck size={15} />}
+            Gửi Chuyên gia
+          </Button>
+          <Button
+            onClick={() => navigate("booking")}
+            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+          >
+            <MessageSquare size={14} /> Đặt lịch Cố vấn 1-on-1
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={exportPdf}
+            disabled={!report && !aiFeedback}
+            className="gap-2 border-slate/20 text-xs font-semibold text-navy"
+          >
+            <Download size={15} /> Xuất báo cáo PDF
+          </Button>
+          <Button
+            onClick={() => navigate("progress")}
+            className="gap-2 bg-brass text-navy-deep text-xs font-bold hover:bg-brass-light shadow-sm"
+          >
+            <BarChart3 size={15} /> Hồ sơ năng lực BABOK <ArrowRight size={14} />
+          </Button>
+        </div>
       ) : (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>

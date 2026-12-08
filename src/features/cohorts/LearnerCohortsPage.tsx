@@ -226,50 +226,34 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="rounded-3xl bg-gradient-to-r from-[#0F2B46] via-[#153A5E] to-[#1E4D7B] p-6 sm:p-8 text-white shadow-lg">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-sky-200">
-              <GraduationCap className="h-4 w-4" />
-              Kết nối Giảng viên & Lớp học
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Lớp học & Giảng viên Hướng dẫn
-            </h1>
-            <p className="text-sm text-slate-200 leading-relaxed">
-              Tìm kiếm lớp học của giảng viên hoặc nhập mã lớp (Cohort Code) để gửi yêu cầu tham
-              gia, nhận bài tập tình huống BA thực chiến và được giảng viên chấm điểm chuyên sâu.
-            </p>
+      <div className="rounded-3xl bg-gradient-to-r from-[#0F2B46] via-[#153A5E] to-[#1E4D7B] p-5 sm:p-6 text-white shadow-lg">
+        <form
+          onSubmit={handleJoinByCode}
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200 shrink-0">
+            <KeyRound className="h-4 w-4" />
+            Tham gia nhanh bằng Mã lớp học
           </div>
+          <div className="flex flex-1 sm:max-w-md gap-2">
+            <input
+              type="text"
+              value={classCodeInput}
+              onChange={(e) => setClassCodeInput(e.target.value)}
+              placeholder="VD: BA-2026-K1..."
+              className="flex-1 rounded-xl bg-white/95 px-3.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+            />
+            <button
+              type="submit"
+              disabled={joiningByCode || !classCodeInput.trim()}
+              className="rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shrink-0"
+            >
+              {joiningByCode ? "Đang gửi..." : "Gửi yêu cầu"}
+            </button>
+          </div>
+        </form>
 
-          <form
-            onSubmit={handleJoinByCode}
-            className="w-full lg:w-96 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 space-y-3"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-200">
-              <KeyRound className="h-4 w-4" />
-              Tham gia nhanh bằng Mã lớp học
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={classCodeInput}
-                onChange={(e) => setClassCodeInput(e.target.value)}
-                placeholder="VD: BA-2026-K1..."
-                className="flex-1 rounded-xl bg-white/95 px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
-              />
-              <button
-                type="submit"
-                disabled={joiningByCode || !classCodeInput.trim()}
-                className="rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 px-4 py-2.5 text-xs font-bold text-white transition cursor-pointer shrink-0"
-              >
-                {joiningByCode ? "Đang gửi..." : "Gửi yêu cầu"}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-3 pt-4 border-t border-white/10 text-xs">
+        <div className="mt-4 flex flex-wrap gap-3 text-xs">
           <div className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2">
             <Users className="h-4 w-4 text-emerald-300" />
             <span>Đã tham gia chính thức:</span>

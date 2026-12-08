@@ -3,7 +3,6 @@ import { ArrowRight, Clock3, Filter, Loader2, Search } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { PageHeader } from "../../components/common/PageHeader";
 import {
   catalogService,
   type ApplicationItem,
@@ -217,13 +216,6 @@ export function ScenarioLibraryPage({
 
   return (
     <>
-      {!embedded && (
-        <PageHeader
-          eyebrow="Thư viện kịch bản · BABOK® v3 Practice"
-          title="Kịch bản mô phỏng doanh nghiệp"
-          description="Lựa chọn bối cảnh doanh nghiệp thực tế từ Database để rèn luyện kỹ năng khơi gợi yêu cầu, phân tích xung đột và lập tài liệu chuẩn quốc tế."
-        />
-      )}
 
       {!hideFilters && (
         <Card className="mt-2 p-2.5 sm:p-3 border-slate/15 bg-white shadow-2xs">

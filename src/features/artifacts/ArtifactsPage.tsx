@@ -8,7 +8,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -93,7 +92,6 @@ interface Deliverable {
 export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const {
     currentSessionId,
-    currentScenarioTitle,
     setActiveDocTarget,
     setCurrentSubmissionId,
     setCurrentSessionStatus,
@@ -419,62 +417,51 @@ export function ArtifactsPage({ navigate }: { navigate: (route: RouteKey) => voi
     }
   };
 
-  const headerDesc = currentSessionId
-    ? `Hồ sơ gắn với kịch bản «${currentScenarioTitle || "Đang thực hành"}» · Phiên #${currentSessionId}. Không dùng chung dữ liệu với kịch bản khác.`
-    : "Chưa chọn phiên thực hành. Hãy mở một kịch bản trong Thư viện để đồng bộ gói tài liệu bàn giao.";
-
   return (
     <div className="w-full pb-6">
-      <PageHeader
-        eyebrow="Bước 4/5 · Sản phẩm bàn giao BA (Artifacts & Deliverables)"
-        title="Bộ tài liệu bàn giao (Hồ sơ bàn giao BA)"
-        description={headerDesc}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              onClick={() => void handleFinalSubmit()}
-              disabled={isFinalSubmitting || !currentSessionId}
-              title={
-                isWorkspaceReadOnly
-                  ? "Phiên đã nghiệm thu — mở báo cáo Nghiệm thu"
-                  : readiness.ready
-                    ? "Chốt hoàn tất phiên và chuyển sang Nghiệm thu AI BABOK & Chuyên gia"
-                    : readiness.reason || "Cần nộp đủ tài liệu bắt buộc và hoàn tất Review Sprint"
-              }
-              className={classNames(
-                "gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-60",
-                isWorkspaceReadOnly
-                  ? "bg-navy hover:bg-navy-light"
-                  : "bg-emerald-600 hover:bg-emerald-700"
-              )}
-            >
-              {isFinalSubmitting ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : (
-                <ClipboardCheck size={15} />
-              )}
-              {isWorkspaceReadOnly
-                ? "Xem báo cáo Nghiệm thu →"
-                : isFinalSubmitting
-                  ? "Đang chốt nghiệm thu..."
-                  : "Nộp bài nghiệm thu (Final Submit)"}
-            </Button>
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          type="button"
+          onClick={() => void handleFinalSubmit()}
+          disabled={isFinalSubmitting || !currentSessionId}
+          title={
+            isWorkspaceReadOnly
+              ? "Phiên đã nghiệm thu — mở báo cáo Nghiệm thu"
+              : readiness.ready
+                ? "Chốt hoàn tất phiên và chuyển sang Nghiệm thu AI BABOK & Chuyên gia"
+                : readiness.reason || "Cần nộp đủ tài liệu bắt buộc và hoàn tất Review Sprint"
+          }
+          className={classNames(
+            "gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-60",
+            isWorkspaceReadOnly
+              ? "bg-navy hover:bg-navy-light"
+              : "bg-emerald-600 hover:bg-emerald-700"
+          )}
+        >
+          {isFinalSubmitting ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <ClipboardCheck size={15} />
+          )}
+          {isWorkspaceReadOnly
+            ? "Xem báo cáo Nghiệm thu →"
+            : isFinalSubmitting
+              ? "Đang chốt nghiệm thu..."
+              : "Nộp bài nghiệm thu (Final Submit)"}
+        </Button>
 
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => navigate("docs")}
-              className="gap-1.5 rounded-xl border-slate/20 bg-white px-4 py-2 text-xs font-semibold text-navy hover:bg-mist/30"
-            >
-              <FileEdit size={15} /> Soạn Docs
-            </Button>
-          </div>
-        }
-      />
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => navigate("docs")}
+          className="gap-1.5 rounded-xl border-slate/20 bg-white px-4 py-2 text-xs font-semibold text-navy hover:bg-mist/30"
+        >
+          <FileEdit size={15} /> Soạn Docs
+        </Button>
+      </div>
 
       {/* Clean 2-tab bar */}
-      <div className="mt-3 mb-5 flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-slate/15 bg-white p-1.5 shadow-2xs">
+      <div className="mb-5 flex shrink-0 flex-wrap items-center gap-1.5 rounded-2xl border border-slate/15 bg-white p-1.5 shadow-2xs">
         {tabs.map((item) => (
           <button
             key={item}

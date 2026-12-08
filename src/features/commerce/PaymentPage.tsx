@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -672,40 +671,33 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
 
   return (
     <>
-      <PageHeader
-        eyebrow="BA-VES Commerce · Learner packs"
-        title="Gói mô phỏng 1–4 & Credits Expert"
-        description="Gói 1 mua theo kịch bản (AI). Gói 2–4 mở rộng Application → Industry → All, kèm lượt Expert khan hiếm. Add-on Expert khi cần thêm."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              className="relative gap-1.5 text-xs font-bold text-white"
-              onClick={() => {
-                setActiveTab("cart");
-                navigateToPath(`${ROUTES.payment}?tab=cart`, { replace: true });
-              }}
-            >
-              <ShoppingCart size={13} />
-              <span>Giỏ hàng</span>
-              {cartCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white shadow-sm ring-2 ring-white">
-                  {cartCount}
-                </span>
-              )}
-            </Button>
-            <Button
-              onClick={() => void loadAllData()}
-              disabled={isLoading}
-              variant="secondary"
-              className="gap-1.5 border-navy/25 bg-white text-xs font-bold text-navy hover:bg-navy/5"
-            >
-              <RefreshCcw size={13} className={isLoading ? "animate-spin" : ""} />
-              Làm mới
-            </Button>
-          </div>
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="primary"
+          className="relative gap-1.5 text-xs font-bold text-white"
+          onClick={() => {
+            setActiveTab("cart");
+            navigateToPath(`${ROUTES.payment}?tab=cart`, { replace: true });
+          }}
+        >
+          <ShoppingCart size={13} />
+          <span>Giỏ hàng</span>
+          {cartCount > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold leading-none text-white shadow-sm ring-2 ring-white">
+              {cartCount}
+            </span>
+          )}
+        </Button>
+        <Button
+          onClick={() => void loadAllData()}
+          disabled={isLoading}
+          variant="secondary"
+          className="gap-1.5 border-navy/25 bg-white text-xs font-bold text-navy hover:bg-navy/5"
+        >
+          <RefreshCcw size={13} className={isLoading ? "animate-spin" : ""} />
+          Làm mới
+        </Button>
+      </div>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/15 bg-white px-4 py-2.5 shadow-2xs">
         <div className="flex flex-wrap items-center gap-4 text-xs">

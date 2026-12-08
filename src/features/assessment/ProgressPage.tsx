@@ -13,7 +13,6 @@ import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { PageHeader } from "../../components/common/PageHeader";
 import { ProgressBar } from "../../components/ui/ProgressBar";
 import type { RouteKey } from "../../types/models";
 import { useApp } from "../../contexts/AppContext";
@@ -195,39 +194,32 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
 
   return (
     <>
-      <PageHeader
-        eyebrow="Hồ sơ năng lực · BABOK® v3"
-        title="Chân dung năng lực của bạn"
-        description="Nhìn nhanh: đang ở mức nào, mạnh ở đâu, cần luyện gì tiếp."
-        actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <AstryxButton
-              label="Lịch sử mô phỏng"
-              variant="secondary"
-              size="sm"
-              icon={<History size={14} />}
-              onClick={() => navigate("simulation-history")}
-            />
-            <AstryxButton
-              label="Xuất PDF"
-              variant="secondary"
-              size="sm"
-              icon={<Download size={14} />}
-              isDisabled={!progress}
-              onClick={exportPdf}
-            />
-            <AstryxButton
-              label="Luyện tiếp"
-              variant="primary"
-              size="sm"
-              icon={<ArrowRight size={14} />}
-              onClick={() => navigate("scenarios")}
-            />
-          </div>
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2.5">
+        <AstryxButton
+          label="Lịch sử mô phỏng"
+          variant="secondary"
+          size="sm"
+          icon={<History size={14} />}
+          onClick={() => navigate("simulation-history")}
+        />
+        <AstryxButton
+          label="Xuất PDF"
+          variant="secondary"
+          size="sm"
+          icon={<Download size={14} />}
+          isDisabled={!progress}
+          onClick={exportPdf}
+        />
+        <AstryxButton
+          label="Luyện tiếp"
+          variant="primary"
+          size="sm"
+          icon={<ArrowRight size={14} />}
+          onClick={() => navigate("scenarios")}
+        />
+      </div>
 
-      <div className="mt-4 space-y-5">
+      <div className="space-y-5">
         {/* Snapshot */}
         <section className="reveal-up learner-hero-sheen relative overflow-hidden rounded-2xl border border-slate/15 bg-gradient-to-br from-navy via-navy to-[#1a3a5c] p-5 text-white shadow-[0_18px_40px_-22px_rgba(16,42,67,0.55)] sm:p-6">
           <div

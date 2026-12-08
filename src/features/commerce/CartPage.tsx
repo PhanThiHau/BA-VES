@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { toast } from "../../utils/systemToast";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { ShoppingCart, Trash2, RefreshCcw, QrCode, ArrowLeft } from "lucide-react";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import type { RouteKey } from "../../types/models";
@@ -119,32 +118,25 @@ export function CartPage({
   return (
     <>
       {!embedded && (
-        <PageHeader
-          eyebrow="BA-VES Commerce"
-          title="Giỏ hàng"
-          description="Gom nhiều Scenario / Application / Industry rồi thanh toán một lần qua PayOS."
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                className="gap-1.5 text-xs"
-                onClick={() => {
-                  navigateToPath(`${ROUTES.payment}?tab=cart`);
-                }}
-              >
-                <ArrowLeft size={13} /> Gói mô phỏng
-              </Button>
-              <Button
-                variant="secondary"
-                className="gap-1.5 text-xs"
-                disabled={loading}
-                onClick={() => void load()}
-              >
-                <RefreshCcw size={13} className={loading ? "animate-spin" : ""} /> Làm mới
-              </Button>
-            </div>
-          }
-        />
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            className="gap-1.5 text-xs"
+            onClick={() => {
+              navigateToPath(`${ROUTES.payment}?tab=cart`);
+            }}
+          >
+            <ArrowLeft size={13} /> Gói mô phỏng
+          </Button>
+          <Button
+            variant="secondary"
+            className="gap-1.5 text-xs"
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            <RefreshCcw size={13} className={loading ? "animate-spin" : ""} /> Làm mới
+          </Button>
+        </div>
       )}
 
       {error && (

@@ -12,7 +12,6 @@ import { toast } from "../../utils/systemToast";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -186,20 +185,15 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
 
   return (
     <>
-      <PageHeader
-        eyebrow="Lịch sử mô phỏng · Đã nghiệm thu"
-        title="Các kịch bản bạn đã hoàn thành"
-        description="Xem lại kết quả, mở workspace chỉ-xem, hoặc Làm lại để chỉnh sửa tiếp."
-        actions={
-          <Button
-            variant="secondary"
-            onClick={() => navigate("progress")}
-            className="gap-2 border-slate/20 text-xs font-semibold text-navy"
-          >
-            <ArrowLeft size={14} /> Về Hồ sơ
-          </Button>
-        }
-      />
+      <div className="mb-4 flex justify-end">
+        <Button
+          variant="secondary"
+          onClick={() => navigate("progress")}
+          className="gap-2 border-slate/20 text-xs font-semibold text-navy"
+        >
+          <ArrowLeft size={14} /> Về Hồ sơ
+        </Button>
+      </div>
 
       <Card className="border-slate/15 p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
