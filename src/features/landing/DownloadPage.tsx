@@ -129,7 +129,6 @@ const FAQ_ITEMS = [
 export function DownloadPage({ navigate }: DownloadPageProps) {
   const scrolled = useScrolledPast(24);
   const inElectron = isRunningInElectron();
-  const [downloadStarted, setDownloadStarted] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [releaseInfo, setReleaseInfo] = useState<LiveReleaseInfo>({
     version: DESKTOP_APP_VERSION,
@@ -181,10 +180,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
       cancelled = true;
     };
   }, []);
-
-  const handleStartDownload = () => {
-    setDownloadStarted(true);
-  };
 
   const scrollToInstallGuide = () => {
     const el = document.getElementById("install-guide");
@@ -319,7 +314,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
-                  onClick={handleStartDownload}
                   className="group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-navy shadow-xl shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-offwhite"
                 >
                   <ArrowDownToLine
@@ -338,25 +332,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   <ChevronDown size={15} />
                 </button>
               </div>
-
-              {downloadStarted && (
-                <div className="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
-                  <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
-                  <span>
-                    Đang tải xuống{" "}
-                    <strong className="font-mono text-white">{releaseInfo.fileName}</strong> (~
-                    {releaseInfo.sizeMb} MB). Nếu trình duyệt chưa tự tải,{" "}
-                    <a
-                      href={releaseInfo.downloadUrl}
-                      download={releaseInfo.fileName}
-                      className="font-bold underline underline-offset-2 hover:text-white"
-                    >
-                      bấm tải lại tại đây
-                    </a>
-                    .
-                  </span>
-                </div>
-              )}
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-mist/80">
                 <span className="inline-flex items-center gap-1.5">
@@ -462,7 +437,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
-                  onClick={handleStartDownload}
                   className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
                 >
                   <ArrowDownToLine size={16} />
@@ -652,7 +626,6 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <a
                 href={releaseInfo.downloadUrl}
                 download={releaseInfo.fileName}
-                onClick={handleStartDownload}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-navy transition-colors hover:bg-offwhite"
               >
                 <ArrowDownToLine size={16} />
