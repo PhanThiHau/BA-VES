@@ -18,12 +18,24 @@ import {
 } from "../../../services/scenarioAuthoringService";
 import { AuthoringRubricsManager } from "./AuthoringRubricsManager";
 import { SprintTemplateAttach } from "./SprintTemplateAttach";
+import { authoringFieldClass, FieldError, FieldLabel } from "./AuthoringFieldChrome";
+import {
+  firstErrorMessage,
+  normalizeCodeInput,
+  SCENARIO_LIMITS,
+  summarizeExistingCodes,
+  validateBlueprintFields,
+  validateBusinessRuleFields,
+  validateEventFields,
+  validateKnowledgeFields,
+  validatePersonaFields,
+  type FieldErrors,
+} from "./scenarioValidation";
 import {
   createSprintPlan,
   emptySprintPlans,
   formatSprintDuration,
   renumberSprints,
-  sprintsAreValid,
   sprintsFromDefinition,
   toUpsertSprintPayload,
   type SprintPlan,
@@ -353,6 +365,24 @@ export function AuthoringTab({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const skipNextDefinitionFetchRef = useRef(false);
 
+  const [blueprintErrors, setBlueprintErrors] = useState<FieldErrors>({});
+  const [personaErrors, setPersonaErrors] = useState<FieldErrors>({});
+  const [knowledgeErrors, setKnowledgeErrors] = useState<FieldErrors>({});
+  const [ruleErrors, setRuleErrors] = useState<FieldErrors>({});
+  const [eventErrors, setEventErrors] = useState<FieldErrors>({});
+
+  const clearFieldError = (
+    setter: React.Dispatch<React.SetStateAction<FieldErrors>>,
+    key: string
+  ) => {
+    setter((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const updateBlueprint = (next: BlueprintDraft) => {
     setBlueprint(next);
     if (!isCreatingNew && !readOnly) setHasUnsavedChanges(true);
@@ -360,6 +390,7 @@ export function AuthoringTab({
 
   const syncSprints = (next: SprintPlan[]) => {
     setSprints(next);
+    clearFieldError(setBlueprintErrors, "sprints");
     if (!isCreatingNew && !readOnly) {
       setHasUnsavedChanges(true);
       if (currentScenario && next.length > 0 && scenarioEvents.some((ev) => (ev.afterSprintNo || 0) > next.length)) {
@@ -530,6 +561,7 @@ export function AuthoringTab({
     setHasUnsavedChanges(false);
     setSelectedScenarioId("__new__");
     setActiveSubTab("blueprint");
+    setBlueprintErrors({});
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     setAppMode("existing");
     setNewAppForm({ code: "", name: "" });
@@ -543,6 +575,7 @@ export function AuthoringTab({
     setIsCreatingNew(false);
     setCreatingScenario(false);
     setHasUnsavedChanges(false);
+    setBlueprintErrors({});
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     setAppMode("existing");
     setNewAppForm({ code: "", name: "" });
@@ -554,6 +587,7 @@ export function AuthoringTab({
     setIsCreatingNew(false);
     setCreatingScenario(false);
     setHasUnsavedChanges(false);
+    setBlueprintErrors({});
     setNewScenForm({ title: "", code: "", domain: "Chuỗi cung ứng" });
     setSelectedScenarioId(scenarioId);
     setActiveSubTab("blueprint");
@@ -838,39 +872,41 @@ export function AuthoringTab({
     };
   };
 
-  const handleCreateScenario = async () => {
-    if (!newScenForm.title.trim() || !newScenForm.code.trim()) {
-      toast.alert("Cần điền Mã kịch bản và Tên kịch bản.");
-      setActiveSubTab("blueprint");
-      return;
-    }
-    if (!blueprint.businessContext.trim() || !blueprint.businessProblem.trim() || !blueprint.businessObjectives.trim()) {
-      toast.alert("Cần điền đủ Bối cảnh, Vấn đề và Mục tiêu trước khi tạo.");
-      setActiveSubTab("blueprint");
-      return;
-    }
-    if (!sprintsAreValid(sprints)) {
-      toast.alert("Cần ít nhất 1 sprint; mỗi sprint phải có nhiệm vụ và thời hạn (ngày/tuần) trước khi tạo.");
-      setActiveSubTab("blueprint");
-      return;
-    }
-
-    if (selectedIndustryId === "") {
-      toast.alert("Cần chọn ngành trước khi tạo kịch bản.");
-      setActiveSubTab("blueprint");
-      return;
-    }
-    if (appMode === "existing" && selectedApplicationId === "") {
-      toast.alert("Ngành này chưa có ứng dụng. Hãy tạo ứng dụng mới.");
+  const validateBlueprintStep = (creating: boolean): boolean => {
+    const errors = validateBlueprintFields({
+      isCreatingNew: creating,
+      code: newScenForm.code,
+      title: newScenForm.title,
+      selectedIndustryId,
+      appMode,
+      selectedApplicationId,
+      newAppCode: newAppForm.code,
+      newAppName: newAppForm.name,
+      existingScenarioCodes: summarizeExistingCodes(scenarios),
+      existingAppCodesInIndustry: appsInIndustry.map((a) => a.code),
+      summary: blueprint.summary,
+      businessContext: blueprint.businessContext,
+      businessProblem: blueprint.businessProblem,
+      businessObjectives: blueprint.businessObjectives,
+      baRole: blueprint.baRole,
+      inScope: blueprint.inScope,
+      outOfScope: blueprint.outOfScope,
+      knownConstraints: blueprint.knownConstraints,
+      sprints,
+    });
+    setBlueprintErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (!firstErr) return true;
+    if (errors.application && appMode === "existing" && appsInIndustry.length === 0) {
       setAppMode("new");
-      setActiveSubTab("blueprint");
-      return;
     }
-    if (appMode === "new" && (!newAppForm.code.trim() || !newAppForm.name.trim())) {
-      toast.alert("Cần điền mã và tên ứng dụng mới.");
-      setActiveSubTab("blueprint");
-      return;
-    }
+    setActiveSubTab("blueprint");
+    toast.alert(firstErr);
+    return false;
+  };
+
+  const handleCreateScenario = async () => {
+    if (!validateBlueprintStep(true)) return;
 
     setCreatingScenario(true);
     try {
@@ -1002,14 +1038,7 @@ export function AuthoringTab({
       toast.alert("Kịch bản đang chờ duyệt hoặc đã ban hành nên không thể sửa.");
       return;
     }
-    if (!blueprint.businessContext.trim() || !blueprint.businessProblem.trim() || !blueprint.businessObjectives.trim()) {
-      toast.alert("Cần điền đủ Bối cảnh, Vấn đề và Mục tiêu trước khi lưu.");
-      return;
-    }
-    if (!sprintsAreValid(sprints)) {
-      toast.alert("Cần ít nhất 1 sprint; mỗi sprint phải có nhiệm vụ và thời hạn (ngày/tuần) trước khi lưu.");
-      return;
-    }
+    if (!validateBlueprintStep(false)) return;
 
     setSavingDefinition(true);
     try {
@@ -1025,16 +1054,7 @@ export function AuthoringTab({
 
   const handleSubmitForReview = async (scId: string) => {
     if (!activeDbId || submittingReview) return;
-    if (!blueprint.businessContext.trim() || !blueprint.businessProblem.trim() || !blueprint.businessObjectives.trim()) {
-      toast.error("Cần điền đủ Bối cảnh, Vấn đề và Mục tiêu ở bước 1 trước khi gửi duyệt.");
-      setActiveSubTab("blueprint");
-      return;
-    }
-    if (!sprintsAreValid(sprints)) {
-      toast.error("Cần ít nhất 1 sprint hợp lệ (có nhiệm vụ và thời hạn) trước khi gửi duyệt.");
-      setActiveSubTab("blueprint");
-      return;
-    }
+    if (!validateBlueprintStep(false)) return;
     if (scenarioPersonas.length === 0) {
       toast.error("Cần thêm ít nhất 1 Persona ở bước 2 trước khi gửi Expert duyệt.");
       setActiveSubTab("personas");
@@ -1168,12 +1188,14 @@ export function AuthoringTab({
 
   const openCreatePersona = () => {
     setEditingPersonaId(null);
+    setPersonaErrors({});
     setPersonaForm(emptyPersonaForm());
     setShowPersonaModal(true);
   };
 
   const openEditPersona = (p: StakeholderPersona) => {
     setEditingPersonaId(p.id);
+    setPersonaErrors({});
     setPersonaForm({
       name: p.name,
       role: p.role,
@@ -1191,20 +1213,21 @@ export function AuthoringTab({
   const closePersonaModal = () => {
     setShowPersonaModal(false);
     setEditingPersonaId(null);
+    setPersonaErrors({});
     setPersonaForm(emptyPersonaForm());
   };
 
   const handleSavePersona = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentScenario || !personaForm.name.trim() || !personaForm.role.trim()) return;
-    const trimmedName = personaForm.name.trim();
-    const duplicateName = scenarioPersonas.some(
-      (p) => p.id !== editingPersonaId && p.name.trim().toLowerCase() === trimmedName.toLowerCase()
-    );
-    if (duplicateName) {
-      toast.error("Tên Persona bị trùng trong kịch bản này. Hãy đặt tên phân biệt.");
+    if (!currentScenario) return;
+    const errors = validatePersonaFields(personaForm, scenarioPersonas, editingPersonaId);
+    setPersonaErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
+    const trimmedName = personaForm.name.trim();
 
     if (editingPersonaId) {
       const existing = scenarioPersonas.find((p) => p.id === editingPersonaId);
@@ -1281,12 +1304,14 @@ export function AuthoringTab({
       return;
     }
     setEditingKnowledgeId(null);
+    setKnowledgeErrors({});
     setNewKnoForm(emptyKnowledgeForm());
     setShowNewKnowledgeModal(true);
   };
 
   const openEditKnowledge = (k: AgentKnowledgeItem) => {
     setEditingKnowledgeId(k.id);
+    setKnowledgeErrors({});
     setNewKnoForm({
       code: k.code || "",
       title: k.title,
@@ -1335,9 +1360,12 @@ export function AuthoringTab({
 
   const handleCreateKnowledge = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentScenario || !newKnoForm.title.trim() || !newKnoForm.content.trim()) return;
-    if (newKnoForm.personaAccess.length === 0) {
-      toast.alert("Chọn ít nhất một persona được biết knowledge này (bắt buộc để gửi Expert duyệt).");
+    if (!currentScenario) return;
+    const errors = validateKnowledgeFields(newKnoForm, scenarioKnowledge, editingKnowledgeId);
+    setKnowledgeErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.alert(firstErr);
       return;
     }
     const personaAccess = newKnoForm.personaAccess.map((a) => ({ ...a }));
@@ -1359,15 +1387,6 @@ export function AuthoringTab({
         newKnoForm.title,
         scenarioKnowledge.filter((k) => k.id !== editingKnowledgeId).map((k) => k.code || "")
       );
-    const duplicateCode = scenarioKnowledge.some(
-      (k) =>
-        k.id !== editingKnowledgeId &&
-        (k.code || "").trim().toUpperCase() === resolvedCode.toUpperCase()
-    );
-    if (duplicateCode) {
-      toast.error(`Mã Knowledge "${resolvedCode}" bị trùng. Hãy nhập mã khác.`);
-      return;
-    }
 
     if (editingKnowledgeId) {
       if (!existingK) return;
@@ -1419,6 +1438,7 @@ export function AuthoringTab({
 
   const openCreateRule = () => {
     setEditingRuleIndex(null);
+    setRuleErrors({});
     setNewRuleForm({ code: "", title: "", description: "", isHidden: true, importance: 2 });
     setShowNewRuleModal(true);
   };
@@ -1427,6 +1447,7 @@ export function AuthoringTab({
     const rule = businessRules[idx];
     if (!rule) return;
     setEditingRuleIndex(idx);
+    setRuleErrors({});
     setNewRuleForm({
       code: rule.code,
       title: rule.title,
@@ -1439,7 +1460,13 @@ export function AuthoringTab({
 
   const handleCreateRule = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newRuleForm.title.trim() || !newRuleForm.description.trim()) return;
+    const errors = validateBusinessRuleFields(newRuleForm, businessRules, editingRuleIndex);
+    setRuleErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
     const code =
       newRuleForm.code.trim().toUpperCase() ||
       uniqueSlugCode(
@@ -1447,13 +1474,6 @@ export function AuthoringTab({
         newRuleForm.title,
         businessRules.filter((_, i) => i !== editingRuleIndex).map((r) => r.code)
       );
-    const duplicateCode = businessRules.some(
-      (r, i) => i !== editingRuleIndex && r.code.trim().toUpperCase() === code.toUpperCase()
-    );
-    if (duplicateCode) {
-      toast.error(`Mã Business rule "${code}" bị trùng. Hãy nhập mã khác.`);
-      return;
-    }
     const next = {
       code,
       title: newRuleForm.title.trim(),
@@ -1474,6 +1494,7 @@ export function AuthoringTab({
 
   const openCreateEvent = () => {
     setEditingEventId(null);
+    setEventErrors({});
     setNewEventForm({
       title: "",
       triggerType: "after_sprint_ends",
@@ -1488,6 +1509,7 @@ export function AuthoringTab({
 
   const openEditEvent = (ev: ScenarioEventConfig) => {
     setEditingEventId(ev.id);
+    setEventErrors({});
     const maxSprint = Math.max(1, sprints.length);
     const rawSprint = ev.afterSprintNo || parseAfterSprintNo(ev.triggerCondition) || 1;
     setNewEventForm({
@@ -1504,7 +1526,14 @@ export function AuthoringTab({
 
   const handleCreateEvent = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentScenario || !newEventForm.title.trim()) return;
+    if (!currentScenario) return;
+    const errors = validateEventFields(newEventForm, sprints.length);
+    setEventErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
     const afterSprintNo = Math.max(1, newEventForm.afterSprintNo || 1);
     const payload: ScenarioEventConfig = {
       id: editingEventId || `evt-${Date.now()}`,
@@ -1861,39 +1890,58 @@ export function AuthoringTab({
           {activeSubTab === "blueprint" && (
             <div className="space-y-4 p-6">
               <p className="text-xs text-slate">
-                Nhập lộ trình theo từng sprint. Gắn mẫu deliverable ngay trên từng sprint (tuỳ chọn, không bắt buộc đủ
-                bộ).
+                Các trường có dấu <span className="font-bold text-red-600">*</span> là bắt buộc. Mã định danh chỉ gồm chữ không dấu (A-Z), số, dấu &quot;-&quot; hoặc &quot;_&quot;.
               </p>
               {isCreatingNew && (
                 <div className="grid gap-4 rounded-2xl border border-dashed border-[#2f638c]/40 bg-[#f4f8fb] p-4 lg:grid-cols-2">
-                  <label className="block text-xs font-bold text-navy">
-                    Mã kịch bản
+                  <FieldLabel
+                    label="Mã kịch bản"
+                    required
+                    hint="3–80 ký tự: A-Z, 0-9, -, _"
+                    count={newScenForm.code.length}
+                    max={SCENARIO_LIMITS.codeMax}
+                  >
                     <input
                       required
-                      maxLength={80}
-                      className={`${fieldClass} mt-1 font-normal`}
+                      maxLength={SCENARIO_LIMITS.codeMax}
+                      className={authoringFieldClass(Boolean(blueprintErrors.code), "mt-1 font-mono font-normal")}
                       value={newScenForm.code}
-                      onChange={(e) => setNewScenForm({ ...newScenForm, code: e.target.value })}
-                      placeholder="VD: RET-PROMO-003"
+                      onChange={(e) => {
+                        setNewScenForm({ ...newScenForm, code: normalizeCodeInput(e.target.value) });
+                        clearFieldError(setBlueprintErrors, "code");
+                      }}
+                      placeholder="VD: RET-BORIS-01"
                     />
-                  </label>
-                  <label className="block text-xs font-bold text-navy">
-                    Tên kịch bản
+                    <FieldError message={blueprintErrors.code} />
+                  </FieldLabel>
+                  <FieldLabel
+                    label="Tên kịch bản"
+                    required
+                    hint="5–200 ký tự"
+                    count={newScenForm.title.length}
+                    max={SCENARIO_LIMITS.titleMax}
+                  >
                     <input
                       required
-                      maxLength={200}
-                      className={`${fieldClass} mt-1 font-normal`}
+                      maxLength={SCENARIO_LIMITS.titleMax}
+                      className={authoringFieldClass(Boolean(blueprintErrors.title), "mt-1 font-normal")}
                       value={newScenForm.title}
-                      onChange={(e) => setNewScenForm({ ...newScenForm, title: e.target.value })}
+                      onChange={(e) => {
+                        setNewScenForm({ ...newScenForm, title: e.target.value });
+                        clearFieldError(setBlueprintErrors, "title");
+                      }}
                       placeholder="Tên kịch bản mô phỏng"
                     />
-                  </label>
-                  <label className="block text-xs font-bold text-navy">
-                    Ngành
+                    <FieldError message={blueprintErrors.title} />
+                  </FieldLabel>
+                  <FieldLabel label="Ngành" required>
                     <select
-                      className={`${fieldClass} mt-1 font-normal`}
+                      className={authoringFieldClass(Boolean(blueprintErrors.industry), "mt-1 font-normal")}
                       value={selectedIndustryId}
-                      onChange={(e) => setSelectedIndustryId(e.target.value ? Number(e.target.value) : "")}
+                      onChange={(e) => {
+                        setSelectedIndustryId(e.target.value ? Number(e.target.value) : "");
+                        clearFieldError(setBlueprintErrors, "industry");
+                      }}
                     >
                       {catalogIndustries.length === 0 ? <option value="">Đang tải ngành...</option> : null}
                       {catalogIndustries.map((industry) => (
@@ -1902,13 +1950,18 @@ export function AuthoringTab({
                         </option>
                       ))}
                     </select>
-                  </label>
+                    <FieldError message={blueprintErrors.industry} />
+                  </FieldLabel>
                   <div className="block text-xs font-bold text-navy lg:col-span-2">
-                    Ứng dụng
+                    Ứng dụng <span className="text-red-600">*</span>
                     <div className="mt-1 grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => setAppMode("existing")}
+                        onClick={() => {
+                          setAppMode("existing");
+                          clearFieldError(setBlueprintErrors, "newAppCode");
+                          clearFieldError(setBlueprintErrors, "newAppName");
+                        }}
                         className={classNames(
                           "rounded-xl border px-3 py-2 text-xs font-bold",
                           appMode === "existing"
@@ -1920,7 +1973,10 @@ export function AuthoringTab({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setAppMode("new")}
+                        onClick={() => {
+                          setAppMode("new");
+                          clearFieldError(setBlueprintErrors, "application");
+                        }}
                         className={classNames(
                           "rounded-xl border px-3 py-2 text-xs font-bold",
                           appMode === "new"
@@ -1932,58 +1988,84 @@ export function AuthoringTab({
                       </button>
                     </div>
                     {appMode === "existing" ? (
-                      <select
-                        className={`${fieldClass} mt-2 font-normal`}
-                        value={selectedApplicationId}
-                        onChange={(e) => setSelectedApplicationId(e.target.value ? Number(e.target.value) : "")}
-                      >
-                        {appsInIndustry.length === 0 ? (
-                          <option value="">Ngành này chưa có ứng dụng</option>
-                        ) : null}
-                        {appsInIndustry.map((app) => (
-                          <option key={app.id} value={app.id}>
-                            {app.name} ({app.code})
-                          </option>
-                        ))}
-                      </select>
+                      <>
+                        <select
+                          className={authoringFieldClass(Boolean(blueprintErrors.application), "mt-2 font-normal")}
+                          value={selectedApplicationId}
+                          onChange={(e) => {
+                            setSelectedApplicationId(e.target.value ? Number(e.target.value) : "");
+                            clearFieldError(setBlueprintErrors, "application");
+                          }}
+                        >
+                          {appsInIndustry.length === 0 ? (
+                            <option value="">Ngành này chưa có ứng dụng</option>
+                          ) : null}
+                          {appsInIndustry.map((app) => (
+                            <option key={app.id} value={app.id}>
+                              {app.name} ({app.code})
+                            </option>
+                          ))}
+                        </select>
+                        <FieldError message={blueprintErrors.application} />
+                      </>
                     ) : (
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        <input
-                          maxLength={80}
-                          className={`${fieldClass} font-normal`}
-                          value={newAppForm.code}
-                          onChange={(e) => setNewAppForm({ ...newAppForm, code: e.target.value })}
-                          placeholder="Mã ứng dụng, VD: WMS_NEW"
-                        />
-                        <input
-                          maxLength={200}
-                          className={`${fieldClass} font-normal`}
-                          value={newAppForm.name}
-                          onChange={(e) => setNewAppForm({ ...newAppForm, name: e.target.value })}
-                          placeholder="Tên ứng dụng"
-                        />
+                        <div>
+                          <input
+                            maxLength={SCENARIO_LIMITS.appCodeMax}
+                            className={authoringFieldClass(Boolean(blueprintErrors.newAppCode), "font-mono font-normal")}
+                            value={newAppForm.code}
+                            onChange={(e) => {
+                              setNewAppForm({ ...newAppForm, code: normalizeCodeInput(e.target.value) });
+                              clearFieldError(setBlueprintErrors, "newAppCode");
+                            }}
+                            placeholder="Mã ứng dụng (2–80 ký tự), VD: WMS_NEW"
+                          />
+                          <FieldError message={blueprintErrors.newAppCode} />
+                        </div>
+                        <div>
+                          <input
+                            maxLength={SCENARIO_LIMITS.appNameMax}
+                            className={authoringFieldClass(Boolean(blueprintErrors.newAppName), "font-normal")}
+                            value={newAppForm.name}
+                            onChange={(e) => {
+                              setNewAppForm({ ...newAppForm, name: e.target.value });
+                              clearFieldError(setBlueprintErrors, "newAppName");
+                            }}
+                            placeholder="Tên ứng dụng (2–200 ký tự)"
+                          />
+                          <FieldError message={blueprintErrors.newAppName} />
+                        </div>
                       </div>
                     )}
                   </div>
                 </div>
               )}
               <div className="grid gap-4 lg:grid-cols-2">
-                <label className="block text-xs font-bold text-navy">
-                  Tóm tắt
+                <FieldLabel
+                  label="Tóm tắt"
+                  hint="Tùy chọn"
+                  count={blueprint.summary.length}
+                  max={SCENARIO_LIMITS.summaryMax}
+                >
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={2}
-                    className={`${fieldClass} mt-1 break-words font-normal`}
+                    maxLength={SCENARIO_LIMITS.summaryMax}
+                    className={authoringFieldClass(Boolean(blueprintErrors.summary), "mt-1 break-words font-normal")}
                     value={blueprint.summary}
-                    onChange={(e) => updateBlueprint({ ...blueprint, summary: e.target.value })}
+                    onChange={(e) => {
+                      updateBlueprint({ ...blueprint, summary: e.target.value });
+                      clearFieldError(setBlueprintErrors, "summary");
+                    }}
                     placeholder="Mô tả ngắn mục tiêu / phạm vi kịch bản"
                   />
-                </label>
-                <label className="block text-xs font-bold text-navy">
-                  Độ khó
+                  <FieldError message={blueprintErrors.summary} />
+                </FieldLabel>
+                <FieldLabel label="Độ khó" required>
                   <select
                     disabled={readOnly}
-                    className={`${fieldClass} mt-1 font-normal`}
+                    className={authoringFieldClass(false, "mt-1 font-normal")}
                     value={blueprint.difficulty}
                     onChange={(e) => {
                       const difficulty = Number(e.target.value);
@@ -2014,56 +2096,96 @@ export function AuthoringTab({
                       </span>
                     </label>
                   )}
-                </label>
+                </FieldLabel>
               </div>
-              <label className="block text-xs font-bold text-navy">
-                Bối cảnh doanh nghiệp (Business Context)
+              <FieldLabel
+                label="Bối cảnh doanh nghiệp (Business Context)"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.contextMin} ký tự`}
+                count={blueprint.businessContext.length}
+                max={SCENARIO_LIMITS.contextMax}
+              >
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={4}
-                  className={`${fieldClass} mt-1 font-normal`}
+                  maxLength={SCENARIO_LIMITS.contextMax}
+                  className={authoringFieldClass(Boolean(blueprintErrors.businessContext), "mt-1 font-normal")}
                   value={blueprint.businessContext}
-                  onChange={(e) => updateBlueprint({ ...blueprint, businessContext: e.target.value })}
+                  onChange={(e) => {
+                    updateBlueprint({ ...blueprint, businessContext: e.target.value });
+                    clearFieldError(setBlueprintErrors, "businessContext");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Vấn đề nghiệp vụ (Business Problem)
+                <FieldError message={blueprintErrors.businessContext} />
+              </FieldLabel>
+              <FieldLabel
+                label="Vấn đề nghiệp vụ (Business Problem)"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.problemMin} ký tự`}
+                count={blueprint.businessProblem.length}
+                max={SCENARIO_LIMITS.problemMax}
+              >
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={6}
-                  className={`${fieldClass} mt-1 font-normal`}
+                  maxLength={SCENARIO_LIMITS.problemMax}
+                  className={authoringFieldClass(Boolean(blueprintErrors.businessProblem), "mt-1 font-normal")}
                   value={blueprint.businessProblem}
-                  onChange={(e) => updateBlueprint({ ...blueprint, businessProblem: e.target.value })}
+                  onChange={(e) => {
+                    updateBlueprint({ ...blueprint, businessProblem: e.target.value });
+                    clearFieldError(setBlueprintErrors, "businessProblem");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Mục tiêu kinh doanh (Business Objectives)
+                <FieldError message={blueprintErrors.businessProblem} />
+              </FieldLabel>
+              <FieldLabel
+                label="Mục tiêu kinh doanh (Business Objectives)"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.objectivesMin} ký tự`}
+                count={blueprint.businessObjectives.length}
+                max={SCENARIO_LIMITS.objectivesMax}
+              >
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={5}
-                  className={`${fieldClass} mt-1 font-normal`}
+                  maxLength={SCENARIO_LIMITS.objectivesMax}
+                  className={authoringFieldClass(Boolean(blueprintErrors.businessObjectives), "mt-1 font-normal")}
                   value={blueprint.businessObjectives}
-                  onChange={(e) => updateBlueprint({ ...blueprint, businessObjectives: e.target.value })}
+                  onChange={(e) => {
+                    updateBlueprint({ ...blueprint, businessObjectives: e.target.value });
+                    clearFieldError(setBlueprintErrors, "businessObjectives");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Vai trò BA (BA Role)
+                <FieldError message={blueprintErrors.businessObjectives} />
+              </FieldLabel>
+              <FieldLabel
+                label="Vai trò BA (BA Role)"
+                required
+                hint={`${SCENARIO_LIMITS.baRoleMin}–${SCENARIO_LIMITS.baRoleMax} ký tự`}
+                count={blueprint.baRole.length}
+                max={SCENARIO_LIMITS.baRoleMax}
+              >
                 <AutoResizeTextarea
                   disabled={readOnly}
-                  maxLength={500}
+                  maxLength={SCENARIO_LIMITS.baRoleMax}
                   rows={2}
-                  className={`${fieldClass} mt-1 font-normal`}
+                  className={authoringFieldClass(Boolean(blueprintErrors.baRole), "mt-1 font-normal")}
                   value={blueprint.baRole}
-                  onChange={(e) => updateBlueprint({ ...blueprint, baRole: e.target.value })}
+                  onChange={(e) => {
+                    updateBlueprint({ ...blueprint, baRole: e.target.value });
+                    clearFieldError(setBlueprintErrors, "baRole");
+                  }}
                 />
-              </label>
+                <FieldError message={blueprintErrors.baRole} />
+              </FieldLabel>
               <div className="space-y-3">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <h3 className="text-xs font-bold text-navy">Lộ trình sprint</h3>
+                    <h3 className="text-xs font-bold text-navy">
+                      Lộ trình sprint <span className="text-red-600">*</span>
+                    </h3>
                     <p className="text-[11px] text-slate">
-                      Thời hạn = số ngày/tuần: Sprint 1 từ lúc bắt đầu mô phỏng; sprint sau từ khi sprint
-                      trước kết thúc. Gắn template deliverable ngay trên từng sprint.
+                      Tối thiểu 1 sprint; thời hạn 1–365 (ngày/tuần). Gắn template deliverable ngay trên từng sprint (tối đa 1000 ký tự).
                     </p>
                   </div>
                   {!readOnly && (
@@ -2083,6 +2205,7 @@ export function AuthoringTab({
                     </Button>
                   )}
                 </div>
+                <FieldError message={blueprintErrors.sprints} />
                 <div className="grid gap-3 lg:grid-cols-2">
                   {sprints.map((sprint, idx) => (
                     <div
@@ -2128,14 +2251,14 @@ export function AuthoringTab({
                         <>
                           <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
                             <label className="block text-[11px] font-semibold text-slate">
-                              Thời hạn
+                              Thời hạn (1–365) <span className="text-red-600">*</span>
                               <input
                                 type="number"
                                 min={1}
                                 max={365}
-                                className={`${fieldClass} mt-1 font-normal`}
+                                className={authoringFieldClass(Boolean(blueprintErrors[`sprint_${idx}_duration`]), "mt-1 font-normal")}
                                 value={sprint.durationValue}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                   syncSprints(
                                     sprints.map((s, i) =>
                                       i === idx
@@ -2148,12 +2271,13 @@ export function AuthoringTab({
                                           }
                                         : s
                                     )
-                                  )
-                                }
+                                  );
+                                  clearFieldError(setBlueprintErrors, `sprint_${idx}_duration`);
+                                }}
                               />
                             </label>
                             <label className="block text-[11px] font-semibold text-slate">
-                              Đơn vị
+                              Đơn vị <span className="text-red-600">*</span>
                               <select
                                 className={`${fieldClass} mt-1 font-normal`}
                                 value={sprint.durationUnit}
@@ -2176,6 +2300,7 @@ export function AuthoringTab({
                               </select>
                             </label>
                           </div>
+                          <FieldError message={blueprintErrors[`sprint_${idx}_duration`]} />
                           <p className="mt-1 text-[10px] font-medium text-slate">
                             {sprint.sprintNo === 1
                               ? "Tính từ lúc learner bắt đầu mô phỏng."
@@ -2183,66 +2308,102 @@ export function AuthoringTab({
                           </p>
                         </>
                       )}
-                      <label className="mt-2 block text-[11px] font-semibold text-slate">
-                        Nhiệm vụ sprint
+                      <div className="mt-2">
+                        <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate">
+                          <span>
+                            Nhiệm vụ sprint <span className="text-red-600">*</span>
+                          </span>
+                          <span className="font-mono text-[10px] text-slate/75">
+                            {sprint.focus.length}/{SCENARIO_LIMITS.sprintFocusMax}
+                          </span>
+                        </div>
                         <AutoResizeTextarea
                           disabled={readOnly}
                           rows={3}
-                          className={`${fieldClass} mt-1 font-normal`}
+                          maxLength={SCENARIO_LIMITS.sprintFocusMax}
+                          className={authoringFieldClass(Boolean(blueprintErrors[`sprint_${idx}_focus`]), "mt-1 font-normal")}
                           value={sprint.focus}
                           placeholder={sprintPlaceholder(idx)}
-                          onChange={(e) =>
+                          onChange={(e) => {
                             syncSprints(
                               sprints.map((s, i) =>
                                 i === idx ? { ...s, focus: e.target.value } : s
                               )
-                            )
-                          }
+                            );
+                            clearFieldError(setBlueprintErrors, `sprint_${idx}_focus`);
+                          }}
                         />
-                      </label>
+                        <FieldError message={blueprintErrors[`sprint_${idx}_focus`]} />
+                      </div>
                       <SprintTemplateAttach
                         sprint={sprint}
                         readOnly={readOnly}
                         compact
-                        onChange={(next) =>
-                          syncSprints(sprints.map((s, i) => (i === idx ? next : s)))
-                        }
+                        onChange={(next) => {
+                          syncSprints(sprints.map((s, i) => (i === idx ? next : s)));
+                          clearFieldError(setBlueprintErrors, `sprint_${idx}_templates`);
+                        }}
                       />
+                      <FieldError message={blueprintErrors[`sprint_${idx}_templates`]} />
                     </div>
                   ))}
                 </div>
               </div>
               <div className="grid gap-4 lg:grid-cols-3">
-                <label className="block text-xs font-bold text-navy">
-                  In scope
+                <FieldLabel
+                  label="In scope"
+                  count={blueprint.inScope.length}
+                  max={SCENARIO_LIMITS.scopeMax}
+                >
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    className={`${fieldClass} mt-1 font-normal`}
+                    maxLength={SCENARIO_LIMITS.scopeMax}
+                    className={authoringFieldClass(Boolean(blueprintErrors.inScope), "mt-1 font-normal")}
                     value={blueprint.inScope}
-                    onChange={(e) => updateBlueprint({ ...blueprint, inScope: e.target.value })}
+                    onChange={(e) => {
+                      updateBlueprint({ ...blueprint, inScope: e.target.value });
+                      clearFieldError(setBlueprintErrors, "inScope");
+                    }}
                   />
-                </label>
-                <label className="block text-xs font-bold text-navy">
-                  Out of scope
+                  <FieldError message={blueprintErrors.inScope} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Out of scope"
+                  count={blueprint.outOfScope.length}
+                  max={SCENARIO_LIMITS.scopeMax}
+                >
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    className={`${fieldClass} mt-1 font-normal`}
+                    maxLength={SCENARIO_LIMITS.scopeMax}
+                    className={authoringFieldClass(Boolean(blueprintErrors.outOfScope), "mt-1 font-normal")}
                     value={blueprint.outOfScope}
-                    onChange={(e) => updateBlueprint({ ...blueprint, outOfScope: e.target.value })}
+                    onChange={(e) => {
+                      updateBlueprint({ ...blueprint, outOfScope: e.target.value });
+                      clearFieldError(setBlueprintErrors, "outOfScope");
+                    }}
                   />
-                </label>
-                <label className="block text-xs font-bold text-navy">
-                  Constraints
+                  <FieldError message={blueprintErrors.outOfScope} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Constraints"
+                  count={blueprint.knownConstraints.length}
+                  max={SCENARIO_LIMITS.scopeMax}
+                >
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    className={`${fieldClass} mt-1 font-normal`}
+                    maxLength={SCENARIO_LIMITS.scopeMax}
+                    className={authoringFieldClass(Boolean(blueprintErrors.knownConstraints), "mt-1 font-normal")}
                     value={blueprint.knownConstraints}
-                    onChange={(e) => updateBlueprint({ ...blueprint, knownConstraints: e.target.value })}
+                    onChange={(e) => {
+                      updateBlueprint({ ...blueprint, knownConstraints: e.target.value });
+                      clearFieldError(setBlueprintErrors, "knownConstraints");
+                    }}
                   />
-                </label>
+                  <FieldError message={blueprintErrors.knownConstraints} />
+                </FieldLabel>
               </div>
             </div>
           )}
@@ -2584,100 +2745,172 @@ export function AuthoringTab({
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleSavePersona} className="space-y-3">
+            <form noValidate onSubmit={handleSavePersona} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-xs font-bold text-navy">
-                  Tên
+                <FieldLabel
+                  label="Tên"
+                  required
+                  count={personaForm.name.length}
+                  max={SCENARIO_LIMITS.personaNameMax}
+                >
                   <input
                     required
-                    maxLength={200}
-                    placeholder="VD: Nguyễn Thị Mai"
-                    className={`${fieldClass} mt-1 font-normal`}
+                    maxLength={SCENARIO_LIMITS.personaNameMax}
+                    placeholder="VD: Trần Quốc Bảo"
+                    className={authoringFieldClass(Boolean(personaErrors.name), "mt-1 font-normal")}
                     value={personaForm.name}
-                    onChange={(e) => setPersonaForm({ ...personaForm, name: e.target.value })}
+                    onChange={(e) => {
+                      setPersonaForm({ ...personaForm, name: e.target.value });
+                      clearFieldError(setPersonaErrors, "name");
+                    }}
                   />
-                </label>
-                <label className="block text-xs font-bold text-navy">
-                  Chức vụ / role
+                  <FieldError message={personaErrors.name} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Chức vụ / role"
+                  required
+                  count={personaForm.role.length}
+                  max={SCENARIO_LIMITS.personaRoleMax}
+                >
                   <input
                     required
-                    maxLength={200}
-                    placeholder="VD: Store Manager"
-                    className={`${fieldClass} mt-1 font-normal`}
+                    maxLength={SCENARIO_LIMITS.personaRoleMax}
+                    placeholder="VD: Store Operations Manager"
+                    className={authoringFieldClass(Boolean(personaErrors.role), "mt-1 font-normal")}
                     value={personaForm.role}
-                    onChange={(e) => setPersonaForm({ ...personaForm, role: e.target.value })}
+                    onChange={(e) => {
+                      setPersonaForm({ ...personaForm, role: e.target.value });
+                      clearFieldError(setPersonaErrors, "role");
+                    }}
                   />
-                </label>
+                  <FieldError message={personaErrors.role} />
+                </FieldLabel>
               </div>
-              <label className="block text-xs font-bold text-navy">
-                Mục tiêu (Goals)
+              <FieldLabel
+                label="Mục tiêu (Goals)"
+                count={personaForm.businessGoal.length}
+                max={SCENARIO_LIMITS.personaLongTextMax}
+              >
                 <AutoResizeTextarea
                   rows={2}
-                  placeholder="VD: Hết tuần không thiếu hàng, không lãng phí"
-                  className={`${fieldClass} mt-1 font-normal`}
+                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
+                  placeholder="VD: Xử lý mỗi lượt đổi trả dưới 3 phút, không ùn quầy"
+                  className={authoringFieldClass(Boolean(personaErrors.businessGoal), "mt-1 font-normal")}
                   value={personaForm.businessGoal}
-                  onChange={(e) => setPersonaForm({ ...personaForm, businessGoal: e.target.value })}
+                  onChange={(e) => {
+                    setPersonaForm({ ...personaForm, businessGoal: e.target.value });
+                    clearFieldError(setPersonaErrors, "businessGoal");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Trách nhiệm / quyền hạn (Responsibilities)
+                <FieldError message={personaErrors.businessGoal} />
+              </FieldLabel>
+              <FieldLabel
+                label="Trách nhiệm / quyền hạn (Responsibilities)"
+                count={personaForm.authority.length}
+                max={SCENARIO_LIMITS.personaLongTextMax}
+              >
                 <AutoResizeTextarea
                   rows={2}
+                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Phạm vi quyết định, quyền duyệt, báo cáo cho ai…"
-                  className={`${fieldClass} mt-1 font-normal`}
+                  className={authoringFieldClass(Boolean(personaErrors.authority), "mt-1 font-normal")}
                   value={personaForm.authority}
-                  onChange={(e) => setPersonaForm({ ...personaForm, authority: e.target.value })}
+                  onChange={(e) => {
+                    setPersonaForm({ ...personaForm, authority: e.target.value });
+                    clearFieldError(setPersonaErrors, "authority");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Pain points / ranh giới kiến thức
+                <FieldError message={personaErrors.authority} />
+              </FieldLabel>
+              <FieldLabel
+                label="Pain points / ranh giới kiến thức"
+                count={personaForm.knowledgeBoundary.length}
+                max={SCENARIO_LIMITS.personaLongTextMax}
+              >
                 <AutoResizeTextarea
                   rows={2}
+                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Khó khăn, giới hạn hiểu biết, điều không muốn bàn…"
-                  className={`${fieldClass} mt-1 font-normal`}
+                  className={authoringFieldClass(Boolean(personaErrors.knowledgeBoundary), "mt-1 font-normal")}
                   value={personaForm.knowledgeBoundary}
-                  onChange={(e) => setPersonaForm({ ...personaForm, knowledgeBoundary: e.target.value })}
+                  onChange={(e) => {
+                    setPersonaForm({ ...personaForm, knowledgeBoundary: e.target.value });
+                    clearFieldError(setPersonaErrors, "knowledgeBoundary");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Thông tin ẩn / business concerns
+                <FieldError message={personaErrors.knowledgeBoundary} />
+              </FieldLabel>
+              <FieldLabel
+                label="Thông tin ẩn / business concerns"
+                count={personaForm.hiddenInformation.length}
+                max={SCENARIO_LIMITS.personaLongTextMax}
+              >
                 <AutoResizeTextarea
                   rows={2}
+                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Chỉ tiết lộ khi learner hỏi đúng trọng tâm…"
-                  className={`${fieldClass} mt-1 font-normal`}
+                  className={authoringFieldClass(Boolean(personaErrors.hiddenInformation), "mt-1 font-normal")}
                   value={personaForm.hiddenInformation}
-                  onChange={(e) => setPersonaForm({ ...personaForm, hiddenInformation: e.target.value })}
+                  onChange={(e) => {
+                    setPersonaForm({ ...personaForm, hiddenInformation: e.target.value });
+                    clearFieldError(setPersonaErrors, "hiddenInformation");
+                  }}
                 />
-              </label>
-              <label className="block text-xs font-bold text-navy">
-                Lập trường xung đột / bias
+                <FieldError message={personaErrors.hiddenInformation} />
+              </FieldLabel>
+              <FieldLabel
+                label="Lập trường xung đột / bias"
+                count={personaForm.conflictingStance.length}
+                max={SCENARIO_LIMITS.personaLongTextMax}
+              >
                 <AutoResizeTextarea
                   rows={2}
+                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Ưu tiên KPI bộ phận, xung đột với stakeholder khác…"
-                  className={`${fieldClass} mt-1 font-normal`}
+                  className={authoringFieldClass(Boolean(personaErrors.conflictingStance), "mt-1 font-normal")}
                   value={personaForm.conflictingStance}
-                  onChange={(e) => setPersonaForm({ ...personaForm, conflictingStance: e.target.value })}
+                  onChange={(e) => {
+                    setPersonaForm({ ...personaForm, conflictingStance: e.target.value });
+                    clearFieldError(setPersonaErrors, "conflictingStance");
+                  }}
                 />
-              </label>
+                <FieldError message={personaErrors.conflictingStance} />
+              </FieldLabel>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-xs font-bold text-navy">
-                  Communication style
+                <FieldLabel
+                  label="Communication style"
+                  count={personaForm.communicationStyle.length}
+                  max={SCENARIO_LIMITS.personaCommStyleMax}
+                >
                   <input
+                    maxLength={SCENARIO_LIMITS.personaCommStyleMax}
                     placeholder="VD: Thẳng, ngắn, thích số liệu"
-                    className={`${fieldClass} mt-1 font-normal`}
+                    className={authoringFieldClass(Boolean(personaErrors.communicationStyle), "mt-1 font-normal")}
                     value={personaForm.communicationStyle}
-                    onChange={(e) => setPersonaForm({ ...personaForm, communicationStyle: e.target.value })}
+                    onChange={(e) => {
+                      setPersonaForm({ ...personaForm, communicationStyle: e.target.value });
+                      clearFieldError(setPersonaErrors, "communicationStyle");
+                    }}
                   />
-                </label>
-                <label className="block text-xs font-bold text-navy">
-                  Personality
+                  <FieldError message={personaErrors.communicationStyle} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Personality"
+                  count={personaForm.personality.length}
+                  max={SCENARIO_LIMITS.personaLongTextMax}
+                >
                   <input
+                    maxLength={SCENARIO_LIMITS.personaLongTextMax}
                     placeholder="VD: Thực dụng, dễ mất kiên nhẫn"
-                    className={`${fieldClass} mt-1 font-normal`}
+                    className={authoringFieldClass(Boolean(personaErrors.personality), "mt-1 font-normal")}
                     value={personaForm.personality}
-                    onChange={(e) => setPersonaForm({ ...personaForm, personality: e.target.value })}
+                    onChange={(e) => {
+                      setPersonaForm({ ...personaForm, personality: e.target.value });
+                      clearFieldError(setPersonaErrors, "personality");
+                    }}
                   />
-                </label>
+                  <FieldError message={personaErrors.personality} />
+                </FieldLabel>
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="sm" type="button" onClick={closePersonaModal}>
@@ -2704,70 +2937,116 @@ export function AuthoringTab({
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleCreateKnowledge} className="space-y-3">
-              <input
-                maxLength={80}
-                placeholder="Code (VD: K-OPS-01)"
-                className={fieldClass}
-                value={newKnoForm.code}
-                onChange={(e) => setNewKnoForm({ ...newKnoForm, code: e.target.value })}
-              />
-              <input
-                required
-                maxLength={200}
-                placeholder="Title"
-                className={fieldClass}
-                value={newKnoForm.title}
-                onChange={(e) => setNewKnoForm({ ...newKnoForm, title: e.target.value })}
-              />
-              <AutoResizeTextarea
-                required
-                rows={3}
-                placeholder="Content"
-                className={fieldClass}
-                value={newKnoForm.content}
-                onChange={(e) => setNewKnoForm({ ...newKnoForm, content: e.target.value })}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <select
-                  className={fieldClass}
-                  value={newKnoForm.category}
-                  onChange={(e) =>
-                    setNewKnoForm({
-                      ...newKnoForm,
-                      category: e.target.value as AgentKnowledgeItem["category"],
-                    })
-                  }
-                >
-                  <option value="Quy tắc nghiệp vụ">Quy tắc nghiệp vụ</option>
-                  <option value="Thực tế quy trình">Thực tế quy trình</option>
-                  <option value="Ràng buộc dữ liệu">Ràng buộc dữ liệu</option>
-                  <option value="Kiến trúc hệ thống">Kiến trúc hệ thống</option>
-                </select>
-                <select
-                  className={fieldClass}
-                  value={newKnoForm.confidentiality}
+            <form noValidate onSubmit={handleCreateKnowledge} className="space-y-3">
+              <FieldLabel
+                label="Mã knowledge"
+                hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _"
+                count={newKnoForm.code.length}
+                max={SCENARIO_LIMITS.itemCodeMax}
+              >
+                <input
+                  maxLength={SCENARIO_LIMITS.itemCodeMax}
+                  placeholder="VD: K-BORIS-01"
+                  className={authoringFieldClass(Boolean(knowledgeErrors.code), "mt-1 font-mono font-normal")}
+                  value={newKnoForm.code}
                   onChange={(e) => {
-                    const confidentiality = e.target.value as AgentKnowledgeItem["confidentiality"];
-                    setNewKnoForm((prev) => ({
-                      ...prev,
-                      confidentiality,
-                      personaAccess:
-                        confidentiality === "Tuyệt mật"
-                          ? prev.personaAccess.map((a) => ({ ...a, isHidden: true }))
-                          : prev.personaAccess.map((a) => ({ ...a, isHidden: false })),
-                    }));
+                    setNewKnoForm({ ...newKnoForm, code: normalizeCodeInput(e.target.value) });
+                    clearFieldError(setKnowledgeErrors, "code");
                   }}
-                >
-                  <option value="Nội bộ">Nội bộ</option>
-                  <option value="Tuyệt mật">Tuyệt mật</option>
-                  <option value="Công khai">Công khai</option>
-                </select>
+                />
+                <FieldError message={knowledgeErrors.code} />
+              </FieldLabel>
+              <FieldLabel
+                label="Tiêu đề knowledge"
+                required
+                hint="3–200 ký tự"
+                count={newKnoForm.title.length}
+                max={SCENARIO_LIMITS.itemTitleMax}
+              >
+                <input
+                  required
+                  maxLength={SCENARIO_LIMITS.itemTitleMax}
+                  placeholder="VD: Cơ chế khấu trừ khuyến mãi theo tầng"
+                  className={authoringFieldClass(Boolean(knowledgeErrors.title), "mt-1 font-normal")}
+                  value={newKnoForm.title}
+                  onChange={(e) => {
+                    setNewKnoForm({ ...newKnoForm, title: e.target.value });
+                    clearFieldError(setKnowledgeErrors, "title");
+                  }}
+                />
+                <FieldError message={knowledgeErrors.title} />
+              </FieldLabel>
+              <FieldLabel
+                label="Nội dung kiến thức"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.knowledgeContentMin} ký tự`}
+                count={newKnoForm.content.length}
+                max={SCENARIO_LIMITS.knowledgeContentMax}
+              >
+                <AutoResizeTextarea
+                  required
+                  rows={3}
+                  maxLength={SCENARIO_LIMITS.knowledgeContentMax}
+                  placeholder="Mô tả chi tiết quy trình, dữ liệu hoặc quy tắc thực tế..."
+                  className={authoringFieldClass(Boolean(knowledgeErrors.content), "mt-1 font-normal")}
+                  value={newKnoForm.content}
+                  onChange={(e) => {
+                    setNewKnoForm({ ...newKnoForm, content: e.target.value });
+                    clearFieldError(setKnowledgeErrors, "content");
+                  }}
+                />
+                <FieldError message={knowledgeErrors.content} />
+              </FieldLabel>
+              <div className="grid grid-cols-2 gap-3">
+                <FieldLabel label="Phân loại" required>
+                  <select
+                    className={authoringFieldClass(false, "mt-1 font-normal")}
+                    value={newKnoForm.category}
+                    onChange={(e) =>
+                      setNewKnoForm({
+                        ...newKnoForm,
+                        category: e.target.value as AgentKnowledgeItem["category"],
+                      })
+                    }
+                  >
+                    <option value="Quy tắc nghiệp vụ">Quy tắc nghiệp vụ</option>
+                    <option value="Thực tế quy trình">Thực tế quy trình</option>
+                    <option value="Ràng buộc dữ liệu">Ràng buộc dữ liệu</option>
+                    <option value="Kiến trúc hệ thống">Kiến trúc hệ thống</option>
+                  </select>
+                </FieldLabel>
+                <FieldLabel label="Bảo mật" required>
+                  <select
+                    className={authoringFieldClass(false, "mt-1 font-normal")}
+                    value={newKnoForm.confidentiality}
+                    onChange={(e) => {
+                      const confidentiality = e.target.value as AgentKnowledgeItem["confidentiality"];
+                      setNewKnoForm((prev) => ({
+                        ...prev,
+                        confidentiality,
+                        personaAccess:
+                          confidentiality === "Tuyệt mật"
+                            ? prev.personaAccess.map((a) => ({ ...a, isHidden: true }))
+                            : prev.personaAccess.map((a) => ({ ...a, isHidden: false })),
+                      }));
+                    }}
+                  >
+                    <option value="Nội bộ">Nội bộ</option>
+                    <option value="Tuyệt mật">Tuyệt mật</option>
+                    <option value="Công khai">Công khai</option>
+                  </select>
+                </FieldLabel>
               </div>
-              <div className="rounded-xl border border-[#d9e4ec] p-3">
-                <p className="mb-1 text-xs font-bold text-navy">Persona & mức nhận biết knowledge</p>
+              <div
+                className={`rounded-xl border p-3 ${
+                  knowledgeErrors.personaAccess ? "border-red-400 bg-red-50/20" : "border-[#d9e4ec]"
+                }`}
+              >
+                <p className="mb-1 text-xs font-bold text-navy">
+                  Persona &amp; mức nhận biết knowledge <span className="text-red-600">*</span>
+                </p>
                 <p className="mb-2 text-[11px] text-slate">
-                  Tick persona → chọn Knows/Partial. Bật “Ẩn” nếu chỉ tiết lộ khi learner elicit đúng.
+                  Bắt buộc chọn ít nhất 1 persona → chọn Knows/Partial/DoesNotKnow. Bật “Ẩn” nếu chỉ tiết lộ khi learner elicit đúng.
                 </p>
                 <div className="space-y-2">
                   {scenarioPersonas.map((p) => {
@@ -2783,7 +3062,10 @@ export function AuthoringTab({
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={(e) => toggleKnowledgePersona(code, e.target.checked)}
+                            onChange={(e) => {
+                              toggleKnowledgePersona(code, e.target.checked);
+                              clearFieldError(setKnowledgeErrors, "personaAccess");
+                            }}
                           />
                           {p.name}{" "}
                           <span className="font-mono text-[10px] font-bold text-[#2f638c]">({code})</span>
@@ -2824,6 +3106,7 @@ export function AuthoringTab({
                     <p className="text-[11px] text-slate">Hãy thêm persona trước.</p>
                   )}
                 </div>
+                <FieldError message={knowledgeErrors.personaAccess} />
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="sm" type="button" onClick={() => setShowNewKnowledgeModal(false)}>
@@ -2850,32 +3133,68 @@ export function AuthoringTab({
                   <X size={18} />
                 </button>
               </div>
-              <form onSubmit={handleCreateRule} className="space-y-3">
-                <input
-                  maxLength={80}
-                  placeholder="Mã (VD: BR-RETURN-01)"
-                  className={fieldClass}
-                  value={newRuleForm.code}
-                  onChange={(e) => setNewRuleForm({ ...newRuleForm, code: e.target.value })}
-                />
-                <input
+              <form noValidate onSubmit={handleCreateRule} className="space-y-3">
+                <FieldLabel
+                  label="Mã rule"
+                  hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _"
+                  count={newRuleForm.code.length}
+                  max={SCENARIO_LIMITS.itemCodeMax}
+                >
+                  <input
+                    maxLength={SCENARIO_LIMITS.itemCodeMax}
+                    placeholder="VD: BR-BORIS-01"
+                    className={authoringFieldClass(Boolean(ruleErrors.code), "mt-1 font-mono font-normal")}
+                    value={newRuleForm.code}
+                    onChange={(e) => {
+                      setNewRuleForm({ ...newRuleForm, code: normalizeCodeInput(e.target.value) });
+                      clearFieldError(setRuleErrors, "code");
+                    }}
+                  />
+                  <FieldError message={ruleErrors.code} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Tiêu đề rule"
                   required
-                  maxLength={200}
-                  placeholder="Tiêu đề rule"
-                  className={fieldClass}
-                  value={newRuleForm.title}
-                  onChange={(e) => setNewRuleForm({ ...newRuleForm, title: e.target.value })}
-                />
-                <AutoResizeTextarea
+                  hint="3–200 ký tự"
+                  count={newRuleForm.title.length}
+                  max={SCENARIO_LIMITS.itemTitleMax}
+                >
+                  <input
+                    required
+                    maxLength={SCENARIO_LIMITS.itemTitleMax}
+                    placeholder="VD: Ngưỡng hoàn tiền tự động dưới 1 triệu"
+                    className={authoringFieldClass(Boolean(ruleErrors.title), "mt-1 font-normal")}
+                    value={newRuleForm.title}
+                    onChange={(e) => {
+                      setNewRuleForm({ ...newRuleForm, title: e.target.value });
+                      clearFieldError(setRuleErrors, "title");
+                    }}
+                  />
+                  <FieldError message={ruleErrors.title} />
+                </FieldLabel>
+                <FieldLabel
+                  label="Mô tả rule"
                   required
-                  rows={3}
-                  placeholder="Mô tả rule (học viên phải phát hiện qua phỏng vấn)"
-                  className={fieldClass}
-                  value={newRuleForm.description}
-                  onChange={(e) => setNewRuleForm({ ...newRuleForm, description: e.target.value })}
-                />
+                  hint={`Tối thiểu ${SCENARIO_LIMITS.ruleDescMin} ký tự`}
+                  count={newRuleForm.description.length}
+                  max={SCENARIO_LIMITS.ruleDescMax}
+                >
+                  <AutoResizeTextarea
+                    required
+                    rows={3}
+                    maxLength={SCENARIO_LIMITS.ruleDescMax}
+                    placeholder="Mô tả chi tiết rule (học viên phải phát hiện qua phỏng vấn)"
+                    className={authoringFieldClass(Boolean(ruleErrors.description), "mt-1 font-normal")}
+                    value={newRuleForm.description}
+                    onChange={(e) => {
+                      setNewRuleForm({ ...newRuleForm, description: e.target.value });
+                      clearFieldError(setRuleErrors, "description");
+                    }}
+                  />
+                  <FieldError message={ruleErrors.description} />
+                </FieldLabel>
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="flex items-center gap-2 text-xs text-navy">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-navy">
                     <input
                       type="checkbox"
                       checked={newRuleForm.isHidden}
@@ -2883,10 +3202,9 @@ export function AuthoringTab({
                     />
                     Ẩn với học viên
                   </label>
-                  <label className="block text-xs font-bold text-navy">
-                    Importance
+                  <FieldLabel label="Importance" required>
                     <select
-                      className={`${fieldClass} mt-1 font-normal`}
+                      className={authoringFieldClass(false, "mt-1 font-normal")}
                       value={newRuleForm.importance}
                       onChange={(e) =>
                         setNewRuleForm({ ...newRuleForm, importance: Number(e.target.value) })
@@ -2897,7 +3215,7 @@ export function AuthoringTab({
                       <option value={2}>2 · Cao (High)</option>
                       <option value={3}>3 · Rất quan trọng (Critical)</option>
                     </select>
-                  </label>
+                  </FieldLabel>
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" size="sm" type="button" onClick={() => setShowNewRuleModal(false)}>
@@ -2924,27 +3242,39 @@ export function AuthoringTab({
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleCreateEvent} className="space-y-3">
-              <input
+            <form noValidate onSubmit={handleCreateEvent} className="space-y-3">
+              <FieldLabel
+                label="Tiêu đề biến cố"
                 required
-                maxLength={200}
-                placeholder="Title"
-                className={fieldClass}
-                value={newEventForm.title}
-                onChange={(e) => setNewEventForm({ ...newEventForm, title: e.target.value })}
-              />
-              <label className="block text-[11px] font-semibold text-slate">
-                Thời điểm xuất hiện — sau khi kết thúc Sprint
+                hint="3–200 ký tự"
+                count={newEventForm.title.length}
+                max={SCENARIO_LIMITS.itemTitleMax}
+              >
+                <input
+                  required
+                  maxLength={SCENARIO_LIMITS.itemTitleMax}
+                  placeholder="VD: Chiến dịch Mega Sale 11.11 làm đơn trả tăng gấp 3,5 lần"
+                  className={authoringFieldClass(Boolean(eventErrors.title), "mt-1 font-normal")}
+                  value={newEventForm.title}
+                  onChange={(e) => {
+                    setNewEventForm({ ...newEventForm, title: e.target.value });
+                    clearFieldError(setEventErrors, "title");
+                  }}
+                />
+                <FieldError message={eventErrors.title} />
+              </FieldLabel>
+              <FieldLabel label="Thời điểm xuất hiện — sau khi kết thúc Sprint" required>
                 <select
-                  className={`${fieldClass} mt-1`}
+                  className={authoringFieldClass(Boolean(eventErrors.afterSprintNo), "mt-1 font-normal")}
                   value={newEventForm.afterSprintNo}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setNewEventForm({
                       ...newEventForm,
                       triggerType: "after_sprint_ends",
                       afterSprintNo: Math.max(1, Number(e.target.value) || 1),
-                    })
-                  }
+                    });
+                    clearFieldError(setEventErrors, "afterSprintNo");
+                  }}
                 >
                   {(sprints.length > 0 ? sprints : [{ sprintNo: 1 }]).map((s) => (
                     <option key={s.sprintNo} value={s.sprintNo}>
@@ -2953,24 +3283,52 @@ export function AuthoringTab({
                   ))}
                 </select>
                 <span className="mt-1 block text-[10px] font-medium text-slate">
-                  Event tự xuất hiện khi learner hoàn tất (finalize) sprint này — không kích hoạt thủ
-                  công.
+                  Event tự xuất hiện khi learner hoàn tất (finalize) sprint này — không kích hoạt thủ công.
                 </span>
-              </label>
-              <AutoResizeTextarea
-                rows={2}
-                placeholder="Description"
-                className={fieldClass}
-                value={newEventForm.description}
-                onChange={(e) => setNewEventForm({ ...newEventForm, description: e.target.value })}
-              />
-              <AutoResizeTextarea
-                rows={2}
-                placeholder="Event content / injected fact"
-                className={fieldClass}
-                value={newEventForm.injectedFact}
-                onChange={(e) => setNewEventForm({ ...newEventForm, injectedFact: e.target.value })}
-              />
+                <FieldError message={eventErrors.afterSprintNo} />
+              </FieldLabel>
+              <FieldLabel
+                label="Mô tả biến cố"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.eventDescMin} ký tự`}
+                count={newEventForm.description.length}
+                max={SCENARIO_LIMITS.eventDescMax}
+              >
+                <AutoResizeTextarea
+                  required
+                  rows={2}
+                  maxLength={SCENARIO_LIMITS.eventDescMax}
+                  placeholder="Bối cảnh phát sinh biến cố giữa dự án..."
+                  className={authoringFieldClass(Boolean(eventErrors.description), "mt-1 font-normal")}
+                  value={newEventForm.description}
+                  onChange={(e) => {
+                    setNewEventForm({ ...newEventForm, description: e.target.value });
+                    clearFieldError(setEventErrors, "description");
+                  }}
+                />
+                <FieldError message={eventErrors.description} />
+              </FieldLabel>
+              <FieldLabel
+                label="Nội dung sự kiện / Injected fact"
+                required
+                hint={`Tối thiểu ${SCENARIO_LIMITS.eventContentMin} ký tự`}
+                count={newEventForm.injectedFact.length}
+                max={SCENARIO_LIMITS.eventContentMax}
+              >
+                <AutoResizeTextarea
+                  required
+                  rows={2}
+                  maxLength={SCENARIO_LIMITS.eventContentMax}
+                  placeholder="Dữ kiện mới và yêu cầu thay đổi tiêm vào mô phỏng..."
+                  className={authoringFieldClass(Boolean(eventErrors.injectedFact), "mt-1 font-normal")}
+                  value={newEventForm.injectedFact}
+                  onChange={(e) => {
+                    setNewEventForm({ ...newEventForm, injectedFact: e.target.value });
+                    clearFieldError(setEventErrors, "injectedFact");
+                  }}
+                />
+                <FieldError message={eventErrors.injectedFact} />
+              </FieldLabel>
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" size="sm" type="button" onClick={() => setShowNewEventModal(false)}>
                   Hủy

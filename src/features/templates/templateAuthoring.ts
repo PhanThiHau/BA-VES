@@ -1,6 +1,7 @@
 import type { ArtifactTemplateDocumentPayload, ArtifactTemplateDto, UpdateArtifactTemplatePayload } from "../../services/artifactService";
 import { mapArtifactTemplateToDocTemplate, repairMojibake } from "../docs/docTemplateMapper";
 import type { TemplateChecklistItem } from "../docs/jiraTemplates";
+import { CODE_PATTERN } from "../instructor/components/scenarioValidation";
 
 export const artifactTypes = [
   "BRD", "Generic", "BAP", "StakeholderRegister", "BusinessRulesCatalog", "SRS",
@@ -116,12 +117,14 @@ export function templateToDraft(template: ArtifactTemplateDto, cloneCode?: strin
 export function validateTemplateDraft(draft: TemplateDraft, creating: boolean, templates: ArtifactTemplateDto[]) {
   const code = draft.code.trim().toUpperCase();
   if (creating) {
-    if (code.length < 2 || code.length > 60 || /[,;|]/.test(code)) {
-      return "Mã mẫu cần từ 2 đến 60 ký tự và không chứa dấu phẩy, chấm phẩy hoặc dấu |.";
+    if (code.length < 2 || code.length > 60 || !CODE_PATTERN.test(code)) {
+      return 'Mã mẫu cần 2–60 ký tự gồm chữ không dấu (A-Z), số, "-" hoặc "_".';
     }
     if (templates.some((item) => templateCode(item) === code)) return `Mã mẫu ${code} đã được sử dụng.`;
   }
-  if (draft.name.trim().length < 3) return "Nhập tên mẫu từ 3 ký tự trở lên.";
+  const name = draft.name.trim();
+  if (name.length < 3 || name.length > 200) return "Tên mẫu phải từ 3 đến 200 ký tự.";
+  if (draft.description.trim().length > 1000) return "Mô tả mẫu tối đa 1000 ký tự.";
   if (!draft.scaffold && !draft.sample && !draft.sections.length) return "Hãy soạn khung tài liệu, bài mẫu hoặc thêm một đề mục.";
   if (draft.scaffold.length > 250_000 || draft.sample.length > 250_000) {
     return "Nội dung khung tài liệu hoặc bài mẫu quá dài. Hãy rút gọn nội dung hoặc kích thước hình.";
@@ -130,8 +133,12 @@ export function validateTemplateDraft(draft: TemplateDraft, creating: boolean, t
   if (!Number.isInteger(displayOrder) || displayOrder < 0 || displayOrder > 2_147_483_647) return "Thứ tự hiển thị phải là số nguyên không âm.";
   if (draft.checklist.some((item) => !item.title.trim())) return "Hãy nhập tiêu đề cho từng mục checklist.";
   const keys = draft.sections.map((item) => item.sectionKey.trim().toUpperCase());
-  if (keys.some((key) => !key) || new Set(keys).size !== keys.length || draft.sections.some((item) => !item.title.trim())) {
-    return "Mỗi đề mục cần tiêu đề và một mã riêng.";
+  if (
+    keys.some((key) => !key || key.length > 80 || !CODE_PATTERN.test(key)) ||
+    new Set(keys).size !== keys.length ||
+    draft.sections.some((item) => !item.title.trim() || item.title.trim().length > 200)
+  ) {
+    return "Mỗi đề mục cần tiêu đề (1–200 ký tự) và một mã riêng hợp lệ (1–80 ký tự: A-Z, 0-9, -, _).";
   }
   return null;
 }

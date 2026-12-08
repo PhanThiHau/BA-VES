@@ -8,6 +8,13 @@ import {
 } from "../../../services/assessmentService";
 import { systemConfirm } from "../../../utils/systemConfirm";
 import { toast } from "../../../utils/systemToast";
+import { authoringFieldClass, FieldError, FieldLabel } from "../../instructor/components/AuthoringFieldChrome";
+import {
+  firstErrorMessage,
+  normalizeCodeInput,
+  validateBabokTaskFields,
+  type FieldErrors,
+} from "../../instructor/components/scenarioValidation";
 
 const KNOWLEDGE_AREAS = [
   { code: "BAPM", name: "Business Analysis Planning and Monitoring" },
@@ -67,6 +74,16 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editor, setEditor] = useState<{ id: number | null; form: TaskForm } | null>(null);
+  const [formErrors, setFormErrors] = useState<FieldErrors>({});
+
+  const clearFormError = (key: string) => {
+    setFormErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const load = async (nextPage = page) => {
     setLoading(true);
@@ -92,9 +109,13 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
     void load(page);
   }, [search, area, page]);
 
-  const openCreate = () => setEditor({ id: null, form: emptyForm() });
+  const openCreate = () => {
+    setFormErrors({});
+    setEditor({ id: null, form: emptyForm() });
+  };
 
-  const openEdit = (task: BabokTaskDto) =>
+  const openEdit = (task: BabokTaskDto) => {
+    setFormErrors({});
     setEditor({
       id: task.id,
       form: {
@@ -108,14 +129,18 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
         displayOrder: task.displayOrder,
       },
     });
+  };
 
   const save = async () => {
     if (!editor) return;
-    const payload = toPayload(editor.form);
-    if (!payload.code || !payload.name || !payload.knowledgeAreaCode || !payload.knowledgeAreaName) {
-      toast.error("Cần đủ vùng tri thức, mã tác vụ và tên tác vụ.");
+    const errors = validateBabokTaskFields(editor.form);
+    setFormErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
+    const payload = toPayload({ ...editor.form, code: editor.form.code.trim().toUpperCase() });
     setSaving(true);
     try {
       if (editor.id == null) {
@@ -307,8 +332,7 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
               </button>
             </div>
             <div className="space-y-3">
-              <label className="block text-[11px] font-bold text-slate">
-                Vùng tri thức
+              <FieldLabel label="Vùng tri thức" required>
                 <select
                   value={editor.form.knowledgeAreaCode}
                   onChange={(e) => {
@@ -322,8 +346,9 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                         knowledgeAreaName: known?.name || editor.form.knowledgeAreaName,
                       },
                     });
+                    clearFormError("knowledgeAreaCode");
                   }}
-                  className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                  className={authoringFieldClass(Boolean(formErrors.knowledgeAreaCode), "mt-1 font-normal")}
                 >
                   {KNOWLEDGE_AREAS.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -334,68 +359,101 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                     <option value={editor.form.knowledgeAreaCode}>{editor.form.knowledgeAreaCode}</option>
                   )}
                 </select>
-              </label>
-              <label className="block text-[11px] font-bold text-slate">
-                Mã tác vụ
+                <FieldError message={formErrors.knowledgeAreaCode} />
+              </FieldLabel>
+              <FieldLabel
+                label="Mã tác vụ"
+                required
+                hint="2–80 ký tự (VD: BAPM-3.3)"
+                count={editor.form.code.length}
+                max={80}
+              >
                 <input
+                  maxLength={80}
                   value={editor.form.code}
-                  onChange={(e) => setEditor({ ...editor, form: { ...editor.form, code: e.target.value } })}
-                  className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 font-mono text-xs text-navy"
+                  onChange={(e) => {
+                    setEditor({ ...editor, form: { ...editor.form, code: normalizeCodeInput(e.target.value) } });
+                    clearFormError("code");
+                  }}
+                  className={authoringFieldClass(Boolean(formErrors.code), "mt-1 font-mono font-normal")}
                   placeholder="VD: BAPM-3.3"
                 />
-              </label>
-              <label className="block text-[11px] font-bold text-slate">
-                Tên tác vụ
+                <FieldError message={formErrors.code} />
+              </FieldLabel>
+              <FieldLabel
+                label="Tên tác vụ"
+                required
+                hint="3–200 ký tự"
+                count={editor.form.name.length}
+                max={200}
+              >
                 <input
+                  maxLength={200}
                   value={editor.form.name}
-                  onChange={(e) => setEditor({ ...editor, form: { ...editor.form, name: e.target.value } })}
-                  className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                  onChange={(e) => {
+                    setEditor({ ...editor, form: { ...editor.form, name: e.target.value } });
+                    clearFormError("name");
+                  }}
+                  className={authoringFieldClass(Boolean(formErrors.name), "mt-1 font-normal")}
                 />
-              </label>
-              <label className="block text-[11px] font-bold text-slate">
-                Mục đích
+                <FieldError message={formErrors.name} />
+              </FieldLabel>
+              <FieldLabel label="Mục đích" count={editor.form.purpose.length} max={2000}>
                 <textarea
                   rows={2}
+                  maxLength={2000}
                   value={editor.form.purpose}
-                  onChange={(e) => setEditor({ ...editor, form: { ...editor.form, purpose: e.target.value } })}
-                  className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                  onChange={(e) => {
+                    setEditor({ ...editor, form: { ...editor.form, purpose: e.target.value } });
+                    clearFormError("purpose");
+                  }}
+                  className={authoringFieldClass(Boolean(formErrors.purpose), "mt-1 font-normal")}
                 />
-              </label>
-              <label className="block text-[11px] font-bold text-slate">
-                Mô tả
+                <FieldError message={formErrors.purpose} />
+              </FieldLabel>
+              <FieldLabel label="Mô tả" count={editor.form.description.length} max={4000}>
                 <textarea
                   rows={3}
+                  maxLength={4000}
                   value={editor.form.description}
-                  onChange={(e) => setEditor({ ...editor, form: { ...editor.form, description: e.target.value } })}
-                  className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                  onChange={(e) => {
+                    setEditor({ ...editor, form: { ...editor.form, description: e.target.value } });
+                    clearFormError("description");
+                  }}
+                  className={authoringFieldClass(Boolean(formErrors.description), "mt-1 font-normal")}
                 />
-              </label>
+                <FieldError message={formErrors.description} />
+              </FieldLabel>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-[11px] font-bold text-slate">
-                  Phiên bản
+                <FieldLabel label="Phiên bản" required count={editor.form.babokVersion.length} max={50}>
                   <input
+                    maxLength={50}
                     value={editor.form.babokVersion}
-                    onChange={(e) =>
-                      setEditor({ ...editor, form: { ...editor.form, babokVersion: e.target.value } })
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                    onChange={(e) => {
+                      setEditor({ ...editor, form: { ...editor.form, babokVersion: e.target.value } });
+                      clearFormError("babokVersion");
+                    }}
+                    className={authoringFieldClass(Boolean(formErrors.babokVersion), "mt-1 font-normal")}
                   />
-                </label>
-                <label className="block text-[11px] font-bold text-slate">
-                  Thứ tự
+                  <FieldError message={formErrors.babokVersion} />
+                </FieldLabel>
+                <FieldLabel label="Thứ tự (0–10000)">
                   <input
                     type="number"
                     min={0}
+                    max={10000}
                     value={editor.form.displayOrder}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEditor({
                         ...editor,
                         form: { ...editor.form, displayOrder: Number(e.target.value) || 0 },
-                      })
-                    }
-                    className="mt-1 w-full rounded-lg border border-slate/20 px-3 py-2 text-xs text-navy"
+                      });
+                      clearFormError("displayOrder");
+                    }}
+                    className={authoringFieldClass(Boolean(formErrors.displayOrder), "mt-1 font-normal")}
                   />
-                </label>
+                  <FieldError message={formErrors.displayOrder} />
+                </FieldLabel>
               </div>
               <p className="text-[10px] text-slate">Thứ tự 0 khi thêm mới sẽ được xếp sau tác vụ cuối.</p>
             </div>

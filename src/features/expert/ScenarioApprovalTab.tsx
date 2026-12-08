@@ -187,8 +187,13 @@ export function ScenarioApprovalTab() {
 
   const reject = async () => {
     if (!selected) return;
-    if (comment.trim().length < 10) {
+    const trimmedComment = comment.trim();
+    if (trimmedComment.length < 10) {
       setNotice("Lý do từ chối cần ít nhất 10 ký tự.");
+      return;
+    }
+    if (trimmedComment.length > 4000) {
+      setNotice("Lý do từ chối tối đa 4000 ký tự.");
       return;
     }
     setBusy(true);
@@ -438,12 +443,21 @@ export function ScenarioApprovalTab() {
             {isPendingMode ? (
               <div className="sticky bottom-3 z-10 rounded-2xl border border-navy/10 bg-white/95 p-3 shadow-lg backdrop-blur-sm sm:p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    className="min-w-0 flex-1 rounded-xl border border-navy/15 bg-white px-3 py-2 text-sm text-navy outline-none focus:border-brass focus:ring-2 focus:ring-brass/15"
-                    placeholder="Lý do từ chối (tối thiểu 10 ký tự)..."
-                  />
+                  <div className="min-w-0 flex-1">
+                    <input
+                      maxLength={4000}
+                      value={comment}
+                      onChange={(event) => {
+                        setComment(event.target.value);
+                        if (notice) setNotice(null);
+                      }}
+                      className="w-full rounded-xl border border-navy/15 bg-white px-3 py-2 text-sm text-navy outline-none focus:border-brass focus:ring-2 focus:ring-brass/15"
+                      placeholder="Lý do từ chối (10–4000 ký tự)..."
+                    />
+                    <p className="mt-1 font-mono text-[10px] text-slate">
+                      {comment.trim().length}/4000 ký tự (tối thiểu 10 ký tự khi từ chối)
+                    </p>
+                  </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <Button
                       size="sm"

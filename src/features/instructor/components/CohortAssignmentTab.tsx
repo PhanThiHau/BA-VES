@@ -35,6 +35,14 @@ import { assessmentService, type RubricDetailDto } from "../../../services/asses
 import { catalogService } from "../../../services/catalogService";
 import { CohortClassroomPage } from "./CohortClassroomPage";
 import { useApp } from "../../../contexts/AppContext";
+import { authoringFieldClass, FieldError, FieldLabel } from "./AuthoringFieldChrome";
+import {
+  firstErrorMessage,
+  normalizeCodeInput,
+  validateAssignmentFields,
+  validateCohortFields,
+  type FieldErrors,
+} from "./scenarioValidation";
 
 interface CohortAssignmentTabProps {
   cohorts: CohortItem[];
@@ -69,6 +77,22 @@ export function CohortAssignmentTab({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSubmittingCohort, setIsSubmittingCohort] = useState(false);
   const [isSubmittingAssign, setIsSubmittingAssign] = useState(false);
+  const [assignErrors, setAssignErrors] = useState<FieldErrors>({});
+  const [editAssignErrors, setEditAssignErrors] = useState<FieldErrors>({});
+  const [cohortErrors, setCohortErrors] = useState<FieldErrors>({});
+  const [editCohortErrors, setEditCohortErrors] = useState<FieldErrors>({});
+
+  const clearErr = (
+    setter: React.Dispatch<React.SetStateAction<FieldErrors>>,
+    key: string
+  ) => {
+    setter((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const publishedScenarios = scenarios.filter((s) => s.status === "Đã ban hành");
 
@@ -245,8 +269,17 @@ export function CohortAssignmentTab({
 
   const handleCreateAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (assignForm.title.trim().length < 3) {
-      toast.error("Tiêu đề bài tập cần từ 3 đến 200 ký tự.");
+    const errors = validateAssignmentFields({
+      title: assignForm.title,
+      instructions: assignForm.instructions,
+      attemptLimit: assignForm.attemptLimit,
+      deadlineDate: assignForm.deadlineDate,
+      requireDeadline: true,
+    });
+    setAssignErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
 
@@ -318,6 +351,7 @@ export function CohortAssignmentTab({
 
   const handleOpenEditAssignment = async (asg: AssignmentItem) => {
     setEditingAssignment(asg);
+    setEditAssignErrors({});
     const numericId = parseInt(asg.id.replace(/\D/g, ""), 10) || 0;
     setEditAssignForm({
       title: asg.title,
@@ -352,8 +386,17 @@ export function CohortAssignmentTab({
   const handleSaveEditAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingAssignment) return;
-    if (editAssignForm.title.trim().length < 3) {
-      toast.error("Tiêu đề bài tập cần từ 3 đến 200 ký tự.");
+    const errors = validateAssignmentFields({
+      title: editAssignForm.title,
+      instructions: editAssignForm.instructions,
+      attemptLimit: editAssignForm.attemptLimit,
+      deadlineDate: editAssignForm.deadlineDate,
+      requireDeadline: false,
+    });
+    setEditAssignErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
     const numericId = parseInt(editingAssignment.id.replace(/\D/g, ""), 10) || 0;
@@ -424,7 +467,20 @@ export function CohortAssignmentTab({
 
   const handleCreateCohort = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cohortForm.code.trim() || !cohortForm.name.trim()) return;
+    const errors = validateCohortFields({
+      code: cohortForm.code,
+      name: cohortForm.name,
+      description: cohortForm.description,
+      startDate: cohortForm.startDate,
+      endDate: cohortForm.endDate,
+      existingCodes: localCohorts.map((c) => c.code),
+    });
+    setCohortErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
 
     setIsSubmittingCohort(true);
     try {
@@ -491,6 +547,7 @@ export function CohortAssignmentTab({
 
   const handleOpenEditCohort = (coh: CohortItem) => {
     setEditingCohort(coh);
+    setEditCohortErrors({});
     setEditCohortForm({
       code: coh.code,
       name: coh.name,
@@ -504,6 +561,20 @@ export function CohortAssignmentTab({
   const handleSaveEditCohort = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCohort) return;
+    const errors = validateCohortFields({
+      code: editCohortForm.code,
+      name: editCohortForm.name,
+      description: editCohortForm.description,
+      startDate: editCohortForm.startDate,
+      endDate: editCohortForm.endDate,
+      existingCodes: localCohorts.filter((c) => c.id !== editingCohort.id).map((c) => c.code),
+    });
+    setEditCohortErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
 
     const numericId = parseInt(editingCohort.id.replace(/\D/g, ""), 10) || 1;
     try {
@@ -753,21 +824,28 @@ export function CohortAssignmentTab({
               </button>
             </div>
 
-            <form onSubmit={handleCreateAssignment} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-[#132d49] mb-1">
-                  Tên bài tập *
-                </label>
+            <form noValidate onSubmit={handleCreateAssignment} className="mt-4 space-y-3">
+              <FieldLabel
+                label="Tên bài tập"
+                required
+                hint="3–200 ký tự"
+                count={assignForm.title.length}
+                max={200}
+              >
                 <input
                   required
                   minLength={3}
                   maxLength={200}
                   placeholder="VD: Bài tập số 1: Phỏng vấn tìm hiểu quy trình kho"
                   value={assignForm.title}
-                  onChange={(e) => setAssignForm({ ...assignForm, title: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none focus:border-[#2f638c]"
+                  onChange={(e) => {
+                    setAssignForm({ ...assignForm, title: e.target.value });
+                    clearErr(setAssignErrors, "title");
+                  }}
+                  className={authoringFieldClass(Boolean(assignErrors.title), "mt-1 font-normal")}
                 />
-              </div>
+                <FieldError message={assignErrors.title} />
+              </FieldLabel>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -816,16 +894,24 @@ export function CohortAssignmentTab({
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#132d49]">Hướng dẫn làm bài</label>
+              <FieldLabel
+                label="Hướng dẫn làm bài"
+                count={assignForm.instructions.length}
+                max={4000}
+              >
                 <textarea
                   rows={3}
+                  maxLength={4000}
                   placeholder="Yêu cầu nộp gì, phạm vi phỏng vấn, tiêu chí chấm..."
                   value={assignForm.instructions}
-                  onChange={(e) => setAssignForm({ ...assignForm, instructions: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none focus:border-[#2f638c]"
+                  onChange={(e) => {
+                    setAssignForm({ ...assignForm, instructions: e.target.value });
+                    clearErr(setAssignErrors, "instructions");
+                  }}
+                  className={authoringFieldClass(Boolean(assignErrors.instructions), "mt-1 font-normal")}
                 />
-              </div>
+                <FieldError message={assignErrors.instructions} />
+              </FieldLabel>
 
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#132d49]">Rubric chấm (tuỳ chọn)</label>
@@ -845,14 +931,20 @@ export function CohortAssignmentTab({
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#132d49] mb-1">Hạn nộp ngày</label>
+                  <label className="block text-xs font-bold text-[#132d49] mb-1">
+                    Hạn nộp ngày <span className="text-red-600">*</span>
+                  </label>
                   <input
                     type="date"
                     required
                     value={assignForm.deadlineDate}
-                    onChange={(e) => setAssignForm({ ...assignForm, deadlineDate: e.target.value })}
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                    onChange={(e) => {
+                      setAssignForm({ ...assignForm, deadlineDate: e.target.value });
+                      clearErr(setAssignErrors, "deadlineDate");
+                    }}
+                    className={authoringFieldClass(Boolean(assignErrors.deadlineDate), "p-2")}
                   />
+                  <FieldError message={assignErrors.deadlineDate} />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-[#132d49] mb-1">Giờ nộp</label>
@@ -865,16 +957,22 @@ export function CohortAssignmentTab({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#132d49] mb-1">Số lần làm tối đa</label>
+                  <label className="block text-xs font-bold text-[#132d49] mb-1">
+                    Số lần (1–100) <span className="text-red-600">*</span>
+                  </label>
                   <input
                     type="number"
                     min={1}
-                    max={5}
+                    max={100}
                     required
                     value={assignForm.attemptLimit}
-                    onChange={(e) => setAssignForm({ ...assignForm, attemptLimit: parseInt(e.target.value) || 1 })}
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none text-center"
+                    onChange={(e) => {
+                      setAssignForm({ ...assignForm, attemptLimit: parseInt(e.target.value, 10) || 1 });
+                      clearErr(setAssignErrors, "attemptLimit");
+                    }}
+                    className={authoringFieldClass(Boolean(assignErrors.attemptLimit), "p-2 text-center")}
                   />
+                  <FieldError message={assignErrors.attemptLimit} />
                 </div>
               </div>
 
@@ -921,25 +1019,44 @@ export function CohortAssignmentTab({
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={(e) => void handleSaveEditAssignment(e)} className="mt-4 space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#132d49]">Tên bài tập *</label>
+            <form noValidate onSubmit={(e) => void handleSaveEditAssignment(e)} className="mt-4 space-y-3">
+              <FieldLabel
+                label="Tên bài tập"
+                required
+                hint="3–200 ký tự"
+                count={editAssignForm.title.length}
+                max={200}
+              >
                 <input
                   required
+                  minLength={3}
+                  maxLength={200}
                   value={editAssignForm.title}
-                  onChange={(e) => setEditAssignForm({ ...editAssignForm, title: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs outline-none focus:border-[#2f638c]"
+                  onChange={(e) => {
+                    setEditAssignForm({ ...editAssignForm, title: e.target.value });
+                    clearErr(setEditAssignErrors, "title");
+                  }}
+                  className={authoringFieldClass(Boolean(editAssignErrors.title), "mt-1 font-normal")}
                 />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#132d49]">Hướng dẫn</label>
+                <FieldError message={editAssignErrors.title} />
+              </FieldLabel>
+              <FieldLabel
+                label="Hướng dẫn"
+                count={editAssignForm.instructions.length}
+                max={4000}
+              >
                 <textarea
                   rows={3}
+                  maxLength={4000}
                   value={editAssignForm.instructions}
-                  onChange={(e) => setEditAssignForm({ ...editAssignForm, instructions: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs outline-none focus:border-[#2f638c]"
+                  onChange={(e) => {
+                    setEditAssignForm({ ...editAssignForm, instructions: e.target.value });
+                    clearErr(setEditAssignErrors, "instructions");
+                  }}
+                  className={authoringFieldClass(Boolean(editAssignErrors.instructions), "mt-1 font-normal")}
                 />
-              </div>
+                <FieldError message={editAssignErrors.instructions} />
+              </FieldLabel>
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#132d49]">Rubric</label>
                 <select
@@ -975,20 +1092,22 @@ export function CohortAssignmentTab({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-[#132d49]">Số lần</label>
+                  <label className="mb-1 block text-xs font-bold text-[#132d49]">Số lần (1–100)</label>
                   <input
                     type="number"
                     min={1}
-                    max={5}
+                    max={100}
                     value={editAssignForm.attemptLimit}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setEditAssignForm({
                         ...editAssignForm,
                         attemptLimit: parseInt(e.target.value, 10) || 1,
-                      })
-                    }
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2 text-center text-xs outline-none"
+                      });
+                      clearErr(setEditAssignErrors, "attemptLimit");
+                    }}
+                    className={authoringFieldClass(Boolean(editAssignErrors.attemptLimit), "p-2 text-center")}
                   />
+                  <FieldError message={editAssignErrors.attemptLimit} />
                 </div>
               </div>
               <div className="flex justify-end gap-2 border-t border-[#e2e9ef] pt-2">
@@ -1070,59 +1189,88 @@ export function CohortAssignmentTab({
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleCreateCohort} className="mt-4 space-y-3">
+              <form noValidate onSubmit={handleCreateCohort} className="mt-4 space-y-3">
                 <div className="rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-[11px] text-sky-950/80">
                   Tạo <strong>mã mời</strong> để học viên tự nhập và gửi yêu cầu vào lớp. Bạn chỉ cần duyệt yêu cầu,
                   không phải add từng email.
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#132d49]">Mã mời lớp *</label>
-                  <div className="flex gap-2">
+                <FieldLabel
+                  label="Mã mời lớp"
+                  required
+                  hint="2–80 ký tự: A-Z, 0-9, -, _"
+                  count={cohortForm.code.length}
+                  max={80}
+                >
+                  <div className="mt-1 flex gap-2">
                     <input
                       required
+                      maxLength={80}
                       placeholder="VD: BA-OMNI-A"
                       value={cohortForm.code}
-                      onChange={(e) =>
-                        setCohortForm({ ...cohortForm, code: e.target.value.toUpperCase() })
-                      }
-                      className="w-full rounded-xl border border-[#d9e4ec] p-2 font-mono text-xs text-[#132d49] outline-none uppercase"
+                      onChange={(e) => {
+                        setCohortForm({ ...cohortForm, code: normalizeCodeInput(e.target.value) });
+                        clearErr(setCohortErrors, "code");
+                      }}
+                      className={authoringFieldClass(Boolean(cohortErrors.code), "p-2 font-mono uppercase")}
                     />
                     <button
                       type="button"
-                      onClick={() => setCohortForm({ ...cohortForm, code: generateInviteCode() })}
+                      onClick={() => {
+                        setCohortForm({ ...cohortForm, code: generateInviteCode() });
+                        clearErr(setCohortErrors, "code");
+                      }}
                       className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#d9e4ec] bg-white px-2.5 text-[10px] font-bold text-slate hover:bg-mist/70"
                       title="Tạo mã ngẫu nhiên"
                     >
                       <RefreshCw size={12} /> Tạo mã
                     </button>
                   </div>
+                  <FieldError message={cohortErrors.code} />
                   <p className="mt-1 text-[10px] text-slate">
                     Học viên sẽ nhập đúng mã này ở trang Lớp học để xin tham gia.
                   </p>
-                </div>
+                </FieldLabel>
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#132d49]">Tên lớp học *</label>
+                <FieldLabel
+                  label="Tên lớp học"
+                  required
+                  hint="3–200 ký tự"
+                  count={cohortForm.name.length}
+                  max={200}
+                >
                   <input
                     required
+                    maxLength={200}
                     placeholder="VD: Lớp Phân tích Nghiệp vụ Bán lẻ Đa kênh"
                     value={cohortForm.name}
-                    onChange={(e) => setCohortForm({ ...cohortForm, name: e.target.value })}
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                    onChange={(e) => {
+                      setCohortForm({ ...cohortForm, name: e.target.value });
+                      clearErr(setCohortErrors, "name");
+                    }}
+                    className={authoringFieldClass(Boolean(cohortErrors.name), "mt-1 p-2 font-normal")}
                   />
-                </div>
+                  <FieldError message={cohortErrors.name} />
+                </FieldLabel>
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#132d49]">Mô tả lớp học</label>
+                <FieldLabel
+                  label="Mô tả lớp học"
+                  count={cohortForm.description.length}
+                  max={2000}
+                >
                   <textarea
                     rows={2}
+                    maxLength={2000}
                     placeholder="Mô tả mục tiêu đào tạo của lớp..."
                     value={cohortForm.description}
-                    onChange={(e) => setCohortForm({ ...cohortForm, description: e.target.value })}
-                    className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                    onChange={(e) => {
+                      setCohortForm({ ...cohortForm, description: e.target.value });
+                      clearErr(setCohortErrors, "description");
+                    }}
+                    className={authoringFieldClass(Boolean(cohortErrors.description), "mt-1 p-2 font-normal")}
                   />
-                </div>
+                  <FieldError message={cohortErrors.description} />
+                </FieldLabel>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -1130,7 +1278,10 @@ export function CohortAssignmentTab({
                     <input
                       type="date"
                       value={cohortForm.startDate}
-                      onChange={(e) => setCohortForm({ ...cohortForm, startDate: e.target.value })}
+                      onChange={(e) => {
+                        setCohortForm({ ...cohortForm, startDate: e.target.value });
+                        clearErr(setCohortErrors, "endDate");
+                      }}
                       className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
                     />
                   </div>
@@ -1139,9 +1290,13 @@ export function CohortAssignmentTab({
                     <input
                       type="date"
                       value={cohortForm.endDate}
-                      onChange={(e) => setCohortForm({ ...cohortForm, endDate: e.target.value })}
-                      className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                      onChange={(e) => {
+                        setCohortForm({ ...cohortForm, endDate: e.target.value });
+                        clearErr(setCohortErrors, "endDate");
+                      }}
+                      className={authoringFieldClass(Boolean(cohortErrors.endDate), "p-2")}
                     />
+                    <FieldError message={cohortErrors.endDate} />
                   </div>
                 </div>
 
@@ -1184,36 +1339,64 @@ export function CohortAssignmentTab({
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditCohort} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-[#132d49] mb-1">Mã lớp *</label>
+            <form noValidate onSubmit={handleSaveEditCohort} className="mt-4 space-y-3">
+              <FieldLabel
+                label="Mã lớp"
+                required
+                hint="2–80 ký tự: A-Z, 0-9, -, _"
+                count={editCohortForm.code.length}
+                max={80}
+              >
                 <input
                   required
+                  maxLength={80}
                   value={editCohortForm.code}
-                  onChange={(e) => setEditCohortForm({ ...editCohortForm, code: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none font-mono"
+                  onChange={(e) => {
+                    setEditCohortForm({ ...editCohortForm, code: normalizeCodeInput(e.target.value) });
+                    clearErr(setEditCohortErrors, "code");
+                  }}
+                  className={authoringFieldClass(Boolean(editCohortErrors.code), "mt-1 p-2 font-mono")}
                 />
-              </div>
+                <FieldError message={editCohortErrors.code} />
+              </FieldLabel>
 
-              <div>
-                <label className="block text-xs font-bold text-[#132d49] mb-1">Tên lớp học *</label>
+              <FieldLabel
+                label="Tên lớp học"
+                required
+                hint="3–200 ký tự"
+                count={editCohortForm.name.length}
+                max={200}
+              >
                 <input
                   required
+                  maxLength={200}
                   value={editCohortForm.name}
-                  onChange={(e) => setEditCohortForm({ ...editCohortForm, name: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                  onChange={(e) => {
+                    setEditCohortForm({ ...editCohortForm, name: e.target.value });
+                    clearErr(setEditCohortErrors, "name");
+                  }}
+                  className={authoringFieldClass(Boolean(editCohortErrors.name), "mt-1 p-2 font-normal")}
                 />
-              </div>
+                <FieldError message={editCohortErrors.name} />
+              </FieldLabel>
 
-              <div>
-                <label className="block text-xs font-bold text-[#132d49] mb-1">Mô tả lớp học</label>
+              <FieldLabel
+                label="Mô tả lớp học"
+                count={editCohortForm.description.length}
+                max={2000}
+              >
                 <textarea
                   rows={2}
+                  maxLength={2000}
                   value={editCohortForm.description}
-                  onChange={(e) => setEditCohortForm({ ...editCohortForm, description: e.target.value })}
-                  className="w-full rounded-xl border border-[#d9e4ec] p-2 text-xs text-[#132d49] outline-none"
+                  onChange={(e) => {
+                    setEditCohortForm({ ...editCohortForm, description: e.target.value });
+                    clearErr(setEditCohortErrors, "description");
+                  }}
+                  className={authoringFieldClass(Boolean(editCohortErrors.description), "mt-1 p-2 font-normal")}
                 />
-              </div>
+                <FieldError message={editCohortErrors.description} />
+              </FieldLabel>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-[#e2e9ef]">
                 <Button

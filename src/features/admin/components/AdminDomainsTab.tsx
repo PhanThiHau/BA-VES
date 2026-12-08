@@ -10,6 +10,13 @@ import {
 import { classNames } from "../../../utils/format";
 import { systemConfirm } from "../../../utils/systemConfirm";
 import { toast } from "../../../utils/systemToast";
+import { authoringFieldClass, FieldError, FieldLabel } from "../../instructor/components/AuthoringFieldChrome";
+import {
+  firstErrorMessage,
+  normalizeCodeInput,
+  validateCatalogFields,
+  type FieldErrors,
+} from "../../instructor/components/scenarioValidation";
 
 type IndustryForm = {
   code: string;
@@ -52,6 +59,16 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
   const [applicationEditor, setApplicationEditor] = useState<{ id: number | null; form: ApplicationForm } | null>(
     null
   );
+  const [catalogErrors, setCatalogErrors] = useState<FieldErrors>({});
+
+  const clearCatalogError = (key: string) => {
+    setCatalogErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const load = async () => {
     setLoading(true);
@@ -80,11 +97,25 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
 
   const saveIndustry = async () => {
     if (!industryEditor) return;
+    const errors = validateCatalogFields({
+      code: industryEditor.form.code,
+      name: industryEditor.form.name,
+      description: industryEditor.form.description,
+      displayOrder: industryEditor.form.displayOrder,
+      existingCodes: industries.filter((i) => i.id !== industryEditor.id).map((i) => i.code),
+      isApplication: false,
+    });
+    setCatalogErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         ...industryEditor.form,
-        code: industryEditor.form.code.trim(),
+        code: industryEditor.form.code.trim().toUpperCase(),
         name: industryEditor.form.name.trim(),
         description: industryEditor.form.description.trim() || null,
       };
@@ -118,11 +149,30 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
 
   const saveApplication = async () => {
     if (!applicationEditor) return;
+    const appsInSameIndustry = applications.filter(
+      (a) =>
+        a.id !== applicationEditor.id &&
+        (a.industry?.id || 0) === applicationEditor.form.industryId
+    );
+    const errors = validateCatalogFields({
+      code: applicationEditor.form.code,
+      name: applicationEditor.form.name,
+      description: applicationEditor.form.description,
+      displayOrder: applicationEditor.form.displayOrder,
+      existingCodes: appsInSameIndustry.map((a) => a.code),
+      isApplication: true,
+    });
+    setCatalogErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         ...applicationEditor.form,
-        code: applicationEditor.form.code.trim(),
+        code: applicationEditor.form.code.trim().toUpperCase(),
         name: applicationEditor.form.name.trim(),
         description: applicationEditor.form.description.trim() || null,
       };
@@ -162,7 +212,10 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
         </div>
         <Button
           size="sm"
-          onClick={() => setIndustryEditor({ id: null, form: emptyIndustry() })}
+          onClick={() => {
+            setCatalogErrors({});
+            setIndustryEditor({ id: null, form: emptyIndustry() });
+          }}
           className="gap-1.5 text-xs"
         >
           <Plus size={14} /> Thêm ngành
@@ -205,7 +258,8 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
                     <button
                       type="button"
                       title="Sửa ngành"
-                      onClick={() =>
+                      onClick={() => {
+                        setCatalogErrors({});
                         setIndustryEditor({
                           id: industry.id,
                           form: {
@@ -219,8 +273,8 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
                                 : "Inactive",
                             displayOrder: industry.displayOrder,
                           },
-                        })
-                      }
+                        });
+                      }}
                       className="rounded p-1 text-slate hover:bg-sky-50 hover:text-sky-800"
                     >
                       <Edit3 size={14} />
@@ -255,7 +309,8 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
                         <button
                           type="button"
                           title="Sửa ứng dụng"
-                          onClick={() =>
+                          onClick={() => {
+                            setCatalogErrors({});
                             setApplicationEditor({
                               id: app.id,
                               form: {
@@ -270,8 +325,8 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
                                     : "Inactive",
                                 displayOrder: app.displayOrder,
                               },
-                            })
-                          }
+                            });
+                          }}
                           className="rounded p-1 text-slate hover:bg-sky-50 hover:text-sky-800"
                         >
                           <Edit3 size={13} />
@@ -294,12 +349,13 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setCatalogErrors({});
                       setApplicationEditor({
                         id: null,
                         form: { ...emptyIndustry(), industryId: industry.id },
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex items-center gap-1 font-bold text-sky-800 hover:text-sky-950"
                   >
                     <Plus size={13} /> Thêm ứng dụng
@@ -315,11 +371,16 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
         <CatalogModal
           title={industryEditor.id == null ? "Thêm ngành" : "Sửa ngành"}
           saving={saving}
-          onClose={() => setIndustryEditor(null)}
+          onClose={() => {
+            setCatalogErrors({});
+            setIndustryEditor(null);
+          }}
           onSave={() => void saveIndustry()}
         >
           <CatalogFields
             form={industryEditor.form}
+            errors={catalogErrors}
+            onClearError={clearCatalogError}
             onChange={(form) => setIndustryEditor({ ...industryEditor, form })}
           />
         </CatalogModal>
@@ -329,19 +390,23 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
         <CatalogModal
           title={applicationEditor.id == null ? "Thêm ứng dụng" : "Sửa ứng dụng"}
           saving={saving}
-          onClose={() => setApplicationEditor(null)}
+          onClose={() => {
+            setCatalogErrors({});
+            setApplicationEditor(null);
+          }}
           onSave={() => void saveApplication()}
         >
           <label className="block text-xs font-bold text-navy">
-            Ngành *
+            Ngành <span className="text-red-600">*</span>
             <select
               value={applicationEditor.form.industryId}
-              onChange={(e) =>
+              onChange={(e) => {
                 setApplicationEditor({
                   ...applicationEditor,
                   form: { ...applicationEditor.form, industryId: Number(e.target.value) },
-                })
-              }
+                });
+                clearCatalogError("code");
+              }}
               className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 text-xs font-normal outline-none focus:border-navy/40"
             >
               {industries.map((industry) => (
@@ -353,6 +418,8 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
           </label>
           <CatalogFields
             form={applicationEditor.form}
+            errors={catalogErrors}
+            onClearError={clearCatalogError}
             onChange={(form) =>
               setApplicationEditor({
                 ...applicationEditor,
@@ -368,40 +435,62 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
 
 function CatalogFields({
   form,
+  errors,
+  onClearError,
   onChange,
 }: {
   form: IndustryForm;
+  errors: FieldErrors;
+  onClearError: (key: string) => void;
   onChange: (form: IndustryForm) => void;
 }) {
   return (
     <>
-      <label className="block text-xs font-bold text-navy">
-        Mã *
+      <FieldLabel
+        label="Mã"
+        required
+        hint="2–80 ký tự: A-Z, 0-9, -, _"
+        count={form.code.length}
+        max={80}
+      >
         <input
+          maxLength={80}
           value={form.code}
-          onChange={(e) => onChange({ ...form, code: e.target.value.toUpperCase() })}
-          className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 font-mono text-xs font-normal outline-none focus:border-navy/40"
+          onChange={(e) => {
+            onChange({ ...form, code: normalizeCodeInput(e.target.value) });
+            onClearError("code");
+          }}
+          className={authoringFieldClass(Boolean(errors.code), "mt-1 font-mono font-normal")}
           placeholder="RETAIL"
         />
-      </label>
-      <label className="block text-xs font-bold text-navy">
-        Tên *
+        <FieldError message={errors.code} />
+      </FieldLabel>
+      <FieldLabel label="Tên" required hint="2–200 ký tự" count={form.name.length} max={200}>
         <input
+          maxLength={200}
           value={form.name}
-          onChange={(e) => onChange({ ...form, name: e.target.value })}
-          className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 text-xs font-normal outline-none focus:border-navy/40"
+          onChange={(e) => {
+            onChange({ ...form, name: e.target.value });
+            onClearError("name");
+          }}
+          className={authoringFieldClass(Boolean(errors.name), "mt-1 font-normal")}
           placeholder="Bán lẻ"
         />
-      </label>
-      <label className="block text-xs font-bold text-navy">
-        Mô tả
+        <FieldError message={errors.name} />
+      </FieldLabel>
+      <FieldLabel label="Mô tả" count={form.description.length} max={1000}>
         <textarea
+          maxLength={1000}
           value={form.description}
-          onChange={(e) => onChange({ ...form, description: e.target.value })}
+          onChange={(e) => {
+            onChange({ ...form, description: e.target.value });
+            onClearError("description");
+          }}
           rows={3}
-          className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 text-xs font-normal outline-none focus:border-navy/40"
+          className={authoringFieldClass(Boolean(errors.description), "mt-1 font-normal")}
         />
-      </label>
+        <FieldError message={errors.description} />
+      </FieldLabel>
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs font-bold text-navy">
           Trạng thái
@@ -415,16 +504,20 @@ function CatalogFields({
             <option value="Archived">Lưu trữ</option>
           </select>
         </label>
-        <label className="block text-xs font-bold text-navy">
-          Thứ tự
+        <FieldLabel label="Thứ tự (0–10000)">
           <input
             type="number"
             min={0}
+            max={10000}
             value={form.displayOrder}
-            onChange={(e) => onChange({ ...form, displayOrder: Number(e.target.value) || 0 })}
-            className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 text-xs font-normal outline-none focus:border-navy/40"
+            onChange={(e) => {
+              onChange({ ...form, displayOrder: Number(e.target.value) || 0 });
+              onClearError("displayOrder");
+            }}
+            className={authoringFieldClass(Boolean(errors.displayOrder), "mt-1 font-normal")}
           />
-        </label>
+          <FieldError message={errors.displayOrder} />
+        </FieldLabel>
       </div>
     </>
   );

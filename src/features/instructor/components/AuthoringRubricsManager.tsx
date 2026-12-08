@@ -30,6 +30,14 @@ import {
   weightToPercent,
   weightsToDisplayPercents,
 } from "../../../utils/rubricWeight";
+import { authoringFieldClass, FieldError, FieldLabel } from "./AuthoringFieldChrome";
+import {
+  firstErrorMessage,
+  normalizeCodeInput,
+  SCENARIO_LIMITS,
+  validateRubricFields,
+  type FieldErrors,
+} from "./scenarioValidation";
 
 interface AuthoringRubricsManagerProps {
   scenarioVersionId?: number;
@@ -50,7 +58,17 @@ export function AuthoringRubricsManager({
   const [rubricName, setRubricName] = useState("");
   const [rubricDesc, setRubricDesc] = useState("");
   const [criteriaList, setCriteriaList] = useState<RubricCriterionInputPayload[]>([]);
+  const [rubricErrors, setRubricErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const clearRubricError = (key: string) => {
+    setRubricErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const defaultBabokTaskId = babokTasks[0]?.id ?? 1;
 
@@ -101,6 +119,7 @@ export function AuthoringRubricsManager({
     }
     setModalMode("create");
     setEditingRubricId(null);
+    setRubricErrors({});
     setRubricName("");
     setRubricDesc("");
     setCriteriaList([
@@ -154,6 +173,7 @@ export function AuthoringRubricsManager({
   const handleOpenEditModal = (rubric: RubricDetailDto) => {
     setModalMode("edit");
     setEditingRubricId(rubric.id);
+    setRubricErrors({});
     setRubricName(rubric.name);
     setRubricDesc(rubric.description || "");
     const pcts = weightsToDisplayPercents(rubric.criteria.map((c) => c.weight));
@@ -219,31 +239,15 @@ export function AuthoringRubricsManager({
       toast.error("Thiếu scenarioVersionId.");
       return;
     }
-    if (rubricName.trim().length < 3) {
-      toast.error("Tên bộ tiêu chí Rubric cần ít nhất 3 ký tự.");
-      return;
-    }
-    if (criteriaList.length === 0) {
-      toast.error("Vui lòng tạo ít nhất 1 tiêu chí.");
-      return;
-    }
-    const invalidCriterion = criteriaList.find(
-      (c) =>
-        !c.code.trim() ||
-        !c.name.trim() ||
-        !c.description.trim() ||
-        Number(c.weight) <= 0 ||
-        Number(c.maxScore) < 1 ||
-        Number(c.maxScore) > 1000
-    );
-    if (invalidCriterion) {
-      toast.error(
-        `Tiêu chí "${invalidCriterion.name || invalidCriterion.code}" cần đủ Code, Tên, Mô tả, Trọng số > 0% và Max score (1–1000).`
-      );
-      return;
-    }
-    if (!weightOk) {
-      toast.error(`Tổng trọng số phải bằng 100%. Hiện tại: ${totalWeight}%.`);
+    const errors = validateRubricFields({
+      name: rubricName,
+      description: rubricDesc,
+      criteria: criteriaList,
+    });
+    setRubricErrors(errors);
+    const firstErr = firstErrorMessage(errors);
+    if (firstErr) {
+      toast.error(firstErr);
       return;
     }
 
@@ -476,43 +480,61 @@ export function AuthoringRubricsManager({
                 </button>
               </div>
 
-              <form onSubmit={handleSubmitForm} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <form noValidate onSubmit={handleSubmitForm} className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-                  <div>
-                    <label className="mb-1 block font-bold text-[#132d49]">Tên bộ Rubric *</label>
+                  <FieldLabel
+                    label="Tên bộ Rubric"
+                    required
+                    hint={`${SCENARIO_LIMITS.rubricNameMin}–${SCENARIO_LIMITS.rubricNameMax} ký tự`}
+                    count={rubricName.length}
+                    max={SCENARIO_LIMITS.rubricNameMax}
+                  >
                     <input
                       required
-                      minLength={3}
-                      maxLength={200}
+                      minLength={SCENARIO_LIMITS.rubricNameMin}
+                      maxLength={SCENARIO_LIMITS.rubricNameMax}
                       type="text"
                       value={rubricName}
-                      onChange={(e) => setRubricName(e.target.value)}
-                      placeholder="VD: Bảng tiêu chí đánh giá BRD/SRS AquaCold v1"
-                      className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none focus:border-[#2f638c]"
+                      onChange={(e) => {
+                        setRubricName(e.target.value);
+                        clearRubricError("name");
+                      }}
+                      placeholder="VD: Rubric Đánh giá BA — Dự án BORIS Đa kênh (Chuẩn BABOK v3)"
+                      className={authoringFieldClass(Boolean(rubricErrors.name), "mt-1 font-normal")}
                     />
-                  </div>
-                  <div>
-                    <label className="mb-1 block font-bold text-[#132d49]">Mô tả</label>
+                    <FieldError message={rubricErrors.name} />
+                  </FieldLabel>
+                  <FieldLabel
+                    label="Mô tả"
+                    count={rubricDesc.length}
+                    max={SCENARIO_LIMITS.rubricDescMax}
+                  >
                     <textarea
                       rows={2}
-                      maxLength={1000}
+                      maxLength={SCENARIO_LIMITS.rubricDescMax}
                       value={rubricDesc}
-                      onChange={(e) => setRubricDesc(e.target.value)}
-                      className="w-full rounded-xl border border-[#d9e4ec] p-2.5 text-xs text-[#132d49] outline-none focus:border-[#2f638c]"
+                      onChange={(e) => {
+                        setRubricDesc(e.target.value);
+                        clearRubricError("description");
+                      }}
+                      className={authoringFieldClass(Boolean(rubricErrors.description), "mt-1 font-normal")}
                     />
-                  </div>
+                    <FieldError message={rubricErrors.description} />
+                  </FieldLabel>
 
                   <div className="border-t border-[#e2e9ef] pt-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h4 className="font-bold text-[#132d49]">Tiêu chí ({criteriaList.length})</h4>
+                        <h4 className="font-bold text-[#132d49]">
+                          Tiêu chí ({criteriaList.length}) <span className="text-red-600">*</span>
+                        </h4>
                         <p className="text-[11px] text-[#667d93]">
                           Tổng trọng số:{" "}
                           <strong className={weightOk ? "text-[#2d7b60]" : "text-[#a03d3d]"}>
                             {Math.round(totalWeight)}%
                             {!weightOk && " (cần = 100%)"}
                           </strong>
-                          <span className="text-[#667d93]"> · chỉ số nguyên, chia đều</span>
+                          <span className="text-[#667d93]"> · chỉ số nguyên, tổng = 100%</span>
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -520,7 +542,10 @@ export function AuthoringRubricsManager({
                           type="button"
                           variant="secondary"
                           size="sm"
-                          onClick={() => setCriteriaList(redistributeEvenWeights(criteriaList))}
+                          onClick={() => {
+                            setCriteriaList(redistributeEvenWeights(criteriaList));
+                            clearRubricError("totalWeight");
+                          }}
                           className="gap-1 text-xs"
                           disabled={criteriaList.length === 0}
                         >
@@ -530,13 +555,18 @@ export function AuthoringRubricsManager({
                           type="button"
                           variant="secondary"
                           size="sm"
-                          onClick={handleAddCriterion}
+                          onClick={() => {
+                            handleAddCriterion();
+                            clearRubricError("criteria");
+                            clearRubricError("totalWeight");
+                          }}
                           className="gap-1 text-xs"
                         >
                           <Plus size={14} /> Thêm tiêu chí
                         </Button>
                       </div>
                     </div>
+                    <FieldError message={rubricErrors.criteria || rubricErrors.totalWeight} />
 
                     <div className="space-y-3">
                       {criteriaList.map((crit, idx) => (
@@ -553,41 +583,72 @@ export function AuthoringRubricsManager({
                           </div>
                           <div className="grid gap-3 sm:grid-cols-3">
                             <div>
-                              <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Code</label>
+                              <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
+                                Code <span className="text-red-600">*</span>{" "}
+                                <span className="font-mono font-normal">
+                                  ({crit.code.length}/{SCENARIO_LIMITS.criterionCodeMax})
+                                </span>
+                              </label>
                               <input
                                 required
-                                maxLength={80}
+                                maxLength={SCENARIO_LIMITS.criterionCodeMax}
                                 value={crit.code}
-                                onChange={(e) => handleCriterionChange(idx, "code", e.target.value)}
-                                className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 font-mono text-xs"
+                                onChange={(e) => {
+                                  handleCriterionChange(idx, "code", normalizeCodeInput(e.target.value));
+                                  clearRubricError(`crit_${idx}_code`);
+                                }}
+                                className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_code`]), "p-2 font-mono")}
                               />
+                              <FieldError message={rubricErrors[`crit_${idx}_code`]} />
                             </div>
                             <div className="sm:col-span-2">
-                              <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Tên *</label>
+                              <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
+                                <span>
+                                  Tên <span className="text-red-600">*</span>
+                                </span>
+                                <span className="font-mono font-normal">
+                                  {crit.name.length}/{SCENARIO_LIMITS.criterionNameMax}
+                                </span>
+                              </label>
                               <input
                                 required
-                                maxLength={200}
+                                maxLength={SCENARIO_LIMITS.criterionNameMax}
                                 value={crit.name}
-                                onChange={(e) => handleCriterionChange(idx, "name", e.target.value)}
-                                className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                                onChange={(e) => {
+                                  handleCriterionChange(idx, "name", e.target.value);
+                                  clearRubricError(`crit_${idx}_name`);
+                                }}
+                                className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_name`]), "p-2")}
                               />
+                              <FieldError message={rubricErrors[`crit_${idx}_name`]} />
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">Mô tả *</label>
+                            <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
+                              <span>
+                                Mô tả <span className="text-red-600">*</span>
+                              </span>
+                              <span className="font-mono font-normal">
+                                {crit.description.length}/{SCENARIO_LIMITS.criterionDescMax}
+                              </span>
+                            </label>
                             <textarea
                               required
-                              maxLength={2000}
+                              maxLength={SCENARIO_LIMITS.criterionDescMax}
                               rows={2}
                               value={crit.description}
-                              onChange={(e) => handleCriterionChange(idx, "description", e.target.value)}
-                              className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                              onChange={(e) => {
+                                handleCriterionChange(idx, "description", e.target.value);
+                                clearRubricError(`crit_${idx}_description`);
+                              }}
+                              className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_description`]), "p-2")}
                             />
+                            <FieldError message={rubricErrors[`crit_${idx}_description`]} />
                           </div>
                           <div className="grid gap-3 sm:grid-cols-3">
                             <div>
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
-                                Trọng số (%)
+                                Trọng số (%) <span className="text-red-600">*</span>
                               </label>
                               <input
                                 type="number"
@@ -595,41 +656,47 @@ export function AuthoringRubricsManager({
                                 max={100}
                                 step={1}
                                 value={Math.round(Number(crit.weight) || 0)}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                   handleCriterionChange(
                                     idx,
                                     "weight",
                                     Math.round(Number(e.target.value) || 0)
-                                  )
-                                }
-                                className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                                  );
+                                  clearRubricError(`crit_${idx}_weight`);
+                                  clearRubricError("totalWeight");
+                                }}
+                                className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_weight`]), "p-2")}
                               />
+                              <FieldError message={rubricErrors[`crit_${idx}_weight`]} />
                             </div>
                             <div>
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
-                                Max score
+                                Max score (1–1000) <span className="text-red-600">*</span>
                               </label>
                               <input
                                 type="number"
                                 min={1}
                                 max={1000}
                                 value={crit.maxScore}
-                                onChange={(e) =>
-                                  handleCriterionChange(idx, "maxScore", Number(e.target.value))
-                                }
-                                className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                                onChange={(e) => {
+                                  handleCriterionChange(idx, "maxScore", Number(e.target.value));
+                                  clearRubricError(`crit_${idx}_maxScore`);
+                                }}
+                                className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_maxScore`]), "p-2")}
                               />
+                              <FieldError message={rubricErrors[`crit_${idx}_maxScore`]} />
                             </div>
                             <div>
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
-                                BABOK task
+                                BABOK task <span className="text-red-600">*</span>
                               </label>
                               <select
                                 value={crit.babokTaskId}
-                                onChange={(e) =>
-                                  handleCriterionChange(idx, "babokTaskId", Number(e.target.value))
-                                }
-                                className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                                onChange={(e) => {
+                                  handleCriterionChange(idx, "babokTaskId", Number(e.target.value));
+                                  clearRubricError(`crit_${idx}_babokTaskId`);
+                                }}
+                                className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_babokTaskId`]), "p-2")}
                               >
                                 {babokTasks.length === 0 ? (
                                   <option value={crit.babokTaskId}>Task #{crit.babokTaskId}</option>
@@ -641,20 +708,27 @@ export function AuthoringRubricsManager({
                                   ))
                                 )}
                               </select>
+                              <FieldError message={rubricErrors[`crit_${idx}_babokTaskId`]} />
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
-                              Chỉ dẫn bằng chứng
+                            <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
+                              <span>Chỉ dẫn bằng chứng</span>
+                              <span className="font-mono font-normal">
+                                {(crit.evidenceGuidance || "").length}/{SCENARIO_LIMITS.criterionGuidanceMax}
+                              </span>
                             </label>
                             <textarea
                               rows={2}
+                              maxLength={SCENARIO_LIMITS.criterionGuidanceMax}
                               value={crit.evidenceGuidance || ""}
-                              onChange={(e) =>
-                                handleCriterionChange(idx, "evidenceGuidance", e.target.value)
-                              }
-                              className="w-full rounded-lg border border-[#d9e4ec] bg-white p-2 text-xs"
+                              onChange={(e) => {
+                                handleCriterionChange(idx, "evidenceGuidance", e.target.value);
+                                clearRubricError(`crit_${idx}_guidance`);
+                              }}
+                              className={authoringFieldClass(Boolean(rubricErrors[`crit_${idx}_guidance`]), "p-2")}
                             />
+                            <FieldError message={rubricErrors[`crit_${idx}_guidance`]} />
                           </div>
                         </div>
                       ))}
