@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Clock, Copy, ExternalLink, QrCode, ShieldCheck, X } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -123,17 +124,17 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
   const remainMs = new Date(currentOrder.expiresAt).getTime() - now;
   const isExpired = !isPaid && (currentOrder.status === "Expired" || remainMs <= 0);
   const qrImageUrl = bankBin && bankAccount
-    ? `https://img.vietqr.io/image/${bankBin}-${bankAccount}-compact2.png?amount=${currentOrder.amount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`
+    ? `https://img.vietqr.io/image/${bankBin}-${bankAccount}-qr_only.png?amount=${currentOrder.amount}&addInfo=${encodeURIComponent(transferContent)}`
     : currentOrder.qrCode?.startsWith("http")
       ? currentOrder.qrCode
       : currentOrder.qrCode
-        ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(currentOrder.qrCode)}`
+        ? `https://api.qrserver.com/v1/create-qr-code/?size=512x512&qzone=4&data=${encodeURIComponent(currentOrder.qrCode)}`
         : "";
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/70 p-4 backdrop-blur-sm">
-      <div className="flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-white/40 bg-white shadow-[0_24px_80px_rgba(11,31,51,0.35)]">
-        <div className="relative overflow-hidden bg-gradient-to-br from-navy-deep via-navy to-navy-light px-5 py-3 text-white">
+  return createPortal(
+    <div className="fixed inset-0 z-65 flex items-center justify-center bg-navy-deep/70 p-3 backdrop-blur-sm sm:p-4">
+      <div className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/40 bg-white shadow-[0_24px_80px_rgba(11,31,51,0.35)]">
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-navy-deep via-navy to-navy-light px-5 py-3 text-white">
           <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-brass/20 blur-2xl" />
           <div className="relative flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -158,7 +159,7 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
         </div>
 
         {isPaid ? (
-          <div className="px-8 py-12 text-center">
+          <div className="overflow-y-auto overscroll-contain px-8 py-12 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-emerald-700">
               <CheckCircle2 size={34} />
             </div>
@@ -171,12 +172,12 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
             </div>
           </div>
         ) : (
-          <div className="bg-[linear-gradient(180deg,#f7fafc_0%,#ffffff_40%)] px-4 py-3 sm:px-5">
-            <div className="grid items-start gap-3 md:grid-cols-[156px_minmax(0,1fr)]">
-              <section className="rounded-2xl border border-slate/10 bg-white p-2.5 shadow-sm">
+          <div className="overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f7fafc_0%,#ffffff_40%)] px-3 py-3 sm:px-5">
+            <div className="grid items-start gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
+              <section className="w-full max-w-80 justify-self-center rounded-2xl border border-slate/10 bg-white p-2.5 shadow-sm md:w-80">
                 <div className="overflow-hidden rounded-xl border border-slate/10 bg-white">
                   {qrImageUrl ? (
-                    <img src={qrImageUrl} alt="Mã VietQR thanh toán" className="h-36 w-full object-contain" />
+                    <img src={qrImageUrl} alt="Mã VietQR thanh toán" className="aspect-square max-h-[50dvh] w-full object-contain p-2" />
                   ) : (
                     <div className="grid h-36 place-items-center px-3 text-center text-[11px] text-slate">
                       Chưa có mã QR.
@@ -229,7 +230,7 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate/10 bg-white px-4 py-2.5 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate/10 bg-white px-4 py-2.5 sm:px-5">
           <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate">
             <ShieldCheck size={14} className="shrink-0 text-emerald-700" />
             <span className="truncate">PayOS · VietQR</span>
@@ -262,7 +263,8 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
