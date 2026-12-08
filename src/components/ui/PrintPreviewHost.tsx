@@ -38,18 +38,25 @@ function PrintPreviewDialog({ preview, onClose }: { preview: PrintPreviewDocumen
   };
 
   return (
-    <Dialog isOpen onOpenChange={(open) => { if (!open) onClose(); }} width="64rem" maxHeight="94dvh" padding={0}>
+    <Dialog
+      isOpen
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      width="64rem"
+      maxHeight="calc(100dvh - 2rem)"
+      style={{ height: "calc(100dvh - 2rem)" }}
+    >
       <Layout
+        height="fill"
         header={<DialogHeader title="Xem trước bản in" subtitle={preview.title} onOpenChange={onClose} />}
         content={
-          <LayoutContent>
+          <LayoutContent padding={0} className="relative min-h-0">
             <iframe
               ref={frame}
               title={`Bản xem trước: ${preview.title}`}
               sandbox="allow-same-origin allow-modals"
               srcDoc={preview.html}
               onLoad={handleFrameLoad}
-              className="block h-96 w-full border-0 lg:h-128"
+              className="absolute inset-0 block h-full w-full border-0"
             />
           </LayoutContent>
         }
