@@ -84,7 +84,7 @@ function areasFromCriterionScores(
   }
 
   const byCode = new Map(base.map((area) => [area.code.trim().toUpperCase(), area]));
-  const catalog = Object.values(BABOK_KNOWLEDGE_AREAS).map((meta) => {
+  const catalog: CompetencyKnowledgeAreaDto[] = Object.values(BABOK_KNOWLEDGE_AREAS).map((meta) => {
     const existing = byCode.get(meta.code);
     const samples = buckets.get(meta.code);
     if (!samples?.length) {
