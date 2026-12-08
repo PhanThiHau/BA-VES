@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { ArrowRight, ChevronDown, Download } from "lucide-react";
 import type { RouteKey } from "../../types/models";
 import { navItems } from "./data";
 import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
+import {
+  ROLE_ENTRY_OPTIONS,
+  RoleEntryDropdown,
+  handleRoleEntrySelection,
+} from "./RoleEntryDropdown";
 
 interface LandingNavProps {
   navigate: (route: RouteKey) => void;
@@ -13,9 +18,11 @@ interface LandingNavProps {
 export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
   const scrolled = useScrolledPast(24);
   const [open, setOpen] = useState(false);
+  const [mobileRolesOpen, setMobileRolesOpen] = useState(false);
 
   const go = (route: RouteKey) => {
     setOpen(false);
+    setMobileRolesOpen(false);
     navigate(route);
   };
 
@@ -89,26 +96,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
           >
             Gói cước & Credits
           </button>
-          <button
-            type="button"
-            onClick={() => go("login")}
-            className={`whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
-              ? "border-navy/20 text-navy hover:border-navy/50"
-              : "border-white/40 text-white hover:border-white/80"
-              }`}
-          >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => go("register")}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
-              ? "bg-navy text-white hover:bg-navy-deep"
-              : "bg-white text-navy hover:bg-offwhite"
-              }`}
-          >
-            Đăng ký
-          </button>
+          <RoleEntryDropdown navigate={navigate} scrolled={scrolled} />
         </div>
 
         <button
@@ -128,7 +116,7 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
       </div>
 
       <div
-        className={`overflow-hidden bg-white transition-[max-height] duration-300 lg:hidden ${open ? "max-h-96 border-b border-slate/10" : "max-h-0"
+        className={`overflow-hidden bg-white transition-[max-height] duration-300 lg:hidden ${open ? "max-h-[36rem] border-b border-slate/10" : "max-h-0"
           }`}
       >
         <nav className="space-y-1 px-6 py-5" aria-label="Mobile navigation">
@@ -168,18 +156,53 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
             </button>
             <button
               type="button"
-              onClick={() => go("login")}
-              className="w-full rounded-full border border-navy/20 px-5 py-2.5 text-sm font-semibold text-navy"
+              onClick={() => setMobileRolesOpen((prev) => !prev)}
+              aria-expanded={mobileRolesOpen}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white"
             >
-              Đăng nhập
+              <span>Đăng nhập</span>
+              <ChevronDown
+                size={15}
+                className={`transition-transform duration-200 ${mobileRolesOpen ? "rotate-180" : ""}`}
+              />
             </button>
-            <button
-              type="button"
-              onClick={() => go("register")}
-              className="w-full rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white"
+            <div
+              className={`overflow-hidden transition-all duration-200 ${
+                mobileRolesOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+              }`}
             >
-              Đăng ký
-            </button>
+              <div className="mt-1 rounded-xl border border-slate/15 bg-slate-50/70 p-2.5">
+                <p className="px-1.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate">
+                  Chọn vai trò truy cập
+                </p>
+                <div className="space-y-1.5">
+                  {ROLE_ENTRY_OPTIONS.map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      tabIndex={mobileRolesOpen ? 0 : -1}
+                      onClick={() =>
+                        handleRoleEntrySelection(option.key, navigate, () => {
+                          setOpen(false);
+                          setMobileRolesOpen(false);
+                        })
+                      }
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                        option.tone === "student"
+                          ? "bg-amber-50 text-navy border border-amber-200"
+                          : "bg-white text-navy border border-slate/15 hover:bg-mist/40"
+                      }`}
+                    >
+                      <span>{option.label}</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brass">
+                        {option.tone === "student" ? "Tải Desktop" : "Đăng nhập"}
+                        <ArrowRight size={12} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </nav>
       </div>

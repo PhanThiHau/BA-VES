@@ -53,7 +53,7 @@ export function GoogleSignInButton({
   onError,
 }: {
   navigate: (route: RouteKey) => void;
-  onError: (message: string) => void;
+  onError: (message: string, desktopRequired?: boolean) => void;
 }) {
   const { setRole, setSelectedDomainId, setUser } = useApp();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -97,9 +97,18 @@ export function GoogleSignInButton({
     setBusy(true);
     authService
       .loginWithGoogle(idToken)
-      .then((res) => {
-        setUser(res.user);
+      .then(async (res) => {
         const appRole = resolveAppRole(res.user.roles);
+        if (!isElectron && appRole === "learner") {
+          await authService.logout();
+          setUser(null);
+          onErrorRef.current(
+            "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên.",
+            true
+          );
+          return;
+        }
+        setUser(res.user);
         setRole(appRole);
         if (appRole === "learner") setSelectedDomainId("all");
         navigate(homeRouteForRoles(res.user.roles));

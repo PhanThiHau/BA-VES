@@ -51,10 +51,10 @@ export function WorkspacesSection({ navigate }: WorkspacesSectionProps) {
                 </ul>
                 <button
                   type="button"
-                  onClick={() => navigate("register")}
-                  className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full border-2 border-navy px-6 py-3 text-sm font-bold text-navy transition-colors hover:bg-navy hover:text-white"
+                  onClick={() => navigate("download")}
+                  className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full border-2 border-navy px-6 py-3 text-sm font-bold text-navy transition-colors hover:bg-navy hover:text-white cursor-pointer"
                 >
-                  Đăng ký tài khoản học viên
+                  Tải BA-VES Desktop cho Sinh viên
                   <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                     →
                   </span>

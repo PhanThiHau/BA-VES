@@ -1,6 +1,6 @@
 {
   "name": "ba-ves-desktop",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "private": true,
   "main": "electron/main.js",
   "author": "BA-VES Team",

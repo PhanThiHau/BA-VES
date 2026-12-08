@@ -1,5 +1,7 @@
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, Mail, Monitor, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { isRunningInElectron } from "../../constants/desktopRelease";
+import { hashQueryParam } from "../../constants/routes";
 import { useApp } from "../../contexts/AppContext";
 import { authService } from "../../services/authService";
 import type { RouteKey } from "../../types/models";
@@ -8,19 +10,51 @@ import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
+type WebPortalRoleKey = "instructor" | "expert" | "admin";
+
+const WEB_PORTAL_ROLES: { key: WebPortalRoleKey; label: string; subtitle: string }[] = [
+  {
+    key: "instructor",
+    label: "Giảng viên",
+    subtitle: "Cổng Giảng viên — soạn kịch bản, quản lý lớp & theo dõi năng lực",
+  },
+  {
+    key: "expert",
+    label: "Chuyên gia BA",
+    subtitle: "Cổng Chuyên gia BA — thẩm định kịch bản, chấm bài & cố vấn 1-on-1",
+  },
+  {
+    key: "admin",
+    label: "Quản trị viên",
+    subtitle: "Cổng Quản trị viên — quản lý hệ thống & cấp tài khoản",
+  },
+];
+
+function readInitialWebRole(): WebPortalRoleKey | null {
+  const raw = hashQueryParam("role")?.trim().toLowerCase();
+  if (raw === "instructor" || raw === "expert" || raw === "admin") return raw;
+  return null;
+}
+
 export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void }) {
+  const inElectron = isRunningInElectron();
   const { setRole, setSelectedDomainId, setUser } = useApp();
+  const [selectedWebRole, setSelectedWebRole] = useState<WebPortalRoleKey | null>(() =>
+    readInitialWebRole()
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [apiError, setApiError] = useState<string | null>(null);
+  const [desktopRequiredNotice, setDesktopRequiredNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setApiError(null);
+    setDesktopRequiredNotice(false);
     const nextErrors: typeof errors = {};
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       nextErrors.email = "Vui lòng nhập địa chỉ email hợp lệ.";
@@ -37,10 +71,23 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
         email: email.trim(),
         password,
       });
-      setUser(res.user);
 
       // Role.Name từ API có thể là BAExpert / EXPERT / BAEXPERT — so khớp không phân biệt hoa thường
       const appRole = resolveAppRole(res.user.roles);
+
+      // Trên Web chỉ cho phép 3 role: Instructor, Expert, Admin.
+      // Sinh viên / Học viên bắt buộc dùng BA-VES Desktop App để bảo mật API Key.
+      if (!inElectron && appRole === "learner") {
+        await authService.logout();
+        setUser(null);
+        setDesktopRequiredNotice(true);
+        setApiError(
+          "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên."
+        );
+        return;
+      }
+
+      setUser(res.user);
       setRole(appRole);
       if (appRole === "learner") setSelectedDomainId("all");
       navigate(homeRouteForRoles(res.user.roles));
@@ -59,13 +106,56 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
           Đăng nhập
         </h2>
         <p className="mt-1 text-xs text-slate">
-          Truy cập không gian làm việc mô phỏng doanh nghiệp
+          {inElectron
+            ? "Truy cập không gian thực hành mô phỏng doanh nghiệp trên BA-VES Desktop"
+            : WEB_PORTAL_ROLES.find((r) => r.key === selectedWebRole)?.subtitle ||
+              "Cổng Web dành cho Giảng viên, Chuyên gia BA & Quản trị viên"}
         </p>
+        {!inElectron && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {WEB_PORTAL_ROLES.map((item) => {
+              const active = selectedWebRole === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setSelectedWebRole(active ? null : item.key)}
+                  className={classNames(
+                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-colors cursor-pointer",
+                    active
+                      ? "border-navy bg-navy text-white shadow-xs"
+                      : "border-navy/15 bg-mist/40 text-navy hover:border-navy/40"
+                  )}
+                >
+                  <ShieldCheck size={11} className={active ? "text-brass" : "text-brass"} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {apiError && (
-        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-          {apiError}
+        <div
+          className={classNames(
+            "mt-4 rounded-xl border p-3 text-xs leading-5",
+            desktopRequiredNotice
+              ? "border-amber-300 bg-amber-50 text-amber-950"
+              : "border-rose-200 bg-rose-50 text-rose-700"
+          )}
+        >
+          <p>{apiError}</p>
+          {desktopRequiredNotice && (
+            <button
+              type="button"
+              onClick={() => navigate("download")}
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-navy-deep cursor-pointer"
+            >
+              <Download size={13} />
+              Tải ứng dụng BA-VES Desktop
+            </button>
+          )}
         </div>
       )}
 
@@ -180,20 +270,44 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
 
       <GoogleSignInButton
         navigate={navigate}
-        onError={(message) => setApiError(message)}
+        onError={(message, desktopRequired) => {
+          setDesktopRequiredNotice(Boolean(desktopRequired));
+          setApiError(message);
+        }}
       />
 
-      {/* Switch to Register */}
-      <div className="mt-5 text-center text-xs text-slate">
-        Chưa có tài khoản?{" "}
-        <button
-          type="button"
-          onClick={() => navigate("register")}
-          className="font-bold text-navy hover:text-brass transition-colors"
-        >
-          Đăng ký ngay
-        </button>
-      </div>
+      {/* Footer: Desktop cho phép Sinh viên tự đăng ký; Web chỉ dành cho tài khoản do Admin cấp */}
+      {inElectron ? (
+        <div className="mt-5 text-center text-xs text-slate">
+          Chưa có tài khoản Sinh viên?{" "}
+          <button
+            type="button"
+            onClick={() => navigate("register")}
+            className="font-bold text-navy hover:text-brass transition-colors cursor-pointer"
+          >
+            Đăng ký ngay
+          </button>
+        </div>
+      ) : (
+        <div className="mt-5 rounded-xl border border-slate/15 bg-[#f8fafc] p-3.5 text-[11px] leading-5 text-slate space-y-2">
+          <p>
+            <strong className="text-navy">Giảng viên / Chuyên gia / Admin:</strong> Tài khoản và mật khẩu do Quản trị viên cấp, không hỗ trợ tự đăng ký.
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/10 pt-2">
+            <span className="inline-flex items-center gap-1.5 font-medium text-navy">
+              <Monitor size={13} className="text-brass" />
+              Sinh viên sử dụng BA-VES Desktop (bảo mật API Key)
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate("download")}
+              className="inline-flex items-center gap-1 font-bold text-navy hover:text-brass transition-colors cursor-pointer"
+            >
+              Tải ứng dụng <ArrowRight size={12} />
+            </button>
+          </div>
+        </div>
+      )}
     </AuthLayout>
   );
 }

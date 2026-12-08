@@ -34,10 +34,10 @@ export function CtaSection({ navigate }: CtaSectionProps) {
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <button
               type="button"
-              onClick={() => navigate("register")}
+              onClick={() => navigate("download")}
               className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
             >
-              Tạo tài khoản học viên
+              Tải BA-VES Desktop (Sinh viên)
               <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                 →
               </span>
@@ -47,7 +47,7 @@ export function CtaSection({ navigate }: CtaSectionProps) {
               onClick={() => navigate("login")}
               className="rounded-full border border-white/40 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
             >
-              Đăng nhập hệ thống
+              Đăng nhập (GV / Chuyên gia / Admin)
             </button>
           </div>
         </Reveal>

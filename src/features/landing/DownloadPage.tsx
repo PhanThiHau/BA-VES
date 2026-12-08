@@ -27,6 +27,7 @@ import {
   isRunningInElectron,
 } from "../../constants/desktopRelease";
 import { FooterSection } from "./FooterSection";
+import { RoleEntryDropdown } from "./RoleEntryDropdown";
 import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
 
@@ -302,28 +303,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               <Download size={14} className="text-brass" />
               Tải ứng dụng
             </span>
-            <button
-              type="button"
-              onClick={() => navigate("login")}
-              className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
-                scrolled
-                  ? "border-navy/20 text-navy hover:border-navy/50"
-                  : "border-white/40 text-white hover:border-white/80"
-              }`}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("register")}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm cursor-pointer ${
-                scrolled
-                  ? "bg-navy text-white hover:bg-navy-deep"
-                  : "bg-white text-navy hover:bg-offwhite"
-              }`}
-            >
-              Đăng ký
-            </button>
+            <RoleEntryDropdown navigate={navigate} scrolled={scrolled} />
           </div>
         </div>
       </header>
@@ -850,8 +830,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 Sẵn sàng bước vào doanh nghiệp ảo BA-VES?
               </h2>
               <p className="mt-1.5 text-sm text-mist/80">
-                Tải ứng dụng Desktop cho Windows hoặc đăng ký tài khoản để trải nghiệm ngay trên
-                trình duyệt.
+                Sinh viên tải BA-VES Desktop cho Windows để đăng ký &amp; thực hành bảo mật API Key. Giảng viên, Chuyên gia và Admin đăng nhập trực tiếp trên Web.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -866,10 +845,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </a>
               <button
                 type="button"
-                onClick={() => navigate("register")}
+                onClick={() => navigate("login")}
                 className="rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
               >
-                Tạo tài khoản miễn phí
+                Đăng nhập (GV / Chuyên gia / Admin)
               </button>
             </div>
           </div>
