@@ -263,18 +263,12 @@ export function ScenarioApprovalTab() {
               <Loader2 size={14} className="animate-spin" /> Đang tải...
             </p>
           ) : items.length === 0 ? (
-            <div className="px-1 py-6 text-center text-xs leading-5 text-slate space-y-1.5">
+            <div className="px-1 py-6 text-center text-xs leading-5 text-slate">
               <p className="font-semibold text-navy">
                 {isPendingMode
                   ? "Chưa có kịch bản chờ duyệt."
                   : "Bạn chưa duyệt hoặc từ chối kịch bản nào."}
               </p>
-              {isPendingMode ? (
-                <p>
-                  Backend đang hoạt động. Hàng đợi chỉ hiện bản Instructor đã gửi duyệt
-                  (trạng thái PendingReview). Mở tab <strong>Đã duyệt bởi tôi</strong> để xem lịch sử.
-                </p>
-              ) : null}
             </div>
           ) : (
             items.map((item) => {

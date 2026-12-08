@@ -437,29 +437,24 @@ export function CohortAssignmentTab({
   };
 
   const handleToggleAssignmentStatus = async (asg: AssignmentItem) => {
-    const numericId = parseInt(asg.id.replace(/\D/g, ""), 10) || 1;
+    const numericId = parseInt(asg.id.replace(/\D/g, ""), 10);
+    if (!numericId) return;
     try {
       if (asg.status === "active") {
         await assignmentService.closeAssignment(numericId);
         setLocalAssignments((prev) =>
           prev.map((a) => (a.id === asg.id ? { ...a, status: "closed" } : a))
         );
-        showToast(`Đã khóa nhận bài tập #${numericId} (POST /api/assignments/${numericId}/close)!`);
+        showToast(`Đã khóa nhận bài tập #${numericId}!`);
       } else {
         await assignmentService.publishAssignment(numericId);
         setLocalAssignments((prev) =>
           prev.map((a) => (a.id === asg.id ? { ...a, status: "active" } : a))
         );
-        showToast(`Đã mở nhận bài tập #${numericId} (POST /api/assignments/${numericId}/publish)!`);
+        showToast(`Đã mở nhận bài tập #${numericId}!`);
       }
     } catch (err) {
-      console.warn("Toggle assignment status API failed, updating locally:", err);
-      setLocalAssignments((prev) =>
-        prev.map((a) =>
-          a.id === asg.id ? { ...a, status: asg.status === "active" ? "closed" : "active" } : a
-        )
-      );
-      showToast(`Đã chuyển trạng thái bài tập!`);
+      toast.error(err instanceof Error ? err.message : "Không chuyển được trạng thái bài tập.");
     }
   };
 
@@ -484,7 +479,7 @@ export function CohortAssignmentTab({
       const payload: CreateCohortPayload = {
         code: cohortForm.code.toUpperCase().trim(),
         name: cohortForm.name.trim(),
-        description: cohortForm.description || `Lớp đào tạo ${cohortForm.name}`,
+        description: cohortForm.description.trim() || null,
         startDate: cohortForm.startDate || null,
         endDate: cohortForm.endDate || null,
         status: "Active",
@@ -508,27 +503,6 @@ export function CohortAssignmentTab({
       setLocalCohorts((prev) => [newCohort, ...prev]);
       setCreatedInviteCode(res.code);
       showToast(`Đã tạo lớp ${newCohort.code}. Gửi mã này cho học viên để họ xin vào lớp.`);
-    } catch (err: any) {
-      console.warn("API error creating cohort, saving locally:", err);
-      const code = cohortForm.code.toUpperCase().trim();
-      const newCohort: CohortItem = {
-        id: `coh-${Date.now()}`,
-        code,
-        name: cohortForm.name.trim(),
-        instructorName: cohortForm.instructorName,
-        studentsCount: 0,
-        activeAssignmentsCount: 0,
-        completionRate: 0,
-        averageScore: 0,
-        domain: cohortForm.domain,
-        status: "active",
-      };
-      onAddCohort(newCohort);
-      setLocalCohorts((prev) => [newCohort, ...prev]);
-      setCreatedInviteCode(code);
-      showToast(`Đã tạo lớp ${code}. Gửi mã này cho học viên để họ xin vào lớp.`);
-    } finally {
-      setIsSubmittingCohort(false);
       setCohortForm({
         code: "",
         name: "",
@@ -539,20 +513,38 @@ export function CohortAssignmentTab({
         endDate: "",
         studentsCount: 0,
       });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Không tạo được lớp học lên máy chủ.");
+    } finally {
+      setIsSubmittingCohort(false);
     }
   };
 
-  const handleOpenEditCohort = (coh: CohortItem) => {
+  const handleOpenEditCohort = async (coh: CohortItem) => {
     setEditingCohort(coh);
     setEditCohortErrors({});
     setEditCohortForm({
       code: coh.code,
       name: coh.name,
-      description: `Lớp học ${coh.name}`,
+      description: "",
       startDate: "",
       endDate: "",
     });
     setShowEditCohortModal(true);
+    const numericId = parseInt(coh.id.replace(/\D/g, ""), 10);
+    if (!numericId) return;
+    try {
+      const detail = await cohortService.getCohortById(numericId);
+      setEditCohortForm({
+        code: detail.code,
+        name: detail.name,
+        description: detail.description || "",
+        startDate: detail.startDate ? String(detail.startDate).slice(0, 10) : "",
+        endDate: detail.endDate ? String(detail.endDate).slice(0, 10) : "",
+      });
+    } catch (err) {
+      console.warn("Could not load cohort detail:", err);
+    }
   };
 
   const handleSaveEditCohort = async (e: React.FormEvent) => {
@@ -572,42 +564,35 @@ export function CohortAssignmentTab({
       return;
     }
 
-    const numericId = parseInt(editingCohort.id.replace(/\D/g, ""), 10) || 1;
+    const numericId = parseInt(editingCohort.id.replace(/\D/g, ""), 10);
+    if (!numericId) return;
     try {
       const payload: UpdateCohortPayload = {
         code: editCohortForm.code.toUpperCase().trim(),
         name: editCohortForm.name.trim(),
-        description: editCohortForm.description,
+        description: editCohortForm.description.trim() || null,
         startDate: editCohortForm.startDate || null,
         endDate: editCohortForm.endDate || null,
       };
 
-      await cohortService.updateCohort(numericId, payload);
+      const updated = await cohortService.updateCohort(numericId, payload);
       setLocalCohorts((prev) =>
         prev.map((c) =>
           c.id === editingCohort.id
-            ? { ...c, code: editCohortForm.code.toUpperCase(), name: editCohortForm.name }
+            ? { ...c, code: updated.code, name: updated.name }
             : c
         )
       );
-      showToast(`Cập nhật thành công lớp học ${editCohortForm.code} (PUT /api/cohorts/${numericId})!`);
+      showToast(`Cập nhật thành công lớp học ${updated.code}!`);
       setShowEditCohortModal(false);
     } catch (err) {
-      console.warn("API update failed, updating locally:", err);
-      setLocalCohorts((prev) =>
-        prev.map((c) =>
-          c.id === editingCohort.id
-            ? { ...c, code: editCohortForm.code.toUpperCase(), name: editCohortForm.name }
-            : c
-        )
-      );
-      showToast(`Đã lưu thay đổi cho lớp ${editCohortForm.code}!`);
-      setShowEditCohortModal(false);
+      toast.error(err instanceof Error ? err.message : "Không cập nhật được thông tin lớp học.");
     }
   };
 
   const handleToggleCohortStatus = async (coh: CohortItem) => {
-    const numericId = parseInt(coh.id.replace(/\D/g, ""), 10) || 1;
+    const numericId = parseInt(coh.id.replace(/\D/g, ""), 10);
+    if (!numericId) return;
     const newStatus: CohortStatus = coh.status === "active" ? "Completed" : "Active";
     try {
       await cohortService.updateCohortStatus(numericId, newStatus);
@@ -616,15 +601,9 @@ export function CohortAssignmentTab({
           c.id === coh.id ? { ...c, status: coh.status === "active" ? "archived" : "active" } : c
         )
       );
-      showToast(`Đã chuyển trạng thái lớp ${coh.code} (PATCH /api/cohorts/${numericId}/status)!`);
-    } catch (err) {
-      console.warn("Status toggle API failed, updating locally:", err);
-      setLocalCohorts((prev) =>
-        prev.map((c) =>
-          c.id === coh.id ? { ...c, status: coh.status === "active" ? "archived" : "active" } : c
-        )
-      );
       showToast(`Đã chuyển trạng thái lớp ${coh.code}!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Không chuyển được trạng thái lớp học.");
     }
   };
 
@@ -638,15 +617,14 @@ export function CohortAssignmentTab({
     ) {
       return;
     }
-    const numericId = parseInt(cohId.replace(/\D/g, ""), 10) || 1;
+    const numericId = parseInt(cohId.replace(/\D/g, ""), 10);
+    if (!numericId) return;
     try {
       await cohortService.deleteCohort(numericId);
       setLocalCohorts((prev) => prev.filter((c) => c.id !== cohId));
-      showToast(`Đã xóa lớp học ${cohCode} (DELETE /api/cohorts/${numericId})!`);
-    } catch (err) {
-      console.warn("Delete cohort API failed, removing locally:", err);
-      setLocalCohorts((prev) => prev.filter((c) => c.id !== cohId));
       showToast(`Đã xóa lớp học ${cohCode}!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Không xóa được lớp học.");
     }
   };
 
