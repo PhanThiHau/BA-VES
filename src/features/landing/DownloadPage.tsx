@@ -48,13 +48,13 @@ const DESKTOP_HIGHLIGHTS = [
     icon: RefreshCw,
     title: "Tự động đồng bộ Live-Sync",
     description:
-      "Ứng dụng luôn nạp giao diện và kịch bản mới nhất mỗi khi mở — không cần gỡ cài đặt hay tải lại thủ công sau các bản cập nhật giao diện.",
+      "Ứng dụng tự động xóa cache và nạp giao diện, kịch bản mới nhất mỗi khi mở lại — không cần tải lại bộ cài sau các bản cập nhật giao diện.",
   },
   {
     icon: Layers3,
     title: "Mô phỏng & Soạn hồ sơ tập trung",
     description:
-      "Cửa sổ độc lập giúp toàn tâm phỏng vấn AI Stakeholder, soạn thảo gói hồ sơ BA khổ A4 và hoàn thành Review Sprint mượt mà.",
+      "Cửa sổ độc lập giúp toàn tâm phỏng vấn AI Stakeholder, soạn thảo gói hồ sơ BA khổ A4 (bảng & callout chuẩn) và hoàn thành Review Sprint mượt mà.",
   },
   {
     icon: FileText,
@@ -74,13 +74,13 @@ const INSTALL_STEPS_BASE = [
     step: "02",
     title: "Chạy tệp cài đặt 1-Click trên Windows",
     description:
-      "Mở tệp vừa tải để cài tự động trong vài giây. Nếu Windows SmartScreen hiện cảnh báo bảo vệ, chọn «More info» → «Run anyway» để tiếp tục.",
+      "Mở tệp vừa tải để cài tự động trong vài giây (nếu đã cài bản cũ, hệ thống tự cài đè nâng cấp và giữ nguyên phiên đăng nhập, API Key). Nếu Windows SmartScreen hiện cảnh báo, chọn «More info» → «Run anyway».",
   },
   {
     step: "03",
     title: "Đăng nhập hoặc tạo tài khoản Sinh viên",
     description:
-      "Mở biểu tượng BA-VES Desktop trên màn hình chính — đăng nhập bằng Gmail / Email hoặc đăng ký tài khoản Sinh viên mới để bắt đầu thực hành ngay.",
+      "Mở biểu tượng BA-VES Desktop trên màn hình chính — đăng nhập bằng Tên tài khoản, tài khoản Gmail hoặc đăng ký tài khoản Sinh viên mới để bắt đầu thực hành ngay.",
   },
 ];
 
@@ -118,11 +118,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "Khi hệ thống có cập nhật mới, tôi có cần tải lại file .exe không?",
-    a: "Với các bản cập nhật giao diện thông thường, BA-VES Desktop tự động đồng bộ qua Live-Sync mỗi lần mở ứng dụng. Chỉ khi có bản nâng cấp nhân ứng dụng mới (ví dụ tích hợp đăng nhập bằng Gmail), bạn mới cần tải lại bộ cài .exe mới nhất tại trang này.",
+    a: "Không cần tải lại đối với các bản cập nhật giao diện và tính năng web — BA-VES Desktop tự động đồng bộ qua Live-Sync mỗi lần bạn mở lại ứng dụng. Bạn chỉ cần tải lại bộ cài .exe mới khi có nâng cấp phần vỏ Desktop (như đăng nhập Gmail, cấu hình cửa sổ) hoặc khi muốn cập nhật bản dự phòng offline trên máy.",
   },
   {
     q: "Tôi có thể đăng ký tài khoản Sinh viên hoặc đăng nhập bằng Gmail trong ứng dụng không?",
-    a: "Có. Ngay khi mở BA-VES Desktop, bạn có thể đăng nhập nhanh bằng tài khoản Gmail hoặc tạo tài khoản Sinh viên mới trực tiếp trong ứng dụng.",
+    a: "Có. Cổng Sinh viên (bao gồm đăng ký tài khoản mới và đăng nhập nhanh bằng Tên tài khoản hoặc Gmail) được mở chuyên biệt ngay trong BA-VES Desktop; còn Giảng viên và Chuyên gia BA đăng nhập trực tiếp trên Cổng Web.",
   },
 ];
 
@@ -412,8 +412,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-slate">
                   Bộ cài đặt 1-Click chính thức (<span className="font-mono text-xs text-navy">.exe</span>
-                  ), mở thẳng vào màn hình đăng nhập, hỗ trợ đăng nhập Gmail và tự động đồng bộ giao
-                  diện mới nhất từ máy chủ.
+                  ), mở thẳng vào màn hình đăng nhập, hỗ trợ đăng nhập bằng Gmail hoặc Tên tài
+                  khoản, kèm bản dự phòng offline và cơ chế Live-Sync tự cập nhật từ máy chủ.
                 </p>
 
                 <ul className="mt-5 grid gap-2.5 text-xs text-navy/90 sm:grid-cols-2">
@@ -423,7 +423,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Đăng nhập nhanh bằng Gmail hoặc Email
+                    Đăng nhập nhanh bằng Gmail hoặc Tên tài khoản
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
