@@ -116,8 +116,8 @@ export const contextThemes: ContextTheme[] = [
     image: assetUrl("/images/landing/theme-operations.webp"),
     imageAlt: "Đánh giá năng lực và phản hồi chuyên gia",
     imageRatio: "aspect-[4/3]",
-    linkLabel: "Khám phá thư viện kịch bản",
-    route: "scenarios",
+    linkLabel: "Tải BA-VES Desktop (Windows)",
+    route: "download",
     tags: ["Đối soát bằng chứng", "Hiệu chuẩn chuyên gia", "Cố vấn 1-1"],
     stats: [
       { label: "Tiêu chí đánh giá", value: "Rubric theo kịch bản" },
@@ -338,8 +338,8 @@ export const journeySteps: JourneyStep[] = [
   {
     index: "03",
     label: "Phân tích",
-    title: "Ứng phó sự kiện biến động & Tổng hợp xung đột",
-    body: "Xử lý các sự kiện bất ngờ phát sinh trong phiên mô phỏng; rà soát bằng chứng, đối chiếu mâu thuẫn giữa các phòng ban tại trung tâm phân tích.",
+    title: "Ứng phó sự kiện biến động & Review từng Sprint",
+    body: "Xử lý các sự kiện bất ngờ phát sinh giữa phiên mô phỏng, rà soát dẫn chứng phỏng vấn và nhận phản hồi AI sau mỗi Sprint để hoàn thiện yêu cầu.",
     image: assetUrl("/images/landing/journey-analyze.webp"),
     imageAlt: "Phân tích biến động và xung đột",
     babokArea: "Requirements Life Cycle",
@@ -360,8 +360,8 @@ export const journeySteps: JourneyStep[] = [
   {
     index: "05",
     label: "Đánh giá",
-    title: "Chấm điểm AI, Thẩm định & Cố vấn 1-1",
-    body: "Nhận phản hồi tự động theo Rubric chuẩn BABOK®, gửi yêu cầu Chuyên gia BA thẩm định hồ sơ và đặt lịch cố vấn 1-1 để nâng cao năng lực.",
+    title: "Đánh giá Radar BABOK®, Hiệu chuẩn & Cố vấn 1-1",
+    body: "Xem biểu đồ Radar 6 vùng tri thức BABOK® v3, Ma trận hiệu chuẩn điểm AI vs Chuyên gia, đặt lịch cố vấn 1-1 và xuất báo cáo debrief PDF A4.",
     image: assetUrl("/images/landing/journey-deliver.webp"),
     imageAlt: "Đánh giá Rubric và phản hồi chuyên gia",
     babokArea: "Solution Evaluation",
@@ -434,16 +434,16 @@ export const scenarioOpenConflict = {
 
 export const workspacePoints = {
   learner: [
-    "Thực hành phỏng vấn tác tử AI trên 3 lĩnh vực: Bán lẻ, Chuỗi cung ứng và Tài chính",
-    "Ứng phó sự kiện kịch bản biến động và tổng hợp bằng chứng tại trung tâm phân tích",
-    "Soạn thảo & nộp hồ sơ BA (BAP, BRD/SRS, User Stories) trên trình biên tập tích hợp",
-    "Nhận đánh giá AI theo Rubric BABOK®, tham gia lớp học và đặt lịch cố vấn 1-1",
+    "Thực hành trên BA-VES Desktop (Windows), bảo mật API Key cục bộ và đăng nhập Gmail",
+    "Phỏng vấn tác tử AI đa vai trò và ứng phó sự kiện biến động trên nhiều miền nghiệp vụ",
+    "Soạn thảo gói hồ sơ BA khổ A4 (BAP, BRD/SRS, RTM), Review Sprint và nộp bài nghiệm thu",
+    "Xem Radar 6 vùng tri thức BABOK®, Ma trận hiệu chuẩn AI vs Chuyên gia & xuất PDF A4",
   ],
   instructor: [
-    "Thiết kế kịch bản đa miền (Bán lẻ, Chuỗi cung ứng, Tài chính) và gửi duyệt xuất bản",
+    "Thiết kế kịch bản đa miền và gửi Hội đồng Chuyên gia kiểm duyệt trước khi phát hành",
     "Cấu hình hồ sơ tác tử AI, ranh giới tri thức ẩn và sự kiện động trong phiên mô phỏng",
     "Quản lý lớp học (Cohort), giao bài tập kịch bản theo lộ trình đào tạo",
-    "Theo dõi bảng điểm, tiến độ hoàn thành và năng lực BABOK® của từng học viên",
+    "Theo dõi bảng điểm hiệu chuẩn AI vs Chuyên gia và năng lực BABOK® của từng học viên",
   ],
 } as const;
 
@@ -452,12 +452,12 @@ export const ecosystemRoles = [
     badge: "Hội đồng Chuyên gia BA",
     title: "Thẩm định kịch bản, chấm hồ sơ & cố vấn 1-1",
     description:
-      "Phê duyệt kịch bản trước khi ban hành lên thư viện, trực tiếp đánh giá hồ sơ BA của học viên theo Rubric chuẩn BABOK® và nhận lịch hẹn cố vấn chuyên sâu.",
+      "Phê duyệt kịch bản trước khi ban hành lên thư viện, trực tiếp đánh giá hồ sơ BA của học viên theo Rubric chuẩn BABOK® và nhận lịch hẹn cố vấn chuyên sâu trên Web.",
   },
   {
-    badge: "Quản trị Hệ thống",
-    title: "Vận hành danh mục, phân quyền & gói mô phỏng",
+    badge: "BA-VES Desktop cho Windows",
+    title: "Bảo mật API Key cục bộ & Đồng bộ thời gian thực",
     description:
-      "Quản lý tài khoản theo vai trò, danh mục ngành & ứng dụng, khung chuẩn BABOK®, kịch bản toàn hệ thống và theo dõi giao dịch gói mô phỏng.",
+      "Môi trường ứng dụng Windows chuyên biệt cho Sinh viên: tự đăng ký hoặc đăng nhập Gmail, tách biệt API Key an toàn trên máy cá nhân và tự động đồng bộ dữ liệu.",
   },
 ] as const;

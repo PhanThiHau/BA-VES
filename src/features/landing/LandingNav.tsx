@@ -20,12 +20,6 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
   const [open, setOpen] = useState(false);
   const [mobileRolesOpen, setMobileRolesOpen] = useState(false);
 
-  const go = (route: RouteKey) => {
-    setOpen(false);
-    setMobileRolesOpen(false);
-    navigate(route);
-  };
-
   const linkClass = (muted: boolean) =>
     `text-sm font-semibold tracking-tight transition-colors ${muted ? "hover:text-white max-lg:text-navy" : "hover:text-navy max-lg:text-navy"} ${scrolled ? "text-slate max-lg:text-navy lg:hover:text-navy" : "text-white/80 lg:hover:text-white"
     }`;
@@ -86,16 +80,6 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
               Tải ứng dụng
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => go("payment")}
-            className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${scrolled
-              ? "text-navy hover:text-brass"
-              : "text-white/90 hover:text-white"
-              }`}
-          >
-            Gói cước & Credits
-          </button>
           <RoleEntryDropdown navigate={navigate} scrolled={scrolled} />
         </div>
 
@@ -147,13 +131,6 @@ export function LandingNav({ navigate, onOpenDownload }: LandingNavProps) {
                 Tải ứng dụng
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => go("payment")}
-              className="w-full rounded-full border border-brass/40 bg-brass/10 px-5 py-2.5 text-sm font-semibold text-navy"
-            >
-              Gói cước & Credits
-            </button>
             <button
               type="button"
               onClick={() => setMobileRolesOpen((prev) => !prev)}

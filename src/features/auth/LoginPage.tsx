@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, Monitor, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { isRunningInElectron } from "../../constants/desktopRelease";
 import { hashQueryParam } from "../../constants/routes";
@@ -191,17 +191,9 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
 
         {/* Password Field */}
         <div>
-          <div className="flex items-center justify-between">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
-              Mật khẩu
-            </label>
-            <button
-              type="button"
-              className="text-[11px] font-semibold text-brass hover:underline"
-            >
-              Quên mật khẩu?
-            </button>
-          </div>
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+            Mật khẩu
+          </label>
           <div
             className={classNames(
               "group mt-1 flex min-h-11 items-center gap-2.5 rounded-xl border bg-white px-3 transition-all duration-200",
@@ -277,8 +269,8 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
         />
       )}
 
-      {/* Footer: Desktop cho phép Sinh viên tự đăng ký; Web chỉ dành cho tài khoản do Admin cấp */}
-      {inElectron ? (
+      {/* Footer: chỉ Desktop App mới có link Sinh viên tự đăng ký */}
+      {inElectron && (
         <div className="mt-5 text-center text-xs text-slate">
           Chưa có tài khoản Sinh viên?{" "}
           <button
@@ -288,25 +280,6 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
           >
             Đăng ký ngay
           </button>
-        </div>
-      ) : (
-        <div className="mt-5 rounded-xl border border-slate/15 bg-[#f8fafc] p-3.5 text-[11px] leading-5 text-slate space-y-2">
-          <p>
-            <strong className="text-navy">Giảng viên / Chuyên gia:</strong> Tài khoản và mật khẩu được hệ thống cấp sẵn, không hỗ trợ tự đăng ký.
-          </p>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/10 pt-2">
-            <span className="inline-flex items-center gap-1.5 font-medium text-navy">
-              <Monitor size={13} className="text-brass" />
-              Sinh viên sử dụng BA-VES Desktop (bảo mật API Key)
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate("download")}
-              className="inline-flex items-center gap-1 font-bold text-navy hover:text-brass transition-colors cursor-pointer"
-            >
-              Tải ứng dụng <ArrowRight size={12} />
-            </button>
-          </div>
         </div>
       )}
     </AuthLayout>

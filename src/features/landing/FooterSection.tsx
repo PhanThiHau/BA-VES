@@ -9,11 +9,8 @@ interface FooterSectionProps {
 }
 
 const accessLinks = [
-  { label: "Tải ứng dụng Desktop (Sinh viên)", route: "download" as const, hideInElectron: true },
+  { label: "Tải BA-VES Desktop (Windows)", route: "download" as const, hideInElectron: true },
   { label: "Đăng nhập (Giảng viên / Chuyên gia)", route: "login" as const },
-  { label: "Tất cả kịch bản", route: "scenarios" as const },
-  { label: "Gói cước & Bản quyền", route: "payment" as const },
-  { label: "Lịch hẹn Chuyên gia", route: "booking" as const },
 ];
 
 export function FooterSection({ navigate, onExploreSection }: FooterSectionProps) {
@@ -79,6 +76,22 @@ export function FooterSection({ navigate, onExploreSection }: FooterSectionProps
                   </button>
                 </li>
               ))}
+              <li>
+                <a
+                  href="/privacy.html"
+                  className="text-sm font-medium text-slate transition-colors hover:text-navy"
+                >
+                  Chính sách bảo mật
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/terms.html"
+                  className="text-sm font-medium text-slate transition-colors hover:text-navy"
+                >
+                  Điều khoản sử dụng
+                </a>
+              </li>
             </ul>
           </nav>
         </div>
