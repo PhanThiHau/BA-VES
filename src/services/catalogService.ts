@@ -42,20 +42,22 @@ export interface ScenarioItem {
 }
 
 export interface ScenarioContextDto {
-  scenarioVersionId: number;
+  id: number;
+  scenarioId: number;
   scenarioCode: string;
   scenarioTitle: string;
   versionNo: number;
+  summary: string | null;
   businessContext: string;
   businessProblem: string;
   businessObjectives: string;
-  summary: string | null;
-  baRole: string;
-  assignment: string;
+  baRole: string | null;
+  assignment: string | null;
   inScope: string | null;
   outOfScope: string | null;
   knownConstraints: string | null;
-  difficulty: number | string;
+  difficulty: number | string | null;
+  publishedAt: string | null;
   isFreeAccess?: boolean;
 }
 

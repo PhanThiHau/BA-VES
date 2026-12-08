@@ -440,10 +440,11 @@ export function AssessmentPage({
       if (tasksRes.status === "fulfilled" && tasksRes.value.length > 0) {
         const areaMap = new Map<string, { code: string; name: string }>();
         tasksRes.value.forEach((t) => {
-          if (!areaMap.has(t.knowledgeAreaCode)) {
-            areaMap.set(t.knowledgeAreaCode, {
-              code: t.knowledgeAreaCode,
-              name: t.knowledgeAreaName || t.knowledgeAreaCode,
+          const normalizedCode = (t.knowledgeAreaCode || "").trim().toUpperCase();
+          if (normalizedCode && !areaMap.has(normalizedCode)) {
+            areaMap.set(normalizedCode, {
+              code: normalizedCode,
+              name: t.knowledgeAreaName || normalizedCode,
             });
           }
         });
@@ -817,19 +818,23 @@ export function AssessmentPage({
             <Clock size={18} className="mt-0.5 shrink-0 text-amber-700" />
             <div>
               <p className="font-bold text-amber-900">
-                {canRunAiGrade
-                  ? `Bài nộp #${submissionId ?? "—"} đã sẵn sàng chấm điểm tổng kết`
-                  : "Chưa đủ điều kiện chấm tổng kết (cần hoàn tất Review Sprint)"}
+                {urlSubmissionId != null
+                  ? `Bài nộp #${submissionId ?? urlSubmissionId} đang ở trạng thái chờ xử lý / chưa hoàn tất chấm điểm`
+                  : canRunAiGrade
+                    ? `Bài nộp #${submissionId ?? "—"} đã sẵn sàng chấm điểm tổng kết`
+                    : "Chưa đủ điều kiện chấm tổng kết (cần hoàn tất Review Sprint)"}
               </p>
               <p className="mt-0.5 leading-5">
-                {canRunAiGrade
-                  ? "Bạn đã hoàn tất các Sprint và nộp đủ tài liệu bắt buộc. Bấm «Chạy AI Chấm điểm» hoặc «Gửi Chuyên gia» ở thanh công cụ phía trên."
-                  : gradeReadiness.reason ||
-                    "Nộp đủ tài liệu bắt buộc (có thể sửa & nộp lại nhiều lần), sau đó bấm Review Sprint cho từng Sprint trước khi chấm tổng kết."}
+                {urlSubmissionId != null
+                  ? "Báo cáo này chưa có điểm chính thức từ AI Assessor hoặc Chuyên gia. Hệ thống giữ trạng thái đang xử lý (không hiển thị điểm rỗng)."
+                  : canRunAiGrade
+                    ? "Bạn đã hoàn tất các Sprint và nộp đủ tài liệu bắt buộc. Bấm «Chạy AI Chấm điểm» hoặc «Gửi Chuyên gia» ở thanh công cụ phía trên."
+                    : gradeReadiness.reason ||
+                      "Nộp đủ tài liệu bắt buộc (có thể sửa & nộp lại nhiều lần), sau đó bấm Review Sprint cho từng Sprint trước khi chấm tổng kết."}
               </p>
             </div>
           </div>
-          {!canRunAiGrade && (
+          {!canRunAiGrade && urlSubmissionId == null && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Button
                 size="sm"

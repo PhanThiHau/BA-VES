@@ -1,11 +1,12 @@
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
+const { signInWithGoogle } = require("./googleSignIn");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
 const isDev = process.env.NODE_ENV === "development";
 const DEV_SERVER_URL = "http://localhost:5173";
-const LIVE_APP_URL = process.env.BAVES_LIVE_URL || "https://www.baves.id.vn";
+const LIVE_APP_URL = process.env.BAVES_LIVE_URL || "https://www.baves.id.vn/login";
 const LIVE_APP_HOSTS = new Set(["baves.id.vn", "www.baves.id.vn"]);
 const FORCE_OFFLINE = process.env.BAVES_OFFLINE_ONLY === "1";
 // Các cổng localhost đã nằm sẵn trong CORS AllowedOrigins của Backend (dùng khi fallback offline)
@@ -199,8 +200,7 @@ async function createWindow() {
   // (kèm fallback về bản dist/ cục bộ nếu máy không có mạng)
   if (isDev) {
     appBaseUrl = DEV_SERVER_URL;
-    mainWindow.loadURL(DEV_SERVER_URL);
-    mainWindow.webContents.openDevTools({ mode: "detach" });
+    mainWindow.loadURL(`${DEV_SERVER_URL}/login`);
   } else {
     const distDir = path.join(__dirname, "../dist");
     let fallenBackToOffline = false;
@@ -211,13 +211,13 @@ async function createWindow() {
       const localUrl = staticServer ? appBaseUrl : await startStaticServer(distDir);
       if (localUrl && mainWindow && !mainWindow.isDestroyed()) {
         appBaseUrl = localUrl;
-        mainWindow.loadURL(localUrl).catch(() => {
+        mainWindow.loadURL(`${localUrl}/login`).catch(() => {
           if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.loadFile(path.join(distDir, "index.html"));
+            mainWindow.loadFile(path.join(distDir, "index.html"), { hash: "/login" });
           }
         });
       } else if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.loadFile(path.join(distDir, "index.html"));
+        mainWindow.loadFile(path.join(distDir, "index.html"), { hash: "/login" });
       }
     };
 
@@ -271,6 +271,14 @@ async function createWindow() {
     mainWindow = null;
   });
 }
+
+ipcMain.handle("auth:google", async (_event, clientId, clientSecret) => {
+  if (typeof clientId !== "string" || clientId.trim().length < 10) {
+    throw new Error("Chưa cấu hình Google Client ID cho ứng dụng desktop.");
+  }
+  const secret = typeof clientSecret === "string" ? clientSecret.trim() : "";
+  return signInWithGoogle(clientId.trim(), secret);
+});
 
 // Single-instance lock: bấm lại biểu tượng Desktop sẽ focus cửa sổ đang mở
 const gotTheLock = app.requestSingleInstanceLock();

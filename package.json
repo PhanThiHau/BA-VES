@@ -1,6 +1,6 @@
 {
   "name": "ba-ves-desktop",
-  "version": "1.0.13",
+  "version": "1.0.15",
   "private": true,
   "main": "electron/main.js",
   "author": "BA-VES Team",
@@ -13,7 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
-    "electron:dev": "concurrently -k \"cross-env NODE_ENV=development vite\" \"wait-on tcp:5173 && electron .\"",
+    "electron:dev": "concurrently -k \"cross-env NODE_ENV=development vite\" \"wait-on tcp:5173 && cross-env NODE_ENV=development electron .\"",
     "build:electron": "cross-env ELECTRON_BUILD=true npm run build && electron-builder --win --x64",
     "build:electron:mac": "cross-env ELECTRON_BUILD=true npm run build && electron-builder --mac",
     "build:electron:all": "cross-env ELECTRON_BUILD=true npm run build && electron-builder -mw"

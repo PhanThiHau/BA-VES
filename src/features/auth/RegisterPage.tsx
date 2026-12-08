@@ -1,15 +1,16 @@
-import { ArrowRight, Check, CheckCircle2, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Download, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, Monitor, ShieldCheck, UserRound } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { isRunningInElectron } from "../../constants/desktopRelease";
 import { useApp } from "../../contexts/AppContext";
-import { authService } from "../../services/authService";
-import type { AppRole, RouteKey } from "../../types/models";
+import { authService, type UserProfile } from "../../services/authService";
+import type { RouteKey } from "../../types/models";
 import { classNames } from "../../utils/format";
 import { AuthLayout } from "./AuthLayout";
 
 type RegisterErrors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
 
 export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void }) {
-  const [role, setRole] = useState<AppRole>("learner");
+  const inElectron = isRunningInElectron();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,7 +19,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<RegisterErrors>({});
-  const [created, setCreated] = useState(false);
+  const [createdUser, setCreatedUser] = useState<UserProfile | null>(null);
 
   // Password validation criteria
   const passwordCriteria = useMemo(() => [
@@ -75,9 +76,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
         email: email.trim(),
         password,
       });
-      setUser(res.user);
-      setAppRole(role);
-      setCreated(true);
+      setCreatedUser(res.user);
     } catch (err: any) {
       setApiError(err.message || "Đăng ký không thành công. Vui lòng thử lại.");
     } finally {
@@ -85,7 +84,61 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
     }
   };
 
-  if (created) {
+  // Trên Web không cho tự đăng ký (Giảng viên/Chuyên gia/Admin do Admin cấp; Sinh viên dùng Desktop App)
+  if (!inElectron) {
+    return (
+      <AuthLayout navigate={navigate} mode="register">
+        <div className="reveal-up py-2">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-navy/10 text-navy">
+            <Monitor size={28} />
+          </div>
+
+          <h2 className="mt-4 text-center font-display text-2xl font-extrabold tracking-tight text-navy">
+            Đăng ký trên BA-VES Desktop
+          </h2>
+          <p className="mt-2 text-center text-xs leading-relaxed text-slate">
+            Để bảo mật API Key và môi trường làm bài, việc đăng ký và thực hành của Sinh viên chỉ thực hiện trực tiếp trên ứng dụng Desktop.
+          </p>
+
+          <div className="mt-5 space-y-2.5 rounded-xl border border-slate/15 bg-[#f8fafc] p-4 text-xs leading-5 text-slate">
+            <p className="flex items-start gap-2">
+              <GraduationCap size={16} className="mt-0.5 shrink-0 text-brass" />
+              <span>
+                <strong className="text-navy">Sinh viên / Học viên:</strong> Tải ứng dụng BA-VES Desktop để tạo tài khoản và bắt đầu mô phỏng.
+              </span>
+            </p>
+            <p className="flex items-start gap-2">
+              <ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" />
+              <span>
+                <strong className="text-navy">Giảng viên / Chuyên gia / Admin:</strong> Không tự đăng ký — sử dụng tài khoản &amp; mật khẩu do Admin hệ thống cấp.
+              </span>
+            </p>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate("download")}
+              className="group flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-md transition-all hover:bg-navy-deep hover:-translate-y-0.5 cursor-pointer"
+            >
+              <Download size={16} />
+              Tải ứng dụng BA-VES Desktop
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("login")}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate/20 bg-white px-4 text-sm font-bold text-navy transition hover:bg-mist/40 cursor-pointer"
+            >
+              Đăng nhập cổng Web (GV / Chuyên gia / Admin)
+              <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (createdUser) {
     return (
       <AuthLayout navigate={navigate} mode="register">
         <div className="reveal-up text-center py-4">
@@ -97,15 +150,19 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
             Đăng ký thành công!
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate">
-            Chào mừng <strong className="text-navy">{name}</strong>. Tài khoản {role === "learner" ? "Học viên" : "Giảng viên"} của bạn đã sẵn sàng trên hệ thống BA-VES.
+            Chào mừng <strong className="text-navy">{name}</strong>. Tài khoản Sinh viên / Học viên của bạn đã sẵn sàng trên ứng dụng BA-VES Desktop.
           </p>
 
           <button
             type="button"
-            onClick={() => navigate("login")}
-            className="group relative mt-6 flex min-h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-md transition-all hover:bg-navy-deep hover:-translate-y-0.5"
+            onClick={() => {
+              setUser(createdUser);
+              setAppRole("learner");
+              navigate("dashboard");
+            }}
+            className="group relative mt-6 flex min-h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-md transition-all hover:bg-navy-deep hover:-translate-y-0.5 cursor-pointer"
           >
-            Đăng nhập ngay
+            Vào không gian thực hành ngay
             <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
           </button>
         </div>
@@ -126,50 +183,22 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
       {/* Header */}
       <div>
         <h2 className="font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-          Tạo tài khoản
+          Tạo tài khoản Sinh viên
         </h2>
         <p className="mt-1 text-xs text-slate">
-          Bắt đầu hành trình thực hành phân tích nghiệp vụ thực chiến
+          Bắt đầu hành trình thực hành phân tích nghiệp vụ thực chiến trên BA-VES Desktop
         </p>
       </div>
 
-      {/* Role Switcher */}
-      <div
-        className="mt-5 grid grid-cols-2 gap-1 rounded-xl border border-slate/15 bg-[#f4f7fa] p-1"
-        role="radiogroup"
-        aria-label="Chọn vai trò đăng ký"
-      >
-        <button
-          type="button"
-          role="radio"
-          aria-checked={role === "learner"}
-          onClick={() => setRole("learner")}
-          className={classNames(
-            "flex min-h-10 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-all duration-200",
-            role === "learner"
-              ? "bg-navy text-white shadow-sm"
-              : "text-slate hover:text-navy hover:bg-white/60"
-          )}
-        >
-          <GraduationCap size={16} className={role === "learner" ? "text-brass" : ""} />
-          Học viên
-        </button>
-
-        <button
-          type="button"
-          role="radio"
-          aria-checked={role === "instructor"}
-          onClick={() => setRole("instructor")}
-          className={classNames(
-            "flex min-h-10 items-center justify-center gap-2 rounded-lg text-xs font-bold transition-all duration-200",
-            role === "instructor"
-              ? "bg-navy text-white shadow-sm"
-              : "text-slate hover:text-navy hover:bg-white/60"
-          )}
-        >
-          <ShieldCheck size={16} className={role === "instructor" ? "text-brass" : ""} />
-          Giảng viên
-        </button>
+      {/* Role notice: chỉ Sinh viên tự đăng ký; Giảng viên / Chuyên gia do Admin cấp */}
+      <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-navy/15 bg-[#f4f7fa] px-3.5 py-2.5 text-xs">
+        <span className="inline-flex items-center gap-2 font-bold text-navy">
+          <GraduationCap size={16} className="text-brass" />
+          Vai trò: Sinh viên / Học viên
+        </span>
+        <span className="text-[10px] font-medium text-slate">
+          GV / Chuyên gia do Admin cấp
+        </span>
       </div>
 
       {apiError && (
@@ -378,7 +407,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
           className="group relative mt-2 flex min-h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-md transition-all duration-300 hover:bg-navy-deep hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-75"
         >
           <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-          {submitting ? "Đang tạo tài khoản..." : `Đăng ký tài khoản ${role === "learner" ? "Học viên" : "Giảng viên"}`}
+          {submitting ? "Đang tạo tài khoản..." : "Đăng ký tài khoản Sinh viên"}
           <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
         </button>
       </form>

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RouteKey } from "../../types/models";
 import { assetUrl } from "../../utils/assetUrl";
 import { useParallax, useReducedMotion } from "./hooks";
-import { scrollToSection } from "./primitives";
 
 interface HeroSectionProps {
   navigate: (route: RouteKey) => void;
@@ -72,20 +71,20 @@ export function HeroSection({ navigate }: HeroSectionProps) {
           <div className={`hero-enter ${enterClass} mt-9 flex flex-wrap items-center gap-4`} style={enter(300)}>
             <button
               type="button"
-              onClick={() => navigate("scenarios")}
+              onClick={() => navigate("download")}
               className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
             >
-              Vào không gian mô phỏng
+              Tải BA-VES Desktop (Sinh viên)
               <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                 →
               </span>
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection("journey")}
+              onClick={() => navigate("login")}
               className="rounded-full border border-white/40 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
             >
-              Cách thức hoạt động
+              Đăng nhập (GV / Chuyên gia / Admin)
             </button>
           </div>
         </div>

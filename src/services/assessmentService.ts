@@ -88,10 +88,12 @@ export interface AIPracticeFeedbackDto {
   suggestedScore: number | null;
   confidence: number | null;
   overallFeedback: string | null;
-  criterionScores: AIFeedbackCriterionScoreDto[];
-  evaluatedAt: string;
   strengths?: string[];
   weaknesses?: string[];
+  criticalErrors?: string[];
+  criterionScores: AIFeedbackCriterionScoreDto[];
+  startedAt: string;
+  completedAt: string | null;
 }
 
 export interface ReviewRequestDto {

@@ -46,6 +46,12 @@ export const authService = {
     return res;
   },
 
+  async loginWithGoogle(idToken: string): Promise<AuthResponse> {
+    const res = await apiClient.post<AuthResponse>("/api/auth/google", { idToken });
+    setStoredTokens(res.accessToken, res.refreshToken);
+    return res;
+  },
+
   // FE-03: Silent Refresh
   async refresh(): Promise<AuthResponse> {
     const { refreshToken } = getStoredTokens();

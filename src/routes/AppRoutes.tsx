@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { Download, LogOut, Monitor } from "lucide-react";
 import { MainLayout } from "../components/layout/MainLayout";
 import { PageTransition } from "../components/PageTransition";
 import { AssessmentPage } from "../features/assessment/AssessmentPage";
@@ -26,6 +27,7 @@ import { BookingPage } from "../features/booking/BookingPage";
 import { useHashRoute } from "../hooks/useHashRoute";
 import { useApp } from "../contexts/AppContext";
 import { getStoredTokens } from "../services/apiClient";
+import { isRunningInElectron } from "../constants/desktopRelease";
 import {
   homeRouteForRoles,
   isAdminRole,
@@ -37,6 +39,7 @@ import type { RouteKey } from "../types/models";
 import { toast } from "../utils/systemToast";
 
 const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "download", "login", "register"]);
+const WEB_ONLY_ROUTES = new Set<RouteKey>(["landing", "download"]);
 
 function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefined): boolean {
   if (route === "admin") return isAdminRole(roles);
@@ -47,7 +50,8 @@ function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefin
 
 export function AppRoutes() {
   const { route, navigate } = useHashRoute();
-  const { user, isLoadingUser, setRole, setActiveDocTarget } = useApp();
+  const { user, isLoadingUser, setRole, setActiveDocTarget, logout } = useApp();
+  const inElectron = isRunningInElectron();
 
   // Keep shell role aligned with account roles — never force "learner" just because
   // the hash is a learner route (that was sending Expert accounts into learner UI).
@@ -56,11 +60,29 @@ export function AppRoutes() {
     setRole(resolveAppRole(user.roles));
   }, [user, setRole]);
 
+  const isWebOnlyInDesktop = inElectron && WEB_ONLY_ROUTES.has(route);
   const isPublic = PUBLIC_ROUTES.has(route);
   const hasStoredToken = Boolean(getStoredTokens().accessToken);
-  const isWaitingAuth = !isPublic && isLoadingUser && hasStoredToken && !user;
+  const isWaitingAuth = (inElectron || !isPublic) && isLoadingUser && hasStoredToken && !user;
   const isUnauthenticated = !isPublic && !isWaitingAuth && !user;
-  const isForbiddenRole = Boolean(!isPublic && user && !isRoleAllowedForRoute(route, user.roles));
+  const isWebLearnerBlocked = Boolean(
+    !inElectron && !isPublic && user && resolveAppRole(user.roles) === "learner"
+  );
+  const isForbiddenRole = Boolean(
+    !isPublic && !isWebLearnerBlocked && user && !isRoleAllowedForRoute(route, user.roles)
+  );
+
+  // Desktop App (Electron): bỏ qua Trang chủ / Tải app, vào thẳng Đăng nhập hoặc Dashboard nếu đã đăng nhập
+  useEffect(() => {
+    if (!inElectron || isWaitingAuth) return;
+    if (isWebOnlyInDesktop) {
+      navigate(user ? homeRouteForRoles(user.roles) : "login");
+      return;
+    }
+    if ((route === "login" || route === "register") && user) {
+      navigate(homeRouteForRoles(user.roles));
+    }
+  }, [inElectron, isWaitingAuth, isWebOnlyInDesktop, route, user, navigate]);
 
   // RBAC + Auth Route Guard (BUG-01): chặn truy cập trái phép vào /admin, /instructor, /expert
   useEffect(() => {
@@ -81,11 +103,6 @@ export function AppRoutes() {
     }
   }, [route, isUnauthenticated, isWaitingAuth, setActiveDocTarget, navigate]);
 
-  if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
-  if (route === "download") return <PageTransition route={route}><DownloadPage navigate={navigate} /></PageTransition>;
-  if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
-  if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
-
   if (isWaitingAuth) {
     return (
       <div className="grid h-[100dvh] place-items-center bg-[#f2f6fa] text-sm font-medium text-slate">
@@ -93,6 +110,54 @@ export function AppRoutes() {
       </div>
     );
   }
+
+  if (isWebOnlyInDesktop || (inElectron && (route === "login" || route === "register") && user)) {
+    return null;
+  }
+
+  if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
+  if (route === "download") return <PageTransition route={route}><DownloadPage navigate={navigate} /></PageTransition>;
+  if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
+  if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
+
+  if (isWebLearnerBlocked) {
+    return (
+      <div className="grid min-h-[100dvh] place-items-center bg-[#f2f6fa] p-6 font-sans">
+        <div className="w-full max-w-md rounded-2xl border border-slate/15 bg-white p-7 text-center shadow-lg">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-navy/10 text-navy">
+            <Monitor size={28} />
+          </div>
+          <h1 className="mt-4 font-display text-xl font-extrabold text-navy">
+            Không gian Sinh viên chỉ mở trên BA-VES Desktop
+          </h1>
+          <p className="mt-2 text-xs leading-6 text-slate">
+            Để bảo mật API Key và môi trường làm bài, tài khoản Sinh viên / Học viên chỉ hoạt động trên ứng dụng <strong>BA-VES Desktop</strong>. Phiên bản Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate("download")}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 text-sm font-bold text-white shadow-sm transition hover:bg-navy-deep cursor-pointer"
+            >
+              <Download size={16} />
+              Tải ứng dụng BA-VES Desktop
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void logout();
+              }}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate/20 bg-white px-4 text-sm font-bold text-navy transition hover:bg-mist/40 cursor-pointer"
+            >
+              <LogOut size={15} />
+              Đăng xuất để đăng nhập tài khoản khác
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (isUnauthenticated || isForbiddenRole || route === "planning") {
     return null;
   }

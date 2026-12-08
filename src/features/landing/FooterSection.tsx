@@ -9,9 +9,8 @@ interface FooterSectionProps {
 }
 
 const accessLinks = [
-  { label: "Đăng ký tài khoản", route: "register" as const },
-  { label: "Đăng nhập", route: "login" as const },
-  { label: "Tải ứng dụng Desktop", route: "download" as const, hideInElectron: true },
+  { label: "Tải ứng dụng Desktop (Sinh viên)", route: "download" as const, hideInElectron: true },
+  { label: "Đăng nhập (GV / Chuyên gia / Admin)", route: "login" as const },
   { label: "Tất cả kịch bản", route: "scenarios" as const },
   { label: "Gói cước & Bản quyền", route: "payment" as const },
   { label: "Lịch hẹn Chuyên gia", route: "booking" as const },
