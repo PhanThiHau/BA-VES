@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, shell, ipcMain } = require("electron");
+const { signInWithGoogle } = require("./googleSignIn");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -200,7 +201,6 @@ async function createWindow() {
   if (isDev) {
     appBaseUrl = DEV_SERVER_URL;
     mainWindow.loadURL(`${DEV_SERVER_URL}/login`);
-    mainWindow.webContents.openDevTools({ mode: "detach" });
   } else {
     const distDir = path.join(__dirname, "../dist");
     let fallenBackToOffline = false;
@@ -271,6 +271,14 @@ async function createWindow() {
     mainWindow = null;
   });
 }
+
+ipcMain.handle("auth:google", async (_event, clientId, clientSecret) => {
+  if (typeof clientId !== "string" || clientId.trim().length < 10) {
+    throw new Error("Chưa cấu hình Google Client ID cho ứng dụng desktop.");
+  }
+  const secret = typeof clientSecret === "string" ? clientSecret.trim() : "";
+  return signInWithGoogle(clientId.trim(), secret);
+});
 
 // Single-instance lock: bấm lại biểu tượng Desktop sẽ focus cửa sổ đang mở
 const gotTheLock = app.requestSingleInstanceLock();
