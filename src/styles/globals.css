@@ -778,24 +778,35 @@
   border: 1px solid #ebecf0;
 }
 
-/* Tables in TipTap */
+/* Tables in TipTap. Auto layout keeps short codes on one line inside the A4 page. */
 .tiptap table {
   border-collapse: collapse;
-  table-layout: fixed;
-  width: 100% !important;
+  table-layout: auto;
+  width: 100%;
   margin: 1rem 0;
-  overflow: hidden;
-  font-size: 13px;
+  overflow: visible;
+  font-size: 12px;
 }
 
 .tiptap table td,
 .tiptap table th {
   min-width: 1em;
   border: 1px solid #dfe1e6;
-  padding: 8px 12px;
+  padding: 6px 8px;
   vertical-align: top;
   box-sizing: border-box;
   position: relative;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.tiptap table td {
+  white-space: nowrap;
+}
+
+.tiptap table td p,
+.tiptap table th p {
+  margin: 0;
 }
 
 .tiptap table th {
@@ -943,10 +954,10 @@ table:has(> tbody > .page-break-spacer) {
 /* TipTap table editing (Docs workspace) */
 .tiptap table {
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
   width: 100%;
   margin: 1rem 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .tiptap td,
@@ -954,9 +965,20 @@ table:has(> tbody > .page-break-spacer) {
   border: 1px solid #dfe1e6;
   box-sizing: border-box;
   min-width: 1em;
-  padding: 8px 10px;
+  padding: 6px 8px;
   position: relative;
   vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.tiptap td {
+  white-space: nowrap;
+}
+
+.tiptap td p,
+.tiptap th p {
+  margin: 0;
 }
 
 .tiptap th {
