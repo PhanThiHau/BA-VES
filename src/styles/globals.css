@@ -671,6 +671,24 @@
   line-height: 1.6;
 }
 
+/* Callout boxes from deliverable HTML keep their inline background and border. */
+.tiptap div[style] {
+  display: block;
+}
+
+.tiptap.prose div[style] > p {
+  margin-top: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+
+.tiptap.prose div[style] > p:first-child {
+  margin-top: 0;
+}
+
+.tiptap.prose div[style] > p:last-child {
+  margin-bottom: 0;
+}
+
 .tiptap ul,
 .tiptap ol {
   padding-left: 1.5rem;

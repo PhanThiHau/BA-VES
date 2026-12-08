@@ -3,10 +3,15 @@ import { createPortal } from "react-dom";
 import { systemConfirm } from "../../utils/systemConfirm";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Table } from "@tiptap/extension-table";
-import { TableRow } from "@tiptap/extension-table-row";
-import { TableHeader } from "@tiptap/extension-table-header";
-import { TableCell } from "@tiptap/extension-table-cell";
+import {
+  PreserveListStyle,
+  PreserveSpanStyle,
+  StyledDiv,
+  StyledTable,
+  StyledTableCell,
+  StyledTableHeader,
+  StyledTableRow,
+} from "./tiptapStyledHtml";
 import Highlight from "@tiptap/extension-highlight";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
@@ -485,12 +490,15 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
         },
       }),
       Underline,
-      Table.configure({
+      StyledTable.configure({
         resizable: true,
       }),
-      TableRow,
-      TableHeader,
-      TableCell,
+      StyledTableRow,
+      StyledTableHeader,
+      StyledTableCell,
+      StyledDiv,
+      PreserveSpanStyle,
+      PreserveListStyle,
       Highlight.configure({
         multicolor: true,
       }),
