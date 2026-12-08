@@ -2,7 +2,6 @@
 import { toast } from "../../utils/systemToast";
 import { AlertCircle, Calendar, CalendarCheck2, ChevronLeft, ChevronRight, Clock, MessageSquare, Plus, RefreshCcw, Sparkles, UserCheck, X } from "lucide-react";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -390,33 +389,26 @@ export function BookingPage({ navigate }: BookingPageProps) {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Cố vấn & Đánh giá Chuyên gia · BA-VES Mentorship"
-        title="Đặt lịch Chuyên gia BA (1-on-1)"
-        description="Đặt lịch trao đổi trực tiếp với Senior Business Analyst sau khi bài nộp đã được chấm điểm để giải đáp thắc mắc, phân tích sai sót và hoàn thiện năng lực."
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate("payment")}
-              className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
-            >
-              <Sparkles size={13} className="text-brass" />
-              Mua lượt cố vấn 1-on-1
-            </Button>
-            <Button
-              onClick={loadData}
-              disabled={isLoading}
-              variant="secondary"
-              className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
-            >
-              <RefreshCcw size={13} className={isLoading ? "animate-spin" : ""} />
-              Làm mới
-            </Button>
-          </div>
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => navigate("payment")}
+          className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
+        >
+          <Sparkles size={13} className="text-brass" />
+          Mua lượt cố vấn 1-on-1
+        </Button>
+        <Button
+          onClick={loadData}
+          disabled={isLoading}
+          variant="secondary"
+          className="gap-1.5 border-slate/20 text-xs font-semibold text-navy hover:bg-mist/30"
+        >
+          <RefreshCcw size={13} className={isLoading ? "animate-spin" : ""} />
+          Làm mới
+        </Button>
+      </div>
 
       {/* Compact Balance & Status Strip */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate/15 bg-white px-4 py-2.5 shadow-2xs">

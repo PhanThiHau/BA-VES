@@ -143,27 +143,12 @@ export function DashboardPage({ navigate }: { navigate: (route: RouteKey) => voi
 
   return (
     <div className="space-y-4 font-sans pb-6">
-      <section className="reveal-up flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-            <AstryxBadge variant="neutral" label="Không gian học viên" />
-            <AstryxBadge variant="warning" label="Chuẩn BABOK® v3" />
-          </div>
-          <h1 className="font-display text-lg font-extrabold tracking-tight text-navy sm:text-xl">
-            Tổng quan & Khám phá miền nghiệp vụ
-          </h1>
-          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate">
-            Môi trường đào tạo BA nghiêm túc — mô phỏng thực chiến với dữ liệu doanh nghiệp và tác tử AI stakeholder.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 pt-1 sm:pt-0 shrink-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 shadow-2xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Hệ thống sẵn sàng
-          </span>
-        </div>
-      </section>
+      <div className="reveal-up flex justify-end">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 shadow-2xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          Hệ thống sẵn sàng
+        </span>
+      </div>
 
       <section className="reveal-up reveal-delay-1 learner-hero-sheen relative overflow-hidden rounded-2xl border border-white/20 bg-navy-deep text-white shadow-[0_18px_40px_-20px_rgba(16,42,67,0.55)]">
         <div className="absolute inset-0 opacity-20 mix-blend-luminosity pointer-events-none" aria-hidden="true">

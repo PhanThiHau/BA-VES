@@ -15,7 +15,6 @@ import {
 import { Badge as AstryxBadge } from "@astryxdesign/core/Badge";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Card } from "../../components/ui/Card";
 import { catalogService, type IndustryItem, type ApplicationItem } from "../../services/catalogService";
 import { useApp } from "../../contexts/AppContext";
@@ -151,30 +150,9 @@ export function ApplicationsPage({
     navigate("applications");
   };
 
-  const title =
-    view === "industries"
-      ? "Ngành"
-      : view === "applications"
-        ? selectedIndustry?.name || "Ứng dụng"
-        : selectedApplication?.name || "Kịch bản";
-
-  const subtitle =
-    view === "industries"
-      ? "Chọn ngành để xem các ứng dụng thuộc ngành đó."
-      : view === "applications"
-        ? "Chọn ứng dụng để xem kịch bản của ứng dụng đó."
-        : "Các kịch bản thuộc ứng dụng đã chọn.";
-
-  const eyebrow =
-    view === "industries"
-      ? "Hệ thống ngành"
-      : view === "applications"
-        ? `Ngành · ${selectedIndustry?.code || ""}`
-        : `Ứng dụng · ${selectedApplication?.code || ""}`;
-
   return (
     <div className="space-y-4 font-sans pb-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -182,7 +160,7 @@ export function ApplicationsPage({
             else if (view === "applications") backFromApplications();
             else navigate("dashboard");
           }}
-          className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate transition hover:text-navy cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate transition hover:text-navy cursor-pointer"
         >
           <ArrowLeft size={13} />
           {view === "industries"
@@ -191,7 +169,11 @@ export function ApplicationsPage({
               ? "Quay lại Ngành"
               : "Quay lại Ứng dụng"}
         </button>
-        <PageHeader eyebrow={eyebrow} title={title} description={subtitle} />
+        {view !== "industries" && (
+          <span className="text-xs font-bold text-navy">
+            {view === "applications" ? selectedIndustry?.name : selectedApplication?.name}
+          </span>
+        )}
       </div>
 
       {isLoading ? (

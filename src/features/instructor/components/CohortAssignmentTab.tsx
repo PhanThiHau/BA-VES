@@ -13,7 +13,6 @@ import {
   RefreshCw,
   LogIn,
 } from "lucide-react";
-import { PageHeader } from "../../../components/common/PageHeader";
 import { Card } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
 import { Badge } from "../../../components/ui/Badge";
@@ -608,41 +607,34 @@ export function CohortAssignmentTab({
         />
       ) : (
         <>
-      <PageHeader
-        eyebrow="Giảng viên"
-        title="Lớp học"
-        description="Quản lý lớp và giao bài tập."
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setCreatedInviteCode(null);
-                setCohortForm((prev) => ({
-                  ...prev,
-                  code: prev.code || generateInviteCode(),
-                  name: "",
-                  description: "",
-                  startDate: "",
-                  endDate: "",
-                }));
-                setShowNewCohortModal(true);
-              }}
-              className="gap-1.5 border-sky-200 bg-white text-xs font-bold text-sky-900 hover:bg-sky-50"
-            >
-              <Users size={15} /> Tạo lớp
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setShowNewAssignModal(true)}
-              className="gap-1.5 bg-sky-700 text-xs font-bold text-white hover:bg-sky-800"
-            >
-              <Plus size={15} /> Giao bài
-            </Button>
-          </>
-        }
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setCreatedInviteCode(null);
+            setCohortForm((prev) => ({
+              ...prev,
+              code: prev.code || generateInviteCode(),
+              name: "",
+              description: "",
+              startDate: "",
+              endDate: "",
+            }));
+            setShowNewCohortModal(true);
+          }}
+          className="gap-1.5 border-sky-200 bg-white text-xs font-bold text-sky-900 hover:bg-sky-50"
+        >
+          <Users size={15} /> Tạo lớp
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => setShowNewAssignModal(true)}
+          className="gap-1.5 bg-sky-700 text-xs font-bold text-white hover:bg-sky-800"
+        >
+          <Plus size={15} /> Giao bài
+        </Button>
+      </div>
 
       {/* Danh Sách Các Lớp Học */}
       <div className="reveal-up reveal-delay-1 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,5 +1,4 @@
 import { ArrowRight, FileText, MessageSquareText, SearchCheck } from "lucide-react";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import type { RouteKey } from "../../types/models";
@@ -12,11 +11,6 @@ import type { RouteKey } from "../../types/models";
 export function AnalysisHubPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-1 py-2">
-      <PageHeader
-        title="Phân tích nằm trong Docs"
-        description="Không còn bước phân tích riêng — tránh trùng với hồ sơ BA và làm rối luồng mô phỏng."
-      />
-
       <Card className="border-slate/15 p-5">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-navy">
