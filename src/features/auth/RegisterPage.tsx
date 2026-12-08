@@ -119,7 +119,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
             <p className="flex items-start gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-navy" />
               <span>
-                <strong className="text-navy">Giảng viên / Chuyên gia / Admin:</strong> Không tự đăng ký — sử dụng tài khoản &amp; mật khẩu do Admin hệ thống cấp.
+                <strong className="text-navy">Giảng viên / Chuyên gia:</strong> Không tự đăng ký — sử dụng tài khoản &amp; mật khẩu được hệ thống cấp sẵn.
               </span>
             </p>
           </div>
@@ -138,7 +138,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
               onClick={() => navigate("login")}
               className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate/20 bg-white px-4 text-sm font-bold text-navy transition hover:bg-mist/40 cursor-pointer"
             >
-              Đăng nhập cổng Web (GV / Chuyên gia / Admin)
+              Đăng nhập cổng Web (Giảng viên / Chuyên gia)
               <ArrowRight size={15} />
             </button>
           </div>
@@ -206,7 +206,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
           Vai trò: Sinh viên / Học viên
         </span>
         <span className="text-[10px] font-medium text-slate">
-          GV / Chuyên gia do Admin cấp
+          GV / Chuyên gia do hệ thống cấp
         </span>
       </div>
 

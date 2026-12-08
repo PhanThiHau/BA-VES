@@ -103,7 +103,7 @@ export function GoogleSignInButton({
           await authService.logout();
           setUser(null);
           onErrorRef.current(
-            "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên.",
+            "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên và Chuyên gia BA.",
             true
           );
           return;

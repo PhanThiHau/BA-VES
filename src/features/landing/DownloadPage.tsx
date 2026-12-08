@@ -830,7 +830,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 Sẵn sàng bước vào doanh nghiệp ảo BA-VES?
               </h2>
               <p className="mt-1.5 text-sm text-mist/80">
-                Sinh viên tải BA-VES Desktop cho Windows để đăng ký &amp; thực hành bảo mật API Key. Giảng viên, Chuyên gia và Admin đăng nhập trực tiếp trên Web.
+                Sinh viên tải BA-VES Desktop cho Windows để đăng ký &amp; thực hành bảo mật API Key. Giảng viên và Chuyên gia đăng nhập trực tiếp trên Web.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -848,7 +848,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 onClick={() => navigate("login")}
                 className="rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
               >
-                Đăng nhập (GV / Chuyên gia / Admin)
+                Đăng nhập (Giảng viên / Chuyên gia)
               </button>
             </div>
           </div>

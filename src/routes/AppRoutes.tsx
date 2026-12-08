@@ -131,7 +131,7 @@ export function AppRoutes() {
             Không gian Sinh viên chỉ mở trên BA-VES Desktop
           </h1>
           <p className="mt-2 text-xs leading-6 text-slate">
-            Để bảo mật API Key và môi trường làm bài, tài khoản Sinh viên / Học viên chỉ hoạt động trên ứng dụng <strong>BA-VES Desktop</strong>. Phiên bản Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên.
+            Để bảo mật API Key và môi trường làm bài, tài khoản Sinh viên / Học viên chỉ hoạt động trên ứng dụng <strong>BA-VES Desktop</strong>. Phiên bản Web chỉ dành cho Giảng viên và Chuyên gia BA.
           </p>
           <div className="mt-6 flex flex-col gap-2.5">
             <button

@@ -84,7 +84,7 @@ export function HeroSection({ navigate }: HeroSectionProps) {
               onClick={() => navigate("login")}
               className="rounded-full border border-white/40 px-7 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
             >
-              Đăng nhập (GV / Chuyên gia / Admin)
+              Đăng nhập (Giảng viên / Chuyên gia)
             </button>
           </div>
         </div>
