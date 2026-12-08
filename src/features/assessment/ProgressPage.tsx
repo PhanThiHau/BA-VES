@@ -23,7 +23,12 @@ import {
   type CompetencySessionScoreDto,
 } from "../../services/assessmentService";
 import { catalogService } from "../../services/catalogService";
-import { resolveBabokAreaMeta, sortBabokAreas } from "./babokCatalog";
+import {
+  BABOK_KNOWLEDGE_AREAS,
+  resolveBabokAreaMeta,
+  resolveCriterionKnowledgeArea,
+  sortBabokAreas,
+} from "./babokCatalog";
 import { BabokRadarChart } from "./BabokRadarChart";
 import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
 
@@ -50,6 +55,87 @@ function levelFromScore(score: number | null): { label: string; hint: string } {
     return { label: "Đang phát triển", hint: "Cần luyện thêm để các vùng đạt mức ổn định." };
   }
   return { label: "Cần củng cố", hint: "Ưu tiên 1–2 vùng yếu trước khi mở rộng phạm vi." };
+}
+
+type CriterionPoint = {
+  rubricCriterionId: number;
+  criterionCode?: string | null;
+  knowledgeAreaCode?: string | null;
+  score: number;
+  maxScore: number;
+};
+
+/** API hồ sơ năng lực gom theo BabokTask. Tiêu chí kẹt ở RADD thì radar chỉ còn một cạnh. */
+function areasFromCriterionScores(
+  base: CompetencyKnowledgeAreaDto[],
+  groups: CriterionPoint[][]
+): CompetencyKnowledgeAreaDto[] {
+  const buckets = new Map<string, number[]>();
+  for (const scores of groups) {
+    for (const score of scores) {
+      const maxScore = Number(score.maxScore);
+      if (!(maxScore > 0)) continue;
+      const area = resolveCriterionKnowledgeArea(score.criterionCode, score.knowledgeAreaCode);
+      if (!area) continue;
+      const list = buckets.get(area) ?? [];
+      list.push((Number(score.score) / maxScore) * 100);
+      buckets.set(area, list);
+    }
+  }
+
+  const byCode = new Map(base.map((area) => [area.code.trim().toUpperCase(), area]));
+  const catalog = Object.values(BABOK_KNOWLEDGE_AREAS).map((meta) => {
+    const existing = byCode.get(meta.code);
+    const samples = buckets.get(meta.code);
+    if (!samples?.length) {
+      return {
+        code: meta.code,
+        name: existing?.name || meta.nameVi,
+        averageScore: null,
+        evidenceCount: 0,
+        description: existing?.description,
+        taskCodes: existing?.taskCodes,
+      };
+    }
+    const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    return {
+      code: meta.code,
+      name: existing?.name || meta.nameVi,
+      averageScore: Math.round(average * 10) / 10,
+      evidenceCount: samples.length,
+      description: existing?.description,
+      taskCodes: existing?.taskCodes,
+    };
+  });
+
+  for (const area of base) {
+    const code = area.code.trim().toUpperCase();
+    if (catalog.some((item) => item.code === code)) continue;
+    const samples = buckets.get(code);
+    catalog.push(
+      samples?.length
+        ? {
+            ...area,
+            averageScore: Math.round((samples.reduce((sum, value) => sum + value, 0) / samples.length) * 10) / 10,
+            evidenceCount: samples.length,
+          }
+        : { ...area, averageScore: null, evidenceCount: 0 }
+    );
+  }
+
+  return catalog;
+}
+
+function scoredCriteriaFromReport(report: {
+  aiFeedback?: { criterionScores?: CriterionPoint[] | null } | null;
+  expertReview?: { criterionScores?: CriterionPoint[] | null } | null;
+}): CriterionPoint[] {
+  const expert = report.expertReview?.criterionScores ?? [];
+  const expertIds = new Set(expert.map((score) => score.rubricCriterionId));
+  const ai = (report.aiFeedback?.criterionScores ?? []).filter(
+    (score) => !expertIds.has(score.rubricCriterionId)
+  );
+  return [...expert, ...ai];
 }
 
 function toAreaViews(areas: CompetencyKnowledgeAreaDto[]): AreaView[] {
@@ -82,7 +168,28 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
           assessmentService.getCompetencyProgress(),
           catalogService.getScenarios(undefined, true).catch(() => []),
         ]);
-        setProgress(progressRes);
+        const submissionIds = [
+          ...new Set(
+            (progressRes.sessions ?? [])
+              .map((session) => session.latestSubmissionId)
+              .filter((id): id is number => id != null && id > 0)
+          ),
+        ];
+        const reports = await Promise.all(
+          submissionIds.map((id) => assessmentService.getFinalReport(id).catch(() => null))
+        );
+        const groups = reports
+          .filter((report): report is NonNullable<typeof report> => report != null)
+          .map(scoredCriteriaFromReport)
+          .filter((scores) => scores.length > 0);
+        setProgress(
+          groups.length > 0
+            ? {
+                ...progressRes,
+                knowledgeAreas: areasFromCriterionScores(progressRes.knowledgeAreas ?? [], groups),
+              }
+            : progressRes
+        );
         const titles: Record<number, string> = {};
         for (const sc of scenarios || []) {
           const vid = sc.publishedVersionId ?? sc.id;
