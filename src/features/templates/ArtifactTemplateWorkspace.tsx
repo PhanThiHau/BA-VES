@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, FileText, Loader2, Plus, Save, Send, Trash2 } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -33,6 +33,7 @@ export default function ArtifactTemplateWorkspace() {
   const [panel, setPanel] = useState<Panel>("scaffold");
   const [generation, setGeneration] = useState(0);
   const [search, setSearch] = useState("");
+  const templateListRef = useRef<HTMLUListElement>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -208,28 +209,34 @@ export default function ArtifactTemplateWorkspace() {
         <p role="status" className="flex items-center gap-2 p-4 text-sm text-slate"><Loader2 size={16} className="animate-spin" /> Đang tải hồ sơ mẫu…</p>
       ) : (
         <section className="grid items-start gap-4 lg:grid-cols-4" aria-label="Không gian soạn hồ sơ mẫu">
-          <aside className="min-w-0 overflow-hidden rounded-xl border border-slate/20 bg-white">
-            <header className="space-y-2 border-b border-slate/15 p-3">
+          {/* Leave room for the app header (h-14) and the top/bottom gaps (3 each). */}
+          <aside className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate/20 bg-white lg:sticky lg:top-3 lg:max-h-[calc(100dvh-5rem)]">
+            <header className="shrink-0 space-y-2 border-b border-slate/15 p-3">
               <h2 className="text-sm font-bold text-navy">Thư viện mẫu</h2>
               <input aria-label="Tìm mã hoặc tên mẫu" type="search" className={fieldClass} value={search}
-                onChange={(event) => setSearch(event.target.value)} placeholder="Tìm mã hoặc tên mẫu…" />
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  if (templateListRef.current) templateListRef.current.scrollTop = 0;
+                }} placeholder="Tìm mã hoặc tên mẫu…" />
             </header>
-            <ul className="max-h-72 overflow-y-auto divide-y divide-slate/10 lg:max-h-screen">
+            {/* Five h-20 rows fit before the catalog scrolls. */}
+            <ul ref={templateListRef} className="min-h-0 max-h-100 overflow-y-auto divide-y divide-slate/10">
               {visible.map((template) => {
+                const code = templateCode(template);
                 const status = templateStatus(template);
                 const active = template.id === selected?.id;
                 return (
-                  <li key={template.id}>
+                  <li key={template.id} className="h-20">
                     <button type="button" disabled={!!busy} aria-current={active ? "true" : undefined}
-                      className={`w-full px-3 py-3 text-left hover:bg-mist/35 ${active ? "bg-mist/55" : ""}`}
+                      className={`flex h-full w-full flex-col justify-center gap-1 px-3 text-left hover:bg-mist/35 ${active ? "bg-mist/55" : ""}`}
                       onClick={() => void switchTemplate(template)}>
-                      <p className="flex flex-wrap items-center justify-between gap-1">
-                        <strong className="font-mono text-xs text-navy">{templateCode(template)}</strong>
-                        <Badge tone={status === "Draft" ? "amber" : status === "Published" ? "green" : "navy"}>
+                      <p className="flex w-full items-center justify-between gap-1">
+                        <strong className="truncate font-mono text-xs text-navy" title={code}>{code}</strong>
+                        <Badge className="shrink-0" tone={status === "Draft" ? "amber" : status === "Published" ? "green" : "navy"}>
                           {statusLabel[status]}
                         </Badge>
                       </p>
-                      <p className="mt-1 break-words text-sm font-medium text-navy">{template.name}</p>
+                      <p className="line-clamp-2 w-full break-words text-sm leading-tight font-medium text-navy" title={template.name}>{template.name}</p>
                     </button>
                   </li>
                 );
