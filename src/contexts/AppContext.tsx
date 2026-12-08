@@ -166,8 +166,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     if (id !== null) {
       localStorage.setItem("baves_current_session_id", String(id));
+      if (user?.id) localStorage.setItem("baves_current_session_user_id", String(user.id));
     } else {
       localStorage.removeItem("baves_current_session_id");
+      localStorage.removeItem("baves_current_session_user_id");
     }
   };
   const [currentScenarioVersionId, setCurrentScenarioVersionIdState] = useState<number | null>(() => {
@@ -290,25 +292,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Clear chat transcript when switching sessions (agent IDs are session-scoped)
     setAllMessages([]);
 
-    if (!currentSessionId) {
-      setCurrentSessionStatus(null);
+    if (!currentSessionId || isLoadingUser || !user) {
+      if (!currentSessionId) setCurrentSessionStatus(null);
       return;
     }
+
+    const savedOwner = localStorage.getItem("baves_current_session_user_id");
+    if (savedOwner && Number(savedOwner) !== user.id) {
+      setCurrentSessionId(null);
+      setCurrentSessionStatus(null);
+      setActiveAgents([]);
+      return;
+    }
+
     let cancelled = false;
 
     (async () => {
       try {
-        const [agents, session] = await Promise.all([
-          simulationService.getSessionAgents(currentSessionId),
-          simulationService.getSession(currentSessionId),
-        ]);
+        // Chỉ GET /sessions/{id} khi phiên còn trong lịch sử của user này.
+        // Id cũ (đổi tài khoản hoặc đã xóa) không được gọi — tránh 404 trên console.
+        const mine = await simulationService.getMySessions();
+        if (cancelled) return;
+        if (!mine.some((s) => s.id === currentSessionId)) {
+          setCurrentSessionId(null);
+          setCurrentSessionStatus(null);
+          setActiveAgents([]);
+          return;
+        }
+        if (!savedOwner) {
+          localStorage.setItem("baves_current_session_user_id", String(user.id));
+        }
+
+        const session = await simulationService.getSession(currentSessionId);
         if (cancelled) return;
 
         if (session?.status !== undefined && session?.status !== null) {
           setCurrentSessionStatus(session.status);
         }
 
-        if (agents && agents.length > 0) {
+        const agents = session?.agents ?? [];
+        if (agents.length > 0) {
           setActiveAgents(agents);
           if (agents[0].stakeholderRole) {
             setActiveStakeholderId(agents[0].stakeholderRole.toLowerCase());
@@ -325,19 +348,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (err: unknown) {
-        console.warn("Failed to load session agents/context from API:", err);
         const status = (err as { status?: number })?.status;
         if (status === 404) {
           setCurrentSessionId(null);
           setCurrentSessionStatus(null);
+          setActiveAgents([]);
+          return;
         }
+        console.warn("Failed to load session agents/context from API:", err);
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [currentSessionId]);
+  }, [currentSessionId, isLoadingUser, user]);
 
   // Auto-restore session: chỉ trong phạm vi kịch bản đang chọn (tránh lẫn hồ sơ giữa các scenario)
   useEffect(() => {
@@ -425,6 +450,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await authService.logout();
+    setCurrentSessionId(null);
     setUser(null);
     navigateToPath(ROUTES.login);
   };
