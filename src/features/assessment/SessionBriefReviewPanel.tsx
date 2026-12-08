@@ -217,13 +217,13 @@ export function SessionBriefReviewPanel({ versionId }: { versionId: number | nul
         <div className="grid gap-4 sm:grid-cols-3">
           {context.inScope ? (
             <div className="rounded-xl border border-slate/15 bg-white p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate">In scope</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate">Trong phạm vi</p>
               <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-navy">{context.inScope}</p>
             </div>
           ) : null}
           {context.outOfScope ? (
             <div className="rounded-xl border border-slate/15 bg-white p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate">Out of scope</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate">Ngoài phạm vi</p>
               <p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-navy">{context.outOfScope}</p>
             </div>
           ) : null}

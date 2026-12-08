@@ -1760,26 +1760,15 @@ export function AuthoringTab({
                 </div>
                 <p className="mt-1 text-xs text-slate">
                   {isCreatingNew
-                    ? "Form trống — điền blueprint rồi bấm Tạo kịch bản"
+                    ? "Form trống — điền blueprint bên dưới rồi bấm Tạo kịch bản ở cuối trang"
                     : `Version id ${activeDbId || "—"} · ${currentScenario.domain} · ${currentScenario.versionNumber}`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {isCreatingNew ? (
-                  <>
-                    <Button variant="secondary" size="sm" onClick={cancelCreateScenario} className="gap-1.5 text-xs">
-                      Hủy
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={creatingScenario}
-                      onClick={() => void handleCreateScenario()}
-                      className="gap-1.5 text-xs bg-navy text-white"
-                    >
-                      <Save size={14} />
-                      {creatingScenario ? "Đang tạo..." : "Tạo kịch bản"}
-                    </Button>
-                  </>
+                  <Button variant="secondary" size="sm" onClick={cancelCreateScenario} className="gap-1.5 text-xs">
+                    Hủy
+                  </Button>
                 ) : (
                   <>
                     {(currentScenario.status === "Bản nháp" ||
@@ -2293,10 +2282,11 @@ export function AuthoringTab({
                 </div>
               </div>
               <div className="grid gap-4 lg:grid-cols-3">
-                <FieldLabel label="In scope">
+                <FieldLabel label="Trong phạm vi">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
+                    placeholder="VD: Quy trình đặt hàng, quản lý tồn kho, đối soát đơn..."
                     className={authoringFieldClass(Boolean(blueprintErrors.inScope), "mt-1 font-normal")}
                     value={blueprint.inScope}
                     onChange={(e) => {
@@ -2306,10 +2296,11 @@ export function AuthoringTab({
                   />
                   <FieldError message={blueprintErrors.inScope} />
                 </FieldLabel>
-                <FieldLabel label="Out of scope">
+                <FieldLabel label="Ngoài phạm vi">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
+                    placeholder="VD: Kế toán thuế, nhân sự nội bộ, tích hợp ERP cũ..."
                     className={authoringFieldClass(Boolean(blueprintErrors.outOfScope), "mt-1 font-normal")}
                     value={blueprint.outOfScope}
                     onChange={(e) => {
@@ -2319,10 +2310,11 @@ export function AuthoringTab({
                   />
                   <FieldError message={blueprintErrors.outOfScope} />
                 </FieldLabel>
-                <FieldLabel label="Constraints">
+                <FieldLabel label="Ràng buộc">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
+                    placeholder="VD: Tuân thủ bảo mật dữ liệu, giới hạn thời gian/ngân sách..."
                     className={authoringFieldClass(Boolean(blueprintErrors.knownConstraints), "mt-1 font-normal")}
                     value={blueprint.knownConstraints}
                     onChange={(e) => {
@@ -2333,6 +2325,22 @@ export function AuthoringTab({
                   <FieldError message={blueprintErrors.knownConstraints} />
                 </FieldLabel>
               </div>
+              {isCreatingNew && (
+                <div className="flex items-center justify-end gap-2 border-t border-[#e2e9ef] pt-5">
+                  <Button variant="secondary" size="sm" onClick={cancelCreateScenario} className="gap-1.5 text-xs">
+                    Hủy
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={creatingScenario}
+                    onClick={() => void handleCreateScenario()}
+                    className="gap-1.5 text-xs bg-navy text-white"
+                  >
+                    <Save size={14} />
+                    {creatingScenario ? "Đang tạo..." : "Tạo kịch bản"}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 

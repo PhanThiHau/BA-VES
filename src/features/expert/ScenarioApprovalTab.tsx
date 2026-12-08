@@ -570,9 +570,9 @@ function DefinitionPage({
           <div className="border-b border-navy/10 py-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate">6. Phạm vi</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
-              <A4SubField label="In scope" items={splitLines(meta.inScope)} />
-              <A4SubField label="Out of scope" items={splitLines(meta.outOfScope)} />
-              <A4SubField label="Constraints" items={splitLines(meta.constraints)} />
+              <A4SubField label="Trong phạm vi" items={splitLines(meta.inScope)} />
+              <A4SubField label="Ngoài phạm vi" items={splitLines(meta.outOfScope)} />
+              <A4SubField label="Ràng buộc" items={splitLines(meta.constraints)} />
             </div>
           </div>
 
