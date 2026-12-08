@@ -65,7 +65,7 @@ export function SimulationHistoryPage({ navigate }: { navigate: (route: RouteKey
         catalogService.getScenarios(undefined, true).catch(() => []),
       ]);
       const completed = [...(progress.sessions || [])]
-        .filter((s) => isSessionCompleted(s.status) || s.completedAt != null)
+        .filter((s) => isSessionCompleted(s.status) && s.aiSuggestedScore != null && Number.isFinite(Number(s.aiSuggestedScore)))
         .sort((a, b) => {
           const aTime = new Date(a.completedAt || a.startedAt).getTime();
           const bTime = new Date(b.completedAt || b.startedAt).getTime();

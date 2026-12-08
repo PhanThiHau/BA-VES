@@ -31,6 +31,7 @@ import {
   resolveCriterionKnowledgeArea,
   sortBabokAreas,
 } from "./babokCatalog";
+import { isSessionCompleted } from "../../utils/sessionStatus";
 import { BabokRadarChart } from "./BabokRadarChart";
 import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
 
@@ -205,8 +206,7 @@ async function submissionIdsForProgress(progressRes: CompetencyProgressDto): Pro
 }
 
 function isCompletedSession(ses: CompetencySessionScoreDto): boolean {
-  const status = String(ses.status || "").toLowerCase();
-  return status.includes("completed") || status === "2" || ses.completedAt != null;
+  return isSessionCompleted(ses.status);
 }
 
 function isAcceptedAiGradedSession(ses: CompetencySessionScoreDto): boolean {
