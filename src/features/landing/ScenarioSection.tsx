@@ -37,10 +37,10 @@ export function ScenarioSection({ navigate }: ScenarioSectionProps) {
 
               <button
                 type="button"
-                onClick={() => navigate("scenarios")}
+                onClick={() => navigate("download")}
                 className="group mt-10 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
               >
-                Khám phá thư viện kịch bản
+                Tải BA-VES Desktop để trải nghiệm
                 <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                   →
                 </span>

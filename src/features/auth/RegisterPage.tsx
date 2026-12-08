@@ -421,9 +421,14 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
             />
             <span>
               Tôi đồng ý với{" "}
-              <button type="button" className="font-semibold text-navy hover:text-brass underline">
+              <a
+                href={inElectron ? "https://www.baves.id.vn/terms.html" : "/terms.html"}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-navy hover:text-brass underline"
+              >
                 Điều khoản dịch vụ
-              </button>
+              </a>
             </span>
           </label>
           {errors.terms && <p className="mt-1 text-xs text-rose-600">{errors.terms}</p>}

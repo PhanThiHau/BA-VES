@@ -482,10 +482,10 @@ export function ContextSection({ navigate }: ContextSectionProps) {
                   <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => navigate("scenarios")}
+                      onClick={() => navigate("download")}
                       className="group inline-flex items-center justify-center gap-2 rounded-xl bg-brass px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-navy-deep shadow-lg transition-all hover:bg-brass/90 hover:scale-102 cursor-pointer"
                     >
-                      <span>Khám phá thư viện kịch bản</span>
+                      <span>Tải BA-VES Desktop để thực hành</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </button>
                   </div>

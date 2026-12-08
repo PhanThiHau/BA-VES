@@ -2,15 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownToLine,
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   Cpu,
-  Download,
   FileText,
-  Globe,
   HardDrive,
-  Laptop,
   Layers3,
   Monitor,
   RefreshCw,
@@ -27,15 +23,12 @@ import {
   isRunningInElectron,
 } from "../../constants/desktopRelease";
 import { FooterSection } from "./FooterSection";
-import { RoleEntryDropdown } from "./RoleEntryDropdown";
 import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
 
 interface DownloadPageProps {
   navigate: (route: RouteKey) => void;
 }
-
-type DetectedPlatform = "windows" | "macos" | "other";
 
 interface LiveReleaseInfo {
   version: string;
@@ -44,38 +37,30 @@ interface LiveReleaseInfo {
   sizeMb: number;
 }
 
-function detectClientPlatform(): DetectedPlatform {
-  if (typeof navigator === "undefined") return "windows";
-  const ua = `${navigator.userAgent || ""} ${navigator.platform || ""}`.toLowerCase();
-  if (ua.includes("mac")) return "macos";
-  if (ua.includes("win")) return "windows";
-  return "other";
-}
-
 const DESKTOP_HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: "Bảo mật API Key cục bộ",
+    description:
+      "API Key Gemini (BYOK) của Sinh viên được lưu riêng ngay trên ứng dụng Windows, an toàn và tách biệt khỏi trình duyệt dùng chung.",
+  },
   {
     icon: RefreshCw,
     title: "Tự động đồng bộ Live-Sync",
     description:
-      "Ứng dụng luôn nạp giao diện và tính năng mới nhất từ baves.id.vn mỗi khi mở — không cần gỡ cài đặt hay tải lại thủ công sau mỗi bản cập nhật.",
+      "Ứng dụng luôn nạp giao diện và kịch bản mới nhất mỗi khi mở — không cần gỡ cài đặt hay tải lại thủ công sau các bản cập nhật giao diện.",
   },
   {
     icon: Layers3,
-    title: "Không gian mô phỏng tập trung",
+    title: "Mô phỏng & Soạn hồ sơ tập trung",
     description:
-      "Chạy trong cửa sổ độc lập tách biệt khỏi hàng chục tab trình duyệt, giúp bạn toàn tâm phỏng vấn AI Stakeholder và phân tích yêu cầu.",
+      "Cửa sổ độc lập giúp toàn tâm phỏng vấn AI Stakeholder, soạn thảo gói hồ sơ BA khổ A4 và hoàn thành Review Sprint mượt mà.",
   },
   {
     icon: FileText,
-    title: "Soạn thảo A4 & Xuất PDF mượt mà",
+    title: "Báo cáo BABOK® & Xuất PDF A4",
     description:
-      "Tối ưu hiển thị trình soạn thảo tài liệu BRD/SRS khổ A4 và xuất báo cáo năng lực BABOK® v3 PDF trực tiếp, không bị trình duyệt chặn popup.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Ổn định & có lớp dự phòng sẵn",
-    description:
-      "Đóng gói sẵn giao diện dự phòng cục bộ và kết nối trực tiếp tới máy chủ BA-VES qua HTTPS bảo mật, đảm bảo xuyên suốt các buổi thực hành và bảo vệ.",
+      "Theo dõi biểu đồ Radar 6 vùng tri thức BABOK® v3, Ma trận hiệu chuẩn AI vs Chuyên gia và xuất báo cáo PDF A4 không bị chặn popup.",
   },
 ];
 
@@ -87,15 +72,15 @@ const INSTALL_STEPS_BASE = [
   },
   {
     step: "02",
-    title: "Chạy tệp cài đặt 1-Click",
+    title: "Chạy tệp cài đặt 1-Click trên Windows",
     description:
       "Mở tệp vừa tải để cài tự động trong vài giây. Nếu Windows SmartScreen hiện cảnh báo bảo vệ, chọn «More info» → «Run anyway» để tiếp tục.",
   },
   {
     step: "03",
-    title: "Đăng nhập & đồng bộ dữ liệu",
+    title: "Đăng nhập hoặc tạo tài khoản Sinh viên",
     description:
-      "Mở biểu tượng BA-VES Desktop trên màn hình chính, đăng nhập tài khoản hiện có — mọi lớp học, kịch bản và điểm BABOK đều đồng bộ 100% với bản Web.",
+      "Mở biểu tượng BA-VES Desktop trên màn hình chính — đăng nhập bằng Gmail / Email hoặc đăng ký tài khoản Sinh viên mới để bắt đầu thực hành ngay.",
   },
 ];
 
@@ -124,26 +109,25 @@ const SYSTEM_REQUIREMENTS_BASE = [
 
 const FAQ_ITEMS = [
   {
-    q: "Dữ liệu giữa bản Web (baves.id.vn) và BA-VES Desktop có đồng bộ với nhau không?",
-    a: "Có. Cả hai phiên bản dùng chung một tài khoản và máy chủ dữ liệu thời gian thực. Bạn có thể bắt đầu phiên phỏng vấn trên Web ở trường rồi mở BA-VES Desktop tại nhà để tiếp tục viết BRD/SRS mà không mất bất kỳ dữ liệu nào.",
+    q: "Vì sao Sinh viên cần tải và sử dụng BA-VES Desktop trên Windows?",
+    a: "BA-VES Desktop chạy trong cửa sổ ứng dụng độc lập giúp bảo mật API Key (BYOK) cục bộ trên máy cá nhân, vào thẳng màn hình đăng nhập/làm việc và xuất báo cáo PDF A4 mượt mà. Mọi bài nộp, điểm chấm AI & Chuyên gia đều đồng bộ thời gian thực với hệ thống.",
   },
   {
     q: "Khi cài trên Windows, gặp thông báo xanh «Windows protected your PC» thì xử lý thế nào?",
     a: "Đây là cảnh báo SmartScreen mặc định của Windows với các ứng dụng mới phát hành chưa gắn chứng chỉ EV Code Signing. Bạn chỉ cần bấm «More info» (Thông tin thêm) rồi chọn «Run anyway» (Vẫn chạy) để cài đặt bình thường.",
   },
   {
-    q: "Khi BA-VES có tính năng mới, tôi có cần tải lại file .exe không?",
-    a: "Không cần. BA-VES Desktop tích hợp cơ chế Live-Sync, tự động nạp phiên bản giao diện mới nhất từ baves.id.vn mỗi lần khởi động ứng dụng.",
+    q: "Khi hệ thống có cập nhật mới, tôi có cần tải lại file .exe không?",
+    a: "Với các bản cập nhật giao diện thông thường, BA-VES Desktop tự động đồng bộ qua Live-Sync mỗi lần mở ứng dụng. Chỉ khi có bản nâng cấp nhân ứng dụng mới (ví dụ tích hợp đăng nhập bằng Gmail), bạn mới cần tải lại bộ cài .exe mới nhất tại trang này.",
   },
   {
-    q: "Tôi dùng macOS hoặc Linux thì có sử dụng BA-VES được không?",
-    a: "Hoàn toàn được. Bạn có thể sử dụng đầy đủ 100% tính năng ngay trên phiên bản Web tại baves.id.vn bằng Chrome, Safari, Edge hoặc Firefox mà không cần cài đặt.",
+    q: "Tôi có thể đăng ký tài khoản Sinh viên hoặc đăng nhập bằng Gmail trong ứng dụng không?",
+    a: "Có. Ngay khi mở BA-VES Desktop, bạn có thể đăng nhập nhanh bằng tài khoản Gmail hoặc tạo tài khoản Sinh viên mới trực tiếp trong ứng dụng.",
   },
 ];
 
 export function DownloadPage({ navigate }: DownloadPageProps) {
   const scrolled = useScrolledPast(24);
-  const platform = useMemo(() => detectClientPlatform(), []);
   const inElectron = isRunningInElectron();
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -213,7 +197,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
     () => [
       {
         ...INSTALL_STEPS_BASE[0],
-        description: `Nhấn nút tải để nhận tệp ${releaseInfo.fileName} (~${releaseInfo.sizeMb} MB) chính thức dành cho Windows 64-bit.`,
+        description: `Nhấn nút tải để nhận tệp ${releaseInfo.fileName} (~${releaseInfo.sizeMb} MB) chính thức dành cho Windows 10 / 11 (64-bit).`,
       },
       INSTALL_STEPS_BASE[1],
       INSTALL_STEPS_BASE[2],
@@ -236,7 +220,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-white font-sans text-navy">
-      {/* Top Navigation Bar — chuẩn trang công khai, luôn đi đúng Trang chủ / Đăng nhập / Đăng ký */}
+      {/* Top Navigation Bar */}
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
           scrolled
@@ -245,415 +229,245 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         }`}
       >
         <div className="mx-auto flex h-18 max-w-[1360px] items-center justify-between px-6 py-4 lg:px-10">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => navigate("landing")}
-              className="group flex items-center gap-3 text-left cursor-pointer"
-              aria-label="Về trang chủ BA-VES"
-            >
-              <span
-                className={`grid h-10 w-10 place-items-center rounded-xl text-center font-display text-lg font-extrabold leading-none transition-colors ${
-                  scrolled ? "bg-navy text-white" : "bg-white text-navy"
-                }`}
-                aria-hidden="true"
-              >
-                B
-              </span>
-              <span className="hidden sm:block">
-                <span
-                  className={`block font-display text-lg font-extrabold tracking-tight ${
-                    scrolled ? "text-navy" : "text-white"
-                  }`}
-                >
-                  BA-VES
-                </span>
-                <span
-                  className={`block text-[10px] font-semibold uppercase tracking-[0.16em] ${
-                    scrolled ? "text-slate" : "text-mist/80"
-                  }`}
-                >
-                  Mô phỏng BA Đa tác tử AI
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("landing")}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                scrolled
-                  ? "text-slate hover:bg-slate-100 hover:text-navy"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <ArrowLeft size={14} />
-              Trang chủ
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("landing")}
+            className="group flex items-center gap-3 text-left cursor-pointer"
+            aria-label="Về trang chủ BA-VES"
+          >
             <span
-              className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold md:inline-flex ${
-                scrolled
-                  ? "bg-navy/8 text-navy"
-                  : "bg-white/15 text-white border border-white/20"
+              className={`grid h-10 w-10 place-items-center rounded-xl text-center font-display text-lg font-extrabold leading-none transition-colors ${
+                scrolled ? "bg-navy text-white" : "bg-white text-navy"
               }`}
+              aria-hidden="true"
             >
-              <Download size={14} className="text-brass" />
-              Tải ứng dụng
+              B
             </span>
-            <RoleEntryDropdown navigate={navigate} scrolled={scrolled} />
-          </div>
+            <span className="hidden sm:block">
+              <span
+                className={`block font-display text-lg font-extrabold tracking-tight ${
+                  scrolled ? "text-navy" : "text-white"
+                }`}
+              >
+                BA-VES
+              </span>
+              <span
+                className={`block text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                  scrolled ? "text-slate" : "text-mist/80"
+                }`}
+              >
+                Mô phỏng BA Đa tác tử AI
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("landing")}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              scrolled
+                ? "border-slate/20 text-navy hover:bg-slate-100"
+                : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+            }`}
+          >
+            <ArrowLeft size={14} />
+            Về trang chủ
+          </button>
         </div>
       </header>
 
       <main>
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#091a2c] via-navy-deep to-[#163656] pb-20 pt-32 text-white lg:pb-28 lg:pt-36">
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#091a2c] via-navy-deep to-[#163656] pb-20 pt-32 text-white lg:pb-24 lg:pt-36">
           <div
-            className="pointer-events-none absolute -right-32 -top-24 h-[460px] w-[460px] rounded-full bg-brass/15 blur-3xl"
+            className="pointer-events-none absolute left-1/2 -top-24 h-[460px] w-[620px] -translate-x-1/2 rounded-full bg-brass/15 blur-3xl"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-32 -left-24 h-[380px] w-[380px] rounded-full bg-sky-400/10 blur-3xl"
+            className="pointer-events-none absolute -bottom-32 left-1/4 h-[340px] w-[340px] rounded-full bg-sky-400/10 blur-3xl"
             aria-hidden="true"
           />
 
           <div className="relative z-10 mx-auto max-w-[1280px] px-6 lg:px-10">
-            <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-              {/* Left Copy & Primary Download CTA */}
-              <div>
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
-                  <Sparkles size={13} className="text-brass" />
-                  <span>BA-VES Desktop · Phiên bản v{releaseInfo.version} · Live-Sync</span>
-                </div>
-
-                <h1 className="mt-6 font-display text-[clamp(2.2rem,4.6vw,3.6rem)] font-extrabold leading-[1.08] tracking-[-0.03em]">
-                  Tải ứng dụng <span className="text-brass">BA-VES Desktop</span> cho không gian
-                  thực chiến trọn vẹn.
-                </h1>
-
-                <p className="mt-5 max-w-xl text-base leading-relaxed text-mist/90 sm:text-lg">
-                  Làm việc trong cửa sổ ứng dụng độc lập, phỏng vấn các AI Stakeholder mượt mà, soạn
-                  thảo hồ sơ BA chuẩn BABOK® khổ A4 và tự động đồng bộ mọi cập nhật mới nhất từ nền
-                  tảng.
-                </p>
-
-                {inElectron && (
-                  <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs text-emerald-100">
-                    <CheckCircle2 size={14} className="shrink-0 text-emerald-300" />
-                    <span>
-                      Bạn đang sử dụng trực tiếp ứng dụng{" "}
-                      <strong>BA-VES Desktop v{releaseInfo.version}</strong> (đã bật Live-Sync).
-                    </span>
-                  </div>
-                )}
-
-                {!inElectron && platform === "macos" && (
-                  <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3.5 py-2 text-xs text-amber-100">
-                    <Laptop size={14} className="shrink-0 text-amber-300" />
-                    <span>
-                      Bạn đang dùng macOS — bộ cài Desktop hiện hỗ trợ Windows 64-bit (.exe). Trên
-                      máy Mac, bạn có thể sử dụng đầy đủ tính năng ngay trên phiên bản Web.
-                    </span>
-                  </div>
-                )}
-
-                <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                  <a
-                    href={releaseInfo.downloadUrl}
-                    download={releaseInfo.fileName}
-                    onClick={handleStartDownload}
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-navy shadow-xl shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-offwhite"
-                  >
-                    <ArrowDownToLine
-                      size={18}
-                      className="text-navy transition-transform group-hover:translate-y-0.5"
-                    />
-                    <span>Tải cho Windows (64-bit · .exe)</span>
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={scrollToInstallGuide}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/12 cursor-pointer"
-                  >
-                    <span>Hướng dẫn cài đặt</span>
-                    <ChevronDown size={15} />
-                  </button>
-                </div>
-
-                {downloadStarted && (
-                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
-                    <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
-                    <span>
-                      Đang tải xuống{" "}
-                      <strong className="font-mono text-white">{releaseInfo.fileName}</strong> (~
-                      {releaseInfo.sizeMb} MB). Nếu trình duyệt chưa tự tải,{" "}
-                      <a
-                        href={releaseInfo.downloadUrl}
-                        download={releaseInfo.fileName}
-                        className="font-bold underline underline-offset-2 hover:text-white"
-                      >
-                        bấm tải lại tại đây
-                      </a>
-                      .
-                    </span>
-                  </div>
-                )}
-
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-mist/75">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-brass" />
-                    Windows 10 / 11 (x64)
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-brass" />
-                    Cài đặt 1-Click (NSIS)
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-brass" />
-                    Dung lượng ~{releaseInfo.sizeMb} MB
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 size={13} className="text-brass" />
-                    Miễn phí tải xuống
-                  </span>
-                </div>
+            <div className="mx-auto max-w-3xl text-center">
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
+                <Sparkles size={13} className="text-brass" />
+                <span>BA-VES Desktop cho Windows · Phiên bản v{releaseInfo.version}</span>
               </div>
 
-              {/* Right Visual: Clean Desktop App Window Preview */}
-              <div className="relative">
-                <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#0e2238]/95 shadow-2xl shadow-black/40 backdrop-blur-md">
-                  <div className="flex items-center justify-between border-b border-white/10 bg-[#091829] px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="grid h-5 w-5 place-items-center rounded bg-white text-[10px] font-extrabold text-navy">
-                        B
-                      </span>
-                      <span className="text-[11px] font-semibold text-mist/90">
-                        BA-VES Desktop — v{releaseInfo.version}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-brass/70" />
-                    </div>
-                  </div>
+              <h1 className="mt-6 font-display text-[clamp(2.2rem,4.6vw,3.5rem)] font-extrabold leading-[1.1] tracking-[-0.03em]">
+                Tải <span className="text-brass">BA-VES Desktop</span> cho Windows để bắt đầu thực
+                hành BA thực chiến.
+              </h1>
 
-                  <div className="grid grid-cols-[96px_1fr] bg-[#f4f7fa] text-navy">
-                    <div className="border-r border-slate/15 bg-white p-3">
-                      <div className="space-y-1.5">
-                        <div className="rounded-lg bg-navy px-2 py-1.5 text-[10px] font-bold text-white">
-                          Mô phỏng
-                        </div>
-                        <div className="rounded-lg px-2 py-1.5 text-[10px] font-semibold text-slate">
-                          Tài liệu A4
-                        </div>
-                        <div className="rounded-lg px-2 py-1.5 text-[10px] font-semibold text-slate">
-                          BABOK Radar
-                        </div>
-                        <div className="rounded-lg px-2 py-1.5 text-[10px] font-semibold text-slate">
-                          Lớp học
-                        </div>
-                      </div>
-                      <div className="mt-8 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5">
-                        <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Live-Sync
-                        </span>
-                        <span className="mt-0.5 block text-[9px] text-emerald-800/80">
-                          baves.id.vn
-                        </span>
-                      </div>
-                    </div>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-mist/90 sm:text-lg">
+                Ứng dụng Windows dành cho Sinh viên thực hành mô phỏng doanh nghiệp ảo, bảo mật API
+                Key cục bộ, soạn thảo hồ sơ chuẩn BABOK® và đăng nhập nhanh bằng Gmail.
+              </p>
 
-                    <div className="space-y-3 p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-brass">
-                            Phiên mô phỏng doanh nghiệp
-                          </span>
-                          <p className="text-xs font-extrabold text-navy">
-                            OmniMart · Phỏng vấn AI Stakeholder
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-navy/10 px-2 py-0.5 font-mono text-[10px] font-bold text-navy">
-                          Sprint 2/4
-                        </span>
-                      </div>
-
-                      <div className="space-y-2 rounded-xl border border-slate/15 bg-white p-3 shadow-2xs">
-                        <div className="flex items-start gap-2">
-                          <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-navy text-[9px] font-bold text-white">
-                            OM
-                          </span>
-                          <div className="rounded-xl bg-slate-100 px-2.5 py-1.5 text-[11px] leading-snug text-navy">
-                            “Tại các chi nhánh, POS đồng bộ tồn kho theo đợt 15–30 phút nên đơn
-                            online hay bị lệch giờ cao điểm…”
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-slate/10 pt-2 text-[10px]">
-                          <span className="font-semibold text-emerald-700">
-                            ✓ Đã phát hiện 2 quy tắc ẩn
-                          </span>
-                          <span className="font-mono font-bold text-navy">BABOK EC-4.2</span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-xl border border-slate/15 bg-white p-2.5 text-center">
-                          <span className="block text-[9px] font-semibold text-slate">Báo cáo</span>
-                          <strong className="font-mono text-xs font-extrabold text-navy">
-                            PDF A4
-                          </strong>
-                        </div>
-                        <div className="rounded-xl border border-slate/15 bg-white p-2.5 text-center">
-                          <span className="block text-[9px] font-semibold text-slate">
-                            Hiệu chuẩn
-                          </span>
-                          <strong className="font-mono text-xs font-extrabold text-navy">
-                            AI + Expert
-                          </strong>
-                        </div>
-                        <div className="rounded-xl border border-slate/15 bg-white p-2.5 text-center">
-                          <span className="block text-[9px] font-semibold text-slate">
-                            Năng lực
-                          </span>
-                          <strong className="font-mono text-xs font-extrabold text-brass">
-                            6 Vùng KA
-                          </strong>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              {inElectron && (
+                <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs text-emerald-100">
+                  <CheckCircle2 size={14} className="shrink-0 text-emerald-300" />
+                  <span>
+                    Bạn đang sử dụng trực tiếp ứng dụng{" "}
+                    <strong>BA-VES Desktop v{releaseInfo.version}</strong>.
+                  </span>
                 </div>
+              )}
+
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+                <a
+                  href={releaseInfo.downloadUrl}
+                  download={releaseInfo.fileName}
+                  onClick={handleStartDownload}
+                  className="group inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-sm font-extrabold text-navy shadow-xl shadow-black/25 transition-all hover:-translate-y-0.5 hover:bg-offwhite"
+                >
+                  <ArrowDownToLine
+                    size={18}
+                    className="text-navy transition-transform group-hover:translate-y-0.5"
+                  />
+                  <span>Tải cho Windows (64-bit · .exe)</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={scrollToInstallGuide}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/12 cursor-pointer"
+                >
+                  <span>Hướng dẫn cài đặt</span>
+                  <ChevronDown size={15} />
+                </button>
+              </div>
+
+              {downloadStarted && (
+                <div className="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
+                  <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+                  <span>
+                    Đang tải xuống{" "}
+                    <strong className="font-mono text-white">{releaseInfo.fileName}</strong> (~
+                    {releaseInfo.sizeMb} MB). Nếu trình duyệt chưa tự tải,{" "}
+                    <a
+                      href={releaseInfo.downloadUrl}
+                      download={releaseInfo.fileName}
+                      className="font-bold underline underline-offset-2 hover:text-white"
+                    >
+                      bấm tải lại tại đây
+                    </a>
+                    .
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-mist/80">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-brass" />
+                  Windows 10 / 11 (x64)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-brass" />
+                  Cài đặt 1-Click (.exe)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-brass" />
+                  Dung lượng ~{releaseInfo.sizeMb} MB
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-brass" />
+                  Hỗ trợ đăng nhập Gmail
+                </span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Platform Selection Cards: Windows Desktop & Web App */}
+        {/* Official Windows Package Card */}
         <section className="mx-auto max-w-[1240px] px-6 py-20 lg:px-10">
-          <div className="max-w-2xl">
+          <div className="mx-auto max-w-2xl text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
-              Chọn nền tảng phù hợp
+              Phiên bản phát hành chính thức
             </p>
             <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-              Tải về máy tính hoặc truy cập tức thì trên trình duyệt
+              Bộ cài BA-VES Desktop cho Windows
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate">
-              Cả hai phiên bản đều đồng bộ chung tài khoản, kịch bản mô phỏng và hồ sơ năng lực
-              BABOK® v3 của bạn.
+              Dành cho Sinh viên / Học viên thực hành mô phỏng doanh nghiệp, quản lý API Key an toàn
+              và đồng bộ kết quả đánh giá BABOK® v3 thời gian thực.
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {/* Windows Card */}
-            <div className="relative flex flex-col justify-between rounded-2xl border-2 border-navy bg-white p-6 shadow-lg shadow-navy/8">
-              <div>
+          <div className="mx-auto mt-10 max-w-4xl">
+            <div className="grid overflow-hidden rounded-2xl border-2 border-navy bg-white shadow-lg shadow-navy/8 md:grid-cols-[1.35fr_0.95fr]">
+              <div className="p-6 sm:p-8">
                 <div className="flex items-center justify-between gap-2">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-navy text-white">
                     <Monitor size={20} />
                   </span>
                   <span className="rounded-full bg-brass/15 px-3 py-1 text-[11px] font-bold text-brass">
-                    Khuyên dùng · Sẵn sàng
+                    Phiên bản mới nhất · v{releaseInfo.version}
                   </span>
                 </div>
 
                 <h3 className="mt-5 font-display text-xl font-extrabold text-navy">
                   BA-VES Desktop cho Windows
                 </h3>
-                <p className="mt-1 text-xs font-semibold text-slate">
-                  Windows 10 / 11 (64-bit) · Phiên bản v{releaseInfo.version} · ~
-                  {releaseInfo.sizeMb} MB
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Bộ cài đặt 1-Click chính thức (
-                  <span className="font-mono text-xs text-navy">.exe</span>), tích hợp Live-Sync tự
-                  động cập nhật giao diện mới nhất từ máy chủ.
+                <p className="mt-2.5 text-sm leading-relaxed text-slate">
+                  Bộ cài đặt 1-Click chính thức (<span className="font-mono text-xs text-navy">.exe</span>
+                  ), mở thẳng vào màn hình đăng nhập, hỗ trợ đăng nhập Gmail và tự động đồng bộ giao
+                  diện mới nhất từ máy chủ.
                 </p>
 
-                <ul className="mt-4 space-y-2 text-xs text-navy/90">
+                <ul className="mt-5 grid gap-2.5 text-xs text-navy/90 sm:grid-cols-2">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Tự tạo lối tắt Desktop & Start Menu
+                    Tự tạo lối tắt Desktop &amp; Start Menu
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Xuất báo cáo PDF A4 mượt, không bị chặn popup
+                    Đăng nhập nhanh bằng Gmail hoặc Email
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Có sẵn giao diện nền dự phòng ổn định
+                    Bảo mật API Key cục bộ trên máy cá nhân
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
+                    Xuất báo cáo PDF A4 mượt, không chặn popup
                   </li>
                 </ul>
               </div>
 
-              <div className="mt-6 border-t border-slate/10 pt-5">
+              <div className="flex flex-col justify-between border-t border-slate/15 bg-[#f8fafc] p-6 sm:p-8 md:border-l md:border-t-0">
+                <div className="space-y-3 text-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate">
+                    Thông tin gói cài đặt
+                  </p>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Hệ điều hành</span>
+                    <strong className="text-navy">Windows 10 / 11 (x64)</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Phiên bản</span>
+                    <strong className="font-mono text-emerald-700">v{releaseInfo.version}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Dung lượng</span>
+                    <strong className="font-mono text-navy">~{releaseInfo.sizeMb} MB</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate">Định dạng</span>
+                    <strong className="font-mono text-navy">.exe (1-Click)</strong>
+                  </div>
+                </div>
+
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
                   onClick={handleStartDownload}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
                 >
                   <ArrowDownToLine size={16} />
                   <span>Tải cho Windows (.exe)</span>
                 </a>
-              </div>
-            </div>
-
-            {/* Web App Card */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate/20 bg-white p-6 shadow-xs transition-shadow hover:shadow-md">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80">
-                    <Globe size={20} />
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                    Mọi thiết bị
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-extrabold text-navy">
-                  BA-VES trên Web
-                </h3>
-                <p className="mt-1 text-xs font-semibold text-slate">
-                  Chrome · Edge · Safari · Firefox
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate">
-                  Truy cập ngay lập tức tại{" "}
-                  <span className="font-mono text-xs text-navy">baves.id.vn</span> mà không cần cài
-                  đặt phần mềm, phù hợp khi dùng macOS, Linux, máy phòng lab hoặc chuyển thiết bị
-                  nhanh.
-                </p>
-
-                <ul className="mt-4 space-y-2 text-xs text-navy/90">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Không tốn dung lượng ổ cứng
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Hỗ trợ đầy đủ 4 vai trò (Học viên, Giảng viên, Chuyên gia, Quản trị)
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    Đồng bộ thời gian thực với ứng dụng Desktop
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-6 border-t border-slate/10 pt-5">
-                <button
-                  type="button"
-                  onClick={() => navigate("login")}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy/25 bg-white px-4 py-3 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
-                >
-                  <span>Đăng nhập bản Web</span>
-                  <ArrowRight size={15} />
-                </button>
               </div>
             </div>
           </div>
@@ -662,9 +476,9 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         {/* Why Desktop Highlights */}
         <section className="border-y border-slate/10 bg-[#f6f9fc] py-20">
           <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
-            <div className="max-w-2xl">
+            <div className="mx-auto max-w-2xl text-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
-                Tại sao nên dùng BA-VES Desktop?
+                Tại sao dùng BA-VES Desktop?
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
                 Thiết kế cho các phiên phân tích nghiệp vụ chuyên sâu
@@ -701,7 +515,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 Hướng dẫn nhanh
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-                Cài đặt xong trong chưa đầy 1 phút
+                Cài đặt trên Windows trong chưa đầy 1 phút
               </h2>
 
               <div className="mt-8 space-y-4">
@@ -726,10 +540,10 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
-                Cấu hình & Thông tin ứng dụng
+                Cấu hình &amp; Thông tin ứng dụng
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-                Yêu cầu hệ thống
+                Yêu cầu hệ thống Windows
               </h2>
 
               <div className="mt-8 rounded-2xl border border-slate/15 bg-[#f8fafc] p-6">
@@ -784,7 +598,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 Giải đáp nhanh
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-                Câu hỏi thường gặp khi tải & cài đặt
+                Câu hỏi thường gặp khi tải &amp; cài đặt
               </h2>
             </div>
 
@@ -827,10 +641,11 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
           <div className="mx-auto flex max-w-[1160px] flex-col items-start justify-between gap-6 px-6 sm:flex-row sm:items-center lg:px-10">
             <div>
               <h2 className="font-display text-2xl font-extrabold tracking-tight">
-                Sẵn sàng bước vào doanh nghiệp ảo BA-VES?
+                Sẵn sàng thực hành BA trên BA-VES Desktop?
               </h2>
               <p className="mt-1.5 text-sm text-mist/80">
-                Sinh viên tải BA-VES Desktop cho Windows để đăng ký &amp; thực hành bảo mật API Key. Giảng viên và Chuyên gia đăng nhập trực tiếp trên Web.
+                Tải bộ cài đặt Windows (.exe) để đăng ký tài khoản Sinh viên, đăng nhập bằng Gmail
+                và bảo mật API Key cục bộ.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -841,15 +656,8 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-extrabold text-navy transition-colors hover:bg-offwhite"
               >
                 <ArrowDownToLine size={16} />
-                Tải bản Windows
+                Tải cho Windows (.exe)
               </a>
-              <button
-                type="button"
-                onClick={() => navigate("login")}
-                className="rounded-full border border-white/35 px-6 py-3 text-sm font-bold text-white transition-colors hover:border-white hover:bg-white/10 cursor-pointer"
-              >
-                Đăng nhập (Giảng viên / Chuyên gia)
-              </button>
             </div>
           </div>
         </section>

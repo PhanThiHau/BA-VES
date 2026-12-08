@@ -1,4 +1,4 @@
-import { LogOut, Menu, Sparkles, Monitor } from "lucide-react";
+import { LogOut, Menu, Sparkles } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 import { SettingsModal } from "../common/SettingsModal";
 import type { RouteKey } from "../../types/models";
@@ -43,7 +43,6 @@ export function Header({
   hidePracticeTitle?: boolean;
 }) {
   const { role, user, logout, openSettings, currentSessionId, currentScenarioTitle } = useApp();
-  const isElectron = typeof window !== "undefined" && !!(window as any).electronAPI?.isElectron;
 
   const getInitials = (name: string) => {
     const parts = name.trim().split(" ");
@@ -163,16 +162,6 @@ export function Header({
             >
               <LogOut size={15} />
             </button>
-
-            {/* Desktop App Indicator (Native window frame handles minimize/maximize/close) */}
-            {isElectron && (
-              <span
-                title="Đang chạy ứng dụng BA-VES Desktop"
-                className="hidden xl:inline-flex items-center gap-1 rounded-md border border-slate/20 bg-slate-50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-navy/80 ml-1"
-              >
-                <Monitor size={11} className="text-brass" /> Desktop App
-              </span>
-            )}
           </div>
         </div>
       </header>

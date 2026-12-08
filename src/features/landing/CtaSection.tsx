@@ -37,7 +37,7 @@ export function CtaSection({ navigate }: CtaSectionProps) {
               onClick={() => navigate("download")}
               className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-bold text-navy transition-colors hover:bg-offwhite cursor-pointer"
             >
-              Tải BA-VES Desktop (Sinh viên)
+              Tải BA-VES Desktop (Windows)
               <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">
                 →
               </span>
