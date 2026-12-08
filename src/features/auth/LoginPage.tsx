@@ -10,7 +10,7 @@ import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
-type WebPortalRoleKey = "instructor" | "expert" | "admin";
+type WebPortalRoleKey = "instructor" | "expert";
 
 const WEB_PORTAL_ROLES: { key: WebPortalRoleKey; label: string; subtitle: string }[] = [
   {
@@ -23,16 +23,11 @@ const WEB_PORTAL_ROLES: { key: WebPortalRoleKey; label: string; subtitle: string
     label: "Chuyên gia BA",
     subtitle: "Cổng Chuyên gia BA — thẩm định kịch bản, chấm bài & cố vấn 1-on-1",
   },
-  {
-    key: "admin",
-    label: "Quản trị viên",
-    subtitle: "Cổng Quản trị viên — quản lý hệ thống & cấp tài khoản",
-  },
 ];
 
 function readInitialWebRole(): WebPortalRoleKey | null {
   const raw = hashQueryParam("role")?.trim().toLowerCase();
-  if (raw === "instructor" || raw === "expert" || raw === "admin") return raw;
+  if (raw === "instructor" || raw === "expert") return raw;
   return null;
 }
 
@@ -82,7 +77,7 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
         setUser(null);
         setDesktopRequiredNotice(true);
         setApiError(
-          "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên, Chuyên gia BA và Quản trị viên."
+          "Tài khoản Sinh viên / Học viên chỉ được phép đăng nhập trên ứng dụng BA-VES Desktop để bảo mật API Key. Cổng Web chỉ dành cho Giảng viên và Chuyên gia BA."
         );
         return;
       }
@@ -109,7 +104,7 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
           {inElectron
             ? "Truy cập không gian thực hành mô phỏng doanh nghiệp trên BA-VES Desktop"
             : WEB_PORTAL_ROLES.find((r) => r.key === selectedWebRole)?.subtitle ||
-              "Cổng Web dành cho Giảng viên, Chuyên gia BA & Quản trị viên"}
+              "Cổng Web dành cho Giảng viên & Chuyên gia BA"}
         </p>
         {!inElectron && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -291,7 +286,7 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
       ) : (
         <div className="mt-5 rounded-xl border border-slate/15 bg-[#f8fafc] p-3.5 text-[11px] leading-5 text-slate space-y-2">
           <p>
-            <strong className="text-navy">Giảng viên / Chuyên gia / Admin:</strong> Tài khoản và mật khẩu do Quản trị viên cấp, không hỗ trợ tự đăng ký.
+            <strong className="text-navy">Giảng viên / Chuyên gia:</strong> Tài khoản và mật khẩu được hệ thống cấp sẵn, không hỗ trợ tự đăng ký.
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate/10 pt-2">
             <span className="inline-flex items-center gap-1.5 font-medium text-navy">

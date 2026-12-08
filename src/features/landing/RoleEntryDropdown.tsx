@@ -18,7 +18,7 @@ export const ROLE_ENTRY_OPTIONS: RoleEntryOption[] = [
   },
   {
     key: "staff",
-    label: "Giảng viên · Chuyên gia · Admin",
+    label: "Giảng viên / Chuyên gia",
     tone: "staff",
   },
 ];
