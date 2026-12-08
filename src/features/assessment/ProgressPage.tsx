@@ -32,7 +32,7 @@ import {
   sortBabokAreas,
 } from "./babokCatalog";
 import { BabokRadarChart } from "./BabokRadarChart";
-import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
+import { escapePrintHtml, getPrintableCompetencySessions, printStructuredReport } from "./printReportHtml";
 
 type AreaView = {
   code: string;
@@ -307,7 +307,8 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
           `<tr><td><strong>${escapePrintHtml(a.code)}</strong> — ${escapePrintHtml(a.nameVi)}</td><td class="num">${a.score != null ? `${a.score}%` : "Chưa có"}</td></tr>`
       )
       .join("");
-    const sessionRowsHtml = sessions
+    const reportSessions = getPrintableCompetencySessions(sessions);
+    const sessionRowsHtml = reportSessions
       .map((ses) => {
         const ai = ses.aiSuggestedScore != null ? `${Math.round(Number(ses.aiSuggestedScore))}` : "—";
         const exp = ses.expertFinalScore != null ? `${Math.round(Number(ses.expertFinalScore))}` : "—";
@@ -341,9 +342,9 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
       <table><thead><tr><th>Vùng tri thức</th><th class="num">Điểm trung bình</th></tr></thead><tbody>${areaRowsHtml}</tbody></table>
       <h2>2. Lịch sử tiến bộ &amp; hiệu chuẩn qua các phiên</h2>
       ${
-        sessions.length > 0
+        reportSessions.length > 0
           ? `<table><thead><tr><th>Phiên / Kịch bản</th><th>Độ khó</th><th class="num">AI</th><th class="num">Chuyên gia</th><th class="num">Δ</th><th class="num">Điều chỉnh</th></tr></thead><tbody>${sessionRowsHtml}</tbody></table>`
-          : `<p class="muted">Chưa có phiên mô phỏng nào.</p>`
+          : `<p class="muted">Chưa có phiên đã nộp nghiệm thu và được AI chấm.</p>`
       }
     `;
     printStructuredReport("Hồ sơ năng lực BA-VES", bodyHtml);

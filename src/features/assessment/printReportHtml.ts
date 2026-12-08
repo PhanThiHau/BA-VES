@@ -1,6 +1,15 @@
+import type { CompetencySessionScoreDto } from "../../services/assessmentService";
 import { requestPrintPreview } from "../../utils/printPreview";
 
 export { escapePrintHtml } from "../../utils/printPreview";
+
+export function getPrintableCompetencySessions(sessions: CompetencySessionScoreDto[]) {
+  return sessions.filter((session) => {
+    // Abandoned sessions also have completedAt, and sprint scores aren't final AI assessments.
+    const status = String(session.status).trim().toLowerCase();
+    return (status === "completed" || status === "2") && Number.isFinite(session.aiSuggestedScore);
+  });
+}
 
 export function printStructuredReport(title: string, bodyHtml: string): void {
   requestPrintPreview(title, bodyHtml, `
