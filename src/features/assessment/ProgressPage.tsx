@@ -32,7 +32,7 @@ import {
   sortBabokAreas,
 } from "./babokCatalog";
 import { BabokRadarChart } from "./BabokRadarChart";
-import { escapePrintHtml, getPrintableCompetencySessions, printStructuredReport } from "./printReportHtml";
+import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
 
 type AreaView = {
   code: string;
@@ -209,6 +209,10 @@ function isCompletedSession(ses: CompetencySessionScoreDto): boolean {
   return status.includes("completed") || status === "2" || ses.completedAt != null;
 }
 
+function isAcceptedAiGradedSession(ses: CompetencySessionScoreDto): boolean {
+  return isCompletedSession(ses) && ses.aiSuggestedScore != null && Number.isFinite(Number(ses.aiSuggestedScore));
+}
+
 export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const { setCurrentSubmissionId, openSessionWorkspace } = useApp();
   const [progress, setProgress] = useState<CompetencyProgressDto | null>(null);
@@ -260,7 +264,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
     progress?.averageDisplayScore != null ? Math.round(Number(progress.averageDisplayScore)) : null;
   const averageRawScore =
     progress?.averageRawScore != null ? Math.round(Number(progress.averageRawScore)) : null;
-  const sessions = progress?.sessions ?? [];
+  const sessions = (progress?.sessions ?? []).filter(isAcceptedAiGradedSession);
   const areas = useMemo(() => toAreaViews(progress?.knowledgeAreas ?? []), [progress]);
   const level = levelFromScore(averageScore);
 
@@ -307,8 +311,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
           `<tr><td><strong>${escapePrintHtml(a.code)}</strong> — ${escapePrintHtml(a.nameVi)}</td><td class="num">${a.score != null ? `${a.score}%` : "Chưa có"}</td></tr>`
       )
       .join("");
-    const reportSessions = getPrintableCompetencySessions(sessions);
-    const sessionRowsHtml = reportSessions
+    const sessionRowsHtml = sessions
       .map((ses) => {
         const ai = ses.aiSuggestedScore != null ? `${Math.round(Number(ses.aiSuggestedScore))}` : "—";
         const exp = ses.expertFinalScore != null ? `${Math.round(Number(ses.expertFinalScore))}` : "—";
@@ -342,9 +345,9 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
       <table><thead><tr><th>Vùng tri thức</th><th class="num">Điểm trung bình</th></tr></thead><tbody>${areaRowsHtml}</tbody></table>
       <h2>2. Lịch sử tiến bộ &amp; hiệu chuẩn qua các phiên</h2>
       ${
-        reportSessions.length > 0
+        sessions.length > 0
           ? `<table><thead><tr><th>Phiên / Kịch bản</th><th>Độ khó</th><th class="num">AI</th><th class="num">Chuyên gia</th><th class="num">Δ</th><th class="num">Điều chỉnh</th></tr></thead><tbody>${sessionRowsHtml}</tbody></table>`
-          : `<p class="muted">Chưa có phiên đã nộp nghiệm thu và được AI chấm.</p>`
+          : `<p class="muted">Chưa có phiên nào đã nghiệm thu và được AI chấm.</p>`
       }
     `;
     printStructuredReport("Hồ sơ năng lực BA-VES", bodyHtml);
@@ -606,7 +609,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
               })}
               {sessions.length === 0 && (
                 <p className="py-4 text-center text-xs text-slate">
-                  {loading ? "Đang tải…" : "Chưa có phiên. Bắt đầu từ Thư viện kịch bản."}
+                  {loading ? "Đang tải…" : "Chưa có phiên nào đã nghiệm thu và được AI chấm."}
                 </p>
               )}
             </div>
