@@ -108,11 +108,8 @@ export interface ScenarioEventAvailabilityDto {
 }
 
 export interface TriggerSessionEventResultDto {
-  sessionId: number;
-  scenarioEventId: number;
+  event: SessionEventDto;
   alreadyTriggered: boolean;
-  eventTitle: string;
-  triggeredAt: string;
 }
 
 export const simulationService = {

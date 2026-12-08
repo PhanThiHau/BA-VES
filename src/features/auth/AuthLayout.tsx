@@ -1,5 +1,6 @@
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, Monitor, Sparkles } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { isRunningInElectron } from "../../constants/desktopRelease";
 import type { RouteKey } from "../../types/models";
 import { assetUrl } from "../../utils/assetUrl";
 
@@ -141,7 +142,9 @@ function InteractiveNetworkBackground() {
   );
 }
 
-export function AuthLayout({ children, navigate }: AuthLayoutProps) {
+export function AuthLayout({ children, navigate, mode }: AuthLayoutProps) {
+  const inElectron = isRunningInElectron();
+
   return (
     <main className="relative min-h-[100dvh] bg-navy-deep text-white font-sans selection:bg-brass/25 selection:text-white flex flex-col justify-between overflow-x-hidden">
       
@@ -167,28 +170,57 @@ export function AuthLayout({ children, navigate }: AuthLayoutProps) {
       {/* Top Header Bar */}
       <header className="relative z-20 w-full border-b border-white/10 bg-navy-deep/60 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6 lg:px-8">
-          <button
-            type="button"
-            onClick={() => navigate("landing")}
-            className="group flex items-center gap-3 text-left transition-all hover:opacity-90"
-            aria-label="Về trang chủ BA-VES"
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-white font-display text-base font-extrabold text-navy shadow-md transition-transform group-hover:scale-105">
-              B
-            </span>
-            <span className="block font-display text-lg font-extrabold tracking-tight text-white">
-              BA-VES
-            </span>
-          </button>
+          {inElectron ? (
+            <div className="flex items-center gap-3 text-left select-none">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-white font-display text-base font-extrabold text-navy shadow-md">
+                B
+              </span>
+              <span className="block font-display text-lg font-extrabold tracking-tight text-white">
+                BA-VES
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("landing")}
+              className="group flex items-center gap-3 text-left transition-all hover:opacity-90"
+              aria-label="Về trang chủ BA-VES"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-white font-display text-base font-extrabold text-navy shadow-md transition-transform group-hover:scale-105">
+                B
+              </span>
+              <span className="block font-display text-lg font-extrabold tracking-tight text-white">
+                BA-VES
+              </span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => navigate("landing")}
-            className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-mist backdrop-blur-sm transition-all hover:border-white/50 hover:bg-white/20 hover:text-white hover:-translate-x-0.5"
-          >
-            <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
-            Về trang chủ
-          </button>
+          {inElectron ? (
+            mode === "register" ? (
+              <button
+                type="button"
+                onClick={() => navigate("login")}
+                className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-mist backdrop-blur-sm transition-all hover:border-white/50 hover:bg-white/20 hover:text-white hover:-translate-x-0.5"
+              >
+                <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
+                Quay lại đăng nhập
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-mist/90 backdrop-blur-sm">
+                <Monitor size={13} className="text-brass" />
+                BA-VES Desktop
+              </span>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("landing")}
+              className="group inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-mist backdrop-blur-sm transition-all hover:border-white/50 hover:bg-white/20 hover:text-white hover:-translate-x-0.5"
+            >
+              <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" />
+              Về trang chủ
+            </button>
+          )}
         </div>
       </header>
 

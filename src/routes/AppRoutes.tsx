@@ -26,6 +26,7 @@ import { BookingPage } from "../features/booking/BookingPage";
 import { useHashRoute } from "../hooks/useHashRoute";
 import { useApp } from "../contexts/AppContext";
 import { getStoredTokens } from "../services/apiClient";
+import { isRunningInElectron } from "../constants/desktopRelease";
 import {
   homeRouteForRoles,
   isAdminRole,
@@ -37,6 +38,7 @@ import type { RouteKey } from "../types/models";
 import { toast } from "../utils/systemToast";
 
 const PUBLIC_ROUTES = new Set<RouteKey>(["landing", "download", "login", "register"]);
+const WEB_ONLY_ROUTES = new Set<RouteKey>(["landing", "download"]);
 
 function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefined): boolean {
   if (route === "admin") return isAdminRole(roles);
@@ -48,6 +50,7 @@ function isRoleAllowedForRoute(route: RouteKey, roles: string[] | null | undefin
 export function AppRoutes() {
   const { route, navigate } = useHashRoute();
   const { user, isLoadingUser, setRole, setActiveDocTarget } = useApp();
+  const inElectron = isRunningInElectron();
 
   // Keep shell role aligned with account roles — never force "learner" just because
   // the hash is a learner route (that was sending Expert accounts into learner UI).
@@ -56,11 +59,24 @@ export function AppRoutes() {
     setRole(resolveAppRole(user.roles));
   }, [user, setRole]);
 
+  const isWebOnlyInDesktop = inElectron && WEB_ONLY_ROUTES.has(route);
   const isPublic = PUBLIC_ROUTES.has(route);
   const hasStoredToken = Boolean(getStoredTokens().accessToken);
-  const isWaitingAuth = !isPublic && isLoadingUser && hasStoredToken && !user;
+  const isWaitingAuth = (inElectron || !isPublic) && isLoadingUser && hasStoredToken && !user;
   const isUnauthenticated = !isPublic && !isWaitingAuth && !user;
   const isForbiddenRole = Boolean(!isPublic && user && !isRoleAllowedForRoute(route, user.roles));
+
+  // Desktop App (Electron): bỏ qua Trang chủ / Tải app, vào thẳng Đăng nhập hoặc Dashboard nếu đã đăng nhập
+  useEffect(() => {
+    if (!inElectron || isWaitingAuth) return;
+    if (isWebOnlyInDesktop) {
+      navigate(user ? homeRouteForRoles(user.roles) : "login");
+      return;
+    }
+    if ((route === "login" || route === "register") && user) {
+      navigate(homeRouteForRoles(user.roles));
+    }
+  }, [inElectron, isWaitingAuth, isWebOnlyInDesktop, route, user, navigate]);
 
   // RBAC + Auth Route Guard (BUG-01): chặn truy cập trái phép vào /admin, /instructor, /expert
   useEffect(() => {
@@ -81,11 +97,6 @@ export function AppRoutes() {
     }
   }, [route, isUnauthenticated, isWaitingAuth, setActiveDocTarget, navigate]);
 
-  if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
-  if (route === "download") return <PageTransition route={route}><DownloadPage navigate={navigate} /></PageTransition>;
-  if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
-  if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
-
   if (isWaitingAuth) {
     return (
       <div className="grid h-[100dvh] place-items-center bg-[#f2f6fa] text-sm font-medium text-slate">
@@ -93,6 +104,16 @@ export function AppRoutes() {
       </div>
     );
   }
+
+  if (isWebOnlyInDesktop || (inElectron && (route === "login" || route === "register") && user)) {
+    return null;
+  }
+
+  if (route === "landing") return <PageTransition route={route}><LandingPage navigate={navigate} /></PageTransition>;
+  if (route === "download") return <PageTransition route={route}><DownloadPage navigate={navigate} /></PageTransition>;
+  if (route === "login") return <PageTransition route={route}><LoginPage navigate={navigate} /></PageTransition>;
+  if (route === "register") return <PageTransition route={route}><RegisterPage navigate={navigate} /></PageTransition>;
+
   if (isUnauthenticated || isForbiddenRole || route === "planning") {
     return null;
   }
