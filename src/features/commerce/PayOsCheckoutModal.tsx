@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Clock, Copy, ExternalLink, QrCode, ShieldCheck, X } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
@@ -38,12 +38,21 @@ function formatRemain(ms: number) {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
+function orderIsPaid(order: OrderDto) {
+  const status = order.status as string | number | undefined;
+  if (status === "Paid" || status === "paid" || status === 1 || status === "1") return true;
+  return Boolean(order.paidAt);
+}
+
 export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutModalProps) {
   const [currentOrder, setCurrentOrder] = useState<OrderDto>(order);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [isPaid, setIsPaid] = useState(order.status === "Paid");
+  const [isPaid, setIsPaid] = useState(() => orderIsPaid(order));
   const [isCancelling, setIsCancelling] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+  const paidOrderRef = useRef(order);
 
   const handleCancelOrder = async () => {
     if (isPaid || isCancelling) return;
@@ -69,25 +78,37 @@ export function PayOsCheckoutModal({ order, onClose, onSuccess }: PayOsCheckoutM
 
   useEffect(() => {
     if (isPaid) return;
+    let cancelled = false;
 
-    const interval = setInterval(async () => {
+    const check = async () => {
       try {
-        const fresh = await commerceService.getOrderById(currentOrder.id);
+        const fresh = await commerceService.getOrderById(order.id);
+        if (cancelled) return;
         setCurrentOrder(fresh);
-        if (fresh.status === "Paid") {
+        if (orderIsPaid(fresh)) {
+          paidOrderRef.current = fresh;
           setIsPaid(true);
-          clearInterval(interval);
-          setTimeout(() => {
-            onSuccess(fresh);
-          }, 1500);
         }
       } catch (err) {
         console.warn("Polling order status error:", err);
       }
-    }, 3000);
+    };
 
-    return () => clearInterval(interval);
-  }, [currentOrder.id, isPaid, onSuccess]);
+    void check();
+    const interval = window.setInterval(() => void check(), 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [order.id, isPaid]);
+
+  useEffect(() => {
+    if (!isPaid) return;
+    const timer = window.setTimeout(() => {
+      onSuccessRef.current(paidOrderRef.current);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [isPaid]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
