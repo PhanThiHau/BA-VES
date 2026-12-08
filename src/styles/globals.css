@@ -800,10 +800,6 @@
   word-break: normal;
 }
 
-.tiptap table td {
-  white-space: nowrap;
-}
-
 .tiptap table td p,
 .tiptap table th p {
   margin: 0;
@@ -970,10 +966,6 @@ table:has(> tbody > .page-break-spacer) {
   vertical-align: top;
   overflow-wrap: normal;
   word-break: normal;
-}
-
-.tiptap td {
-  white-space: nowrap;
 }
 
 .tiptap td p,
