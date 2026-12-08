@@ -1,0 +1,81 @@
+@startuml 02-activity-wf02
+title Activity diagram - WF-02 Purchase plan (UC-26)
+caption A free plan grants access at once. A priced plan stays unpaid until PayOS confirms a signature and an amount that covers the order. Cancelling or letting the 15-minute window pass does not grant access.
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam conditionStyle InsideDiamond
+skinparam swimlaneTitleFontStyle bold
+skinparam swimlaneBorderColor #1E293B
+skinparam swimlaneBorderThickness 1.5
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #1E293B
+  ArrowColor #1E293B
+  FontColor #1E293B
+}
+
+|Learner|
+start
+:Place an order for a plan;
+
+|BA-VES|
+if (Plan is on sale and the required scope is chosen?) then ([no])
+  :Refuse the order;
+  stop
+else ([yes])
+endif
+
+if (Price is 0?) then ([yes])
+  :Grant the entitlement;
+  stop
+else ([no])
+endif
+
+:Request a payment link;
+
+|PayOS|
+if (Checkout link issued?) then ([no])
+  |BA-VES|
+  :Refuse the checkout;
+  stop
+else ([yes])
+  |PayOS|
+  :Issue the checkout link;
+endif
+
+|BA-VES|
+:Store the pending order;
+:Hand back the checkout link;
+
+|Learner|
+if (Pending order outcome?) then ([pays])
+  :Pay the order;
+  |PayOS|
+  :Send the payment result;
+  |BA-VES|
+  if (Payment result?) then ([already paid])
+    :Leave the granted entitlement unchanged;
+    stop
+  elseif (Payment result?) then ([not confirmed])
+    :Leave the order unpaid;
+    stop
+  else ([confirmed])
+    :Grant the entitlement;
+    stop
+  endif
+else ([does not pay])
+endif
+
+|Learner|
+if (Unpaid order?) then ([cancels])
+  :Cancel the order;
+  stop
+else ([expires])
+  |BA-VES|
+  :Expire the unpaid order;
+  stop
+endif
+@enduml

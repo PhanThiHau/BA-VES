@@ -1,0 +1,60 @@
+@startuml 01-activity-wf01
+title Activity diagram - WF-01 Author and publish (UC-08)
+caption A Draft is published only after expert approval. Direct publication is refused. Incomplete content stays Draft. A rejection is not published; revising it returns the version to Draft.
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam conditionStyle InsideDiamond
+skinparam swimlaneTitleFontStyle bold
+skinparam swimlaneBorderColor #1E293B
+skinparam swimlaneBorderThickness 1.5
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #1E293B
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #1E293B
+  ArrowColor #1E293B
+  FontColor #1E293B
+}
+
+|Instructor|
+start
+if (Release attempt?) then ([publish directly - BR-SCN-01])
+  :Request direct publication;
+  |BA-VES|
+  :Refuse the direct publication;
+  stop
+else ([submit for review])
+endif
+
+|Instructor|
+repeat
+  :Submit the scenario version;
+  |BA-VES|
+  if (Content complete?) then ([complete - BR-SCN-01])
+    |BA-VES|
+    :Accept the version for review;
+    |Domain Expert|
+    :Review the scenario version;
+    if (Expert decision?) then ([approve - BR-SCN-01, BR-08])
+      |BA-VES|
+      :Publish the approved version;
+      stop
+    else ([reject - BR-08])
+      |Domain Expert|
+      :Write a rejection comment;
+      |BA-VES|
+      :Record the rejection;
+      |Instructor|
+      :Read the expert feedback;
+    endif
+  else ([incomplete - BR-SCN-01])
+    |BA-VES|
+    :Return the validation errors;
+  endif
+  |Instructor|
+repeat while (Continue with this version?) is ([revise]) not ([discard])
+
+:Discard the scenario version;
+stop
+@enduml
