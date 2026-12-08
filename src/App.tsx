@@ -5,6 +5,7 @@ import { AppProvider } from "./contexts/AppContext";
 import { AppRoutes } from "./routes/AppRoutes";
 import { SystemToastHost } from "./components/ui/SystemToastHost";
 import { SystemConfirmHost } from "./components/ui/SystemConfirmHost";
+import { PrintPreviewHost } from "./components/ui/PrintPreviewHost";
 import { RealtimeBridge } from "./components/RealtimeBridge";
 import { AppErrorBoundary } from "./components/common/AppErrorBoundary";
 
@@ -42,6 +43,7 @@ export default function App() {
         <RealtimeBridge />
         <AppErrorBoundary>
           <AppRoutes />
+          <PrintPreviewHost />
         </AppErrorBoundary>
         <SystemToastHost />
         <SystemConfirmHost />

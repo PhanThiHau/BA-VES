@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from "react";
-import { toast } from "../../../utils/systemToast";
+import { escapePrintHtml, requestPrintPreview } from "../../../utils/printPreview";
 import {
   AlertCircle,
   BookOpen,
@@ -175,11 +175,15 @@ function suggestedArtifactFileName(artifact: ArtifactSnapshotDto): string {
   return `${code}_${title || "artifact"}_v${artifact.versionNo}`;
 }
 
-function buildArtifactPrintDocument(artifact: ArtifactSnapshotDto, fileName: string): string {
+function artifactBodyHtml(artifact: ArtifactSnapshotDto): string {
   const html = resolveArtifactHtml(artifact);
-  const body = html?.trim()
+  return html?.trim()
     ? html
-    : `<pre style="white-space:pre-wrap;font-family:inherit">${(artifact.plainTextContent || "Không có nội dung.").replace(/</g, "&lt;")}</pre>`;
+    : `<pre style="white-space:pre-wrap;font-family:inherit">${escapePrintHtml(artifact.plainTextContent || "Không có nội dung.")}</pre>`;
+}
+
+function buildArtifactPrintDocument(artifact: ArtifactSnapshotDto, fileName: string): string {
+  const body = artifactBodyHtml(artifact);
   const safeTitle = fileName
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -205,43 +209,7 @@ function downloadArtifactHtml(artifact: ArtifactSnapshotDto) {
 }
 
 function printArtifact(artifact: ArtifactSnapshotDto) {
-  const fileName = suggestedArtifactFileName(artifact);
-  const documentHtml = buildArtifactPrintDocument(artifact, fileName);
-
-  // Cửa sổ thật (không noopener): Chrome "Save as PDF" dùng document.title làm tên file.
-  const win = window.open("", "_blank", "width=920,height=720");
-  if (!win) {
-    toast.alert("Trình duyệt đã chặn popup in. Cho phép popup cho trang này rồi bấm lại In / PDF.");
-    return;
-  }
-
-  win.document.open();
-  win.document.write(documentHtml);
-  win.document.close();
-  win.document.title = fileName;
-
-  const triggerPrint = () => {
-    try {
-      win.focus();
-      win.print();
-    } catch {
-      // ignore
-    }
-  };
-
-  win.addEventListener("afterprint", () => {
-    try {
-      win.close();
-    } catch {
-      // ignore
-    }
-  });
-
-  if (win.document.readyState === "complete") {
-    setTimeout(triggerPrint, 120);
-  } else {
-    win.addEventListener("load", () => setTimeout(triggerPrint, 120), { once: true });
-  }
+  requestPrintPreview(suggestedArtifactFileName(artifact), artifactBodyHtml(artifact));
 }
 
 export function ReviewCaseDossierModal({

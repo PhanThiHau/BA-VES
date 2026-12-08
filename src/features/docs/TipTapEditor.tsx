@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { systemConfirm } from "../../utils/systemConfirm";
+import { requestPrintPreview } from "../../utils/printPreview";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -1409,9 +1410,9 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
     }
   };
 
-  // Print
   const handlePrint = () => {
-    window.print();
+    if (!editor) return;
+    requestPrintPreview(docTitle.trim() || "Tài liệu BA-VES", editor.getHTML());
   };
 
   // Filter templates
@@ -1690,7 +1691,9 @@ export function TipTapEditor({ navigate }: TipTapEditorProps) {
           {/* Print / PDF */}
           <button
             onClick={handlePrint}
-            title="In / Xuất PDF"
+            disabled={!editor}
+            aria-label="Xem trước bản in / PDF"
+            title="Xem trước bản in / PDF"
             className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition shadow-2xs shrink-0"
           >
             <Printer size={14} />

@@ -1,26 +1,10 @@
-/**
- * In báo cáo PDF thông qua hidden iframe (không mở popup nên hoạt động ổn định trên cả Chrome lẫn Electron Desktop App).
- */
-export function escapePrintHtml(value: string | number | null | undefined): string {
-  if (value == null) return "";
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+import { requestPrintPreview } from "../../utils/printPreview";
+
+export { escapePrintHtml } from "../../utils/printPreview";
 
 export function printStructuredReport(title: string, bodyHtml: string): void {
-  const fullHtml = `<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8" />
-  <title>${escapePrintHtml(title)}</title>
-  <style>
-    @page { size: A4; margin: 16mm; }
-    * { box-sizing: border-box; }
-    body { font-family: "Segoe UI", Arial, sans-serif; color: #102a43; margin: 0; padding: 0; line-height: 1.5; font-size: 12px; }
+  requestPrintPreview(title, bodyHtml, `
+    body { color: #102a43; line-height: 1.5; font-size: 12px; }
     h1 { font-size: 20px; margin: 0 0 4px; color: #102a43; }
     h2 { font-size: 14px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #d9e4ec; color: #102a43; }
     p { margin: 4px 0; }
@@ -40,48 +24,5 @@ export function printStructuredReport(title: string, bodyHtml: string): void {
     .evidence { background: #fbf6ec; border-left: 3px solid #b7791f; padding: 6px 10px; margin-top: 6px; font-style: italic; font-size: 11px; }
     ul { margin: 6px 0 0 18px; padding: 0; }
     li { margin-bottom: 4px; }
-  </style>
-</head>
-<body>${bodyHtml}</body>
-</html>`;
-
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.position = "fixed";
-  iframe.style.right = "0";
-  iframe.style.bottom = "0";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "0";
-  document.body.appendChild(iframe);
-
-  const cleanup = () => {
-    window.setTimeout(() => {
-      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    }, 1000);
-  };
-
-  const doc = iframe.contentDocument || iframe.contentWindow?.document;
-  if (!doc || !iframe.contentWindow) {
-    cleanup();
-    window.print();
-    return;
-  }
-
-  doc.open();
-  doc.write(fullHtml);
-  doc.close();
-
-  const triggerPrint = () => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      window.print();
-    } finally {
-      cleanup();
-    }
-  };
-
-  window.setTimeout(triggerPrint, 120);
+  `);
 }

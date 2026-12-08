@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, FileStack, Loader2, Printer } from "lucide-react";
-import { toast } from "../../utils/systemToast";
+import { escapePrintHtml, requestPrintPreview } from "../../utils/printPreview";
 import { Button } from "../../components/ui/Button";
 import { classNames } from "../../utils/format";
 import {
@@ -55,10 +55,14 @@ function suggestedFileName(item: ReviewArtifact): string {
   return `${code}_${title || "artifact"}_v${item.versionNo}`;
 }
 
-function buildPrintDocument(item: ReviewArtifact, fileName: string): string {
-  const body = item.htmlContent?.trim()
+function artifactBodyHtml(item: ReviewArtifact): string {
+  return item.htmlContent?.trim()
     ? item.htmlContent
-    : `<pre style="white-space:pre-wrap;font-family:inherit">${(item.plainTextContent || "Không có nội dung.").replace(/</g, "&lt;")}</pre>`;
+    : `<pre style="white-space:pre-wrap;font-family:inherit">${escapePrintHtml(item.plainTextContent || "Không có nội dung.")}</pre>`;
+}
+
+function buildPrintDocument(item: ReviewArtifact, fileName: string): string {
+  const body = artifactBodyHtml(item);
   const safeTitle = fileName
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -83,24 +87,7 @@ function downloadHtml(item: ReviewArtifact) {
 }
 
 function printItem(item: ReviewArtifact) {
-  const fileName = suggestedFileName(item);
-  const win = window.open("", "_blank", "width=920,height=720");
-  if (!win) {
-    toast.alert("Trình duyệt đã chặn popup in. Cho phép popup rồi bấm lại In / PDF.");
-    return;
-  }
-  win.document.open();
-  win.document.write(buildPrintDocument(item, fileName));
-  win.document.close();
-  win.document.title = fileName;
-  window.setTimeout(() => {
-    try {
-      win.focus();
-      win.print();
-    } catch {
-      // ignore
-    }
-  }, 350);
+  requestPrintPreview(suggestedFileName(item), artifactBodyHtml(item));
 }
 
 async function loadReviewArtifacts(sessionId: number): Promise<ReviewArtifact[]> {
