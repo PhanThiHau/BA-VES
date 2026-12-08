@@ -50,6 +50,7 @@ interface CohortAssignmentTabProps {
   scenarios: ScenarioVersion[];
   onAddAssignment: (assignment: AssignmentItem) => void;
   onAddCohort: (cohort: CohortItem) => void;
+  onDeleteCohort?: (cohortId: string) => void;
 }
 
 export function CohortAssignmentTab({
@@ -58,6 +59,7 @@ export function CohortAssignmentTab({
   scenarios,
   onAddAssignment,
   onAddCohort,
+  onDeleteCohort,
 }: CohortAssignmentTabProps) {
   const { user } = useApp();
   const currentInstructorName = user?.fullName || "Giảng viên phụ trách";
@@ -622,6 +624,7 @@ export function CohortAssignmentTab({
     try {
       await cohortService.deleteCohort(numericId);
       setLocalCohorts((prev) => prev.filter((c) => c.id !== cohId));
+      onDeleteCohort?.(cohId);
       showToast(`Đã xóa lớp học ${cohCode}!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Không xóa được lớp học.");

@@ -428,6 +428,13 @@ export function InstructorPage() {
     setCohorts((prev) => [...prev, newCohort]);
   };
 
+  const handleDeleteCohort = (cohortId: string) => {
+    const numericId = cohortId.replace(/\D/g, "");
+    setCohorts((prev) =>
+      prev.filter((c) => (numericId ? c.id.replace(/\D/g, "") !== numericId : c.id !== cohortId))
+    );
+  };
+
   return (
     <>
       {activeTab === "overview" && (
@@ -468,6 +475,7 @@ export function InstructorPage() {
           scenarios={scenarios}
           onAddAssignment={handleAddAssignment}
           onAddCohort={handleAddCohort}
+          onDeleteCohort={handleDeleteCohort}
         />
       )}
 

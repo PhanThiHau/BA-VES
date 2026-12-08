@@ -142,11 +142,17 @@ export interface UpdateCohortPayload {
   endDate?: string | null;
 }
 
+export function isArchivedCohortStatus(status: CohortStatus | undefined | null): boolean {
+  return status === "Archived" || status === 3 || String(status ?? "").trim().toLowerCase() === "archived";
+}
+
 export const cohortService = {
   // 1. Quản lý Lớp học (Cohorts)
   async getCohorts(status?: CohortStatus): Promise<CohortSummaryDto[]> {
     const qs = status !== undefined ? `?status=${status}` : "";
-    return apiClient.get<CohortSummaryDto[]>(`/api/cohorts${qs}`);
+    const rows = await apiClient.get<CohortSummaryDto[]>(`/api/cohorts${qs}`);
+    if (status !== undefined) return rows || [];
+    return (rows || []).filter((c) => !isArchivedCohortStatus(c.status));
   },
 
   async getCohortById(id: number): Promise<CohortDetailDto> {
@@ -175,7 +181,8 @@ export const cohortService = {
 
   // 2. Lớp học của Học viên hiện tại & Gửi yêu cầu tham gia lớp của Giảng viên
   async getMyCohorts(): Promise<LearnerCohortDto[]> {
-    return apiClient.get<LearnerCohortDto[]>("/api/me/cohorts");
+    const rows = await apiClient.get<LearnerCohortDto[]>("/api/me/cohorts");
+    return (rows || []).filter((c) => !isArchivedCohortStatus(c.cohortStatus));
   },
 
   async getJoinAccess(): Promise<{ canRequestJoin: boolean }> {
