@@ -22,6 +22,7 @@ import {
   type CompetencyProgressDto,
   type CompetencySessionScoreDto,
 } from "../../services/assessmentService";
+import { artifactService } from "../../services/artifactService";
 import { catalogService } from "../../services/catalogService";
 import {
   BABOK_KNOWLEDGE_AREAS,
@@ -149,6 +150,28 @@ function toAreaViews(areas: CompetencyKnowledgeAreaDto[]): AreaView[] {
   });
 }
 
+async function submissionIdsForProgress(progressRes: CompetencyProgressDto): Promise<number[]> {
+  const recovered = await Promise.all(
+    (progressRes.sessions ?? []).map(async (session) => {
+      if (session.latestSubmissionId != null && session.latestSubmissionId > 0) {
+        return session.latestSubmissionId;
+      }
+      if (!session.sessionId) return null;
+      try {
+        const list = await artifactService.getSessionSubmissions(session.sessionId);
+        if (!list?.length) return null;
+        const latest = [...list].sort(
+          (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime() || b.id - a.id
+        )[0];
+        return latest?.id ?? null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return [...new Set(recovered.filter((id): id is number => id != null && id > 0))];
+}
+
 function isCompletedSession(ses: CompetencySessionScoreDto): boolean {
   const status = String(ses.status || "").toLowerCase();
   return status.includes("completed") || status === "2" || ses.completedAt != null;
@@ -168,13 +191,7 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
           assessmentService.getCompetencyProgress(),
           catalogService.getScenarios(undefined, true).catch(() => []),
         ]);
-        const submissionIds = [
-          ...new Set(
-            (progressRes.sessions ?? [])
-              .map((session) => session.latestSubmissionId)
-              .filter((id): id is number => id != null && id > 0)
-          ),
-        ];
+        const submissionIds = await submissionIdsForProgress(progressRes);
         const reports = await Promise.all(
           submissionIds.map((id) => assessmentService.getFinalReport(id).catch(() => null))
         );
