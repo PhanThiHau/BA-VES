@@ -136,6 +136,24 @@ export function BookingPage({ navigate }: BookingPageProps) {
   const [slotPickerOpen, setSlotPickerOpen] = useState(false);
   const [draftSlotId, setDraftSlotId] = useState<number>(0);
 
+  const reviewOptions = useMemo(() => {
+    const labelCounts = new Map<string, number>();
+    const options = completedReviews.map((review) => {
+      const scenario = review.scenarioTitle?.trim() || "Kịch bản chưa có tên";
+      const reviewer = review.assignedReviewerName?.trim();
+      const label = `${scenario} · ${reviewer ? `Chuyên gia: ${reviewer}` : "Chưa có tên chuyên gia"}`;
+      labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+      return { id: review.id, label, requestedAt: review.requestedAt };
+    });
+
+    return options.map(({ id, label, requestedAt }) => ({
+      id,
+      label: (labelCounts.get(label) ?? 0) > 1
+        ? `${label} · Gửi chấm ${new Date(requestedAt).toLocaleString("vi-VN")}`
+        : label,
+    }));
+  }, [completedReviews]);
+
   const openByCell = useMemo(() => {
     const map = new Map<string, ExpertAvailabilitySlotDto>();
     for (const s of openSlots) {
@@ -318,7 +336,7 @@ export function BookingPage({ navigate }: BookingPageProps) {
 
     if (activeBookingForSelectedReview) {
       toast.alert(
-        `Bài REQ-${reviewRequestId} đã có lịch hẹn #${activeBookingForSelectedReview.id}. Hãy hủy lịch cũ trước khi đặt lại.`
+        `Bài này đã có lịch hẹn #${activeBookingForSelectedReview.id}. Hãy hủy lịch cũ trước khi đặt lại.`
       );
       return;
     }
@@ -641,20 +659,20 @@ export function BookingPage({ navigate }: BookingPageProps) {
 
             <form onSubmit={handleCreateBooking} className="mt-5 space-y-4 text-xs">
               <div>
-                <label className="mb-1.5 block font-bold text-navy">
-                  Bài đã được chuyên gia chấm (gắn đúng expert đã chấm):
+                <label htmlFor="booking-review-request" className="mb-1.5 block font-bold text-navy">
+                  Bài đã được chuyên gia chấm:
                 </label>
-                {completedReviews.length > 0 ? (
+                {reviewOptions.length > 0 ? (
                   <select
+                    id="booking-review-request"
                     required
-                    value={reviewRequestId || completedReviews[0]?.id || ""}
+                    value={reviewRequestId || reviewOptions[0].id}
                     onChange={(e) => setReviewRequestId(Number(e.target.value))}
                     className="w-full rounded-xl border border-slate/20 bg-white p-3 text-xs text-navy outline-none focus:border-navy"
                   >
-                    {completedReviews.map((item) => (
+                    {reviewOptions.map((item) => (
                       <option key={item.id} value={item.id}>
-                        REQ-{item.id} · Bài nộp #{item.submissionId} · Expert #
-                        {item.assignedReviewerId ?? "—"}
+                        {item.label}
                       </option>
                     ))}
                   </select>

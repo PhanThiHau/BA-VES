@@ -107,6 +107,8 @@ export interface ReviewRequestDto {
   acceptedAt: string | null;
   completedAt: string | null;
   learnerName?: string | null;
+  scenarioTitle?: string | null;
+  assignedReviewerName?: string | null;
 }
 
 export interface HumanReviewCriterionScoreDto {
