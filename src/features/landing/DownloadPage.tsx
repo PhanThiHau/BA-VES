@@ -23,7 +23,6 @@ import {
   isRunningInElectron,
 } from "../../constants/desktopRelease";
 import { FooterSection } from "./FooterSection";
-import { RoleEntryDropdown } from "./RoleEntryDropdown";
 import { scrollToSection } from "./primitives";
 import { useScrolledPast } from "./hooks";
 
@@ -230,84 +229,78 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         }`}
       >
         <div className="mx-auto flex h-18 max-w-[1360px] items-center justify-between px-6 py-4 lg:px-10">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => navigate("landing")}
-              className="group flex items-center gap-3 text-left cursor-pointer"
-              aria-label="Về trang chủ BA-VES"
-            >
-              <span
-                className={`grid h-10 w-10 place-items-center rounded-xl text-center font-display text-lg font-extrabold leading-none transition-colors ${
-                  scrolled ? "bg-navy text-white" : "bg-white text-navy"
-                }`}
-                aria-hidden="true"
-              >
-                B
-              </span>
-              <span className="hidden sm:block">
-                <span
-                  className={`block font-display text-lg font-extrabold tracking-tight ${
-                    scrolled ? "text-navy" : "text-white"
-                  }`}
-                >
-                  BA-VES
-                </span>
-                <span
-                  className={`block text-[10px] font-semibold uppercase tracking-[0.16em] ${
-                    scrolled ? "text-slate" : "text-mist/80"
-                  }`}
-                >
-                  Mô phỏng BA Đa tác tử AI
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("landing")}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                scrolled
-                  ? "text-slate hover:bg-slate-100 hover:text-navy"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
+          <button
+            type="button"
+            onClick={() => navigate("landing")}
+            className="group flex items-center gap-3 text-left cursor-pointer"
+            aria-label="Về trang chủ BA-VES"
+          >
+            <span
+              className={`grid h-10 w-10 place-items-center rounded-xl text-center font-display text-lg font-extrabold leading-none transition-colors ${
+                scrolled ? "bg-navy text-white" : "bg-white text-navy"
               }`}
+              aria-hidden="true"
             >
-              <ArrowLeft size={14} />
-              Trang chủ
-            </button>
-          </div>
+              B
+            </span>
+            <span className="hidden sm:block">
+              <span
+                className={`block font-display text-lg font-extrabold tracking-tight ${
+                  scrolled ? "text-navy" : "text-white"
+                }`}
+              >
+                BA-VES
+              </span>
+              <span
+                className={`block text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                  scrolled ? "text-slate" : "text-mist/80"
+                }`}
+              >
+                Mô phỏng BA Đa tác tử AI
+              </span>
+            </span>
+          </button>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <RoleEntryDropdown navigate={navigate} scrolled={scrolled} />
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate("landing")}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              scrolled
+                ? "border-slate/20 text-navy hover:bg-slate-100"
+                : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+            }`}
+          >
+            <ArrowLeft size={14} />
+            Về trang chủ
+          </button>
         </div>
       </header>
 
       <main>
         {/* Hero Section */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#091a2c] via-navy-deep to-[#163656] pb-20 pt-32 text-white lg:pb-28 lg:pt-36">
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#091a2c] via-navy-deep to-[#163656] pb-20 pt-32 text-white lg:pb-24 lg:pt-36">
           <div
-            className="pointer-events-none absolute -right-32 -top-24 h-[460px] w-[460px] rounded-full bg-brass/15 blur-3xl"
+            className="pointer-events-none absolute left-1/2 -top-24 h-[460px] w-[620px] -translate-x-1/2 rounded-full bg-brass/15 blur-3xl"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-32 -left-24 h-[380px] w-[380px] rounded-full bg-sky-400/10 blur-3xl"
+            className="pointer-events-none absolute -bottom-32 left-1/4 h-[340px] w-[340px] rounded-full bg-sky-400/10 blur-3xl"
             aria-hidden="true"
           />
 
           <div className="relative z-10 mx-auto max-w-[1280px] px-6 lg:px-10">
-            <div className="max-w-3xl">
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
+            <div className="mx-auto max-w-3xl text-center">
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-mist">
                 <Sparkles size={13} className="text-brass" />
                 <span>BA-VES Desktop cho Windows · Phiên bản v{releaseInfo.version}</span>
               </div>
 
-              <h1 className="mt-6 font-display text-[clamp(2.2rem,4.6vw,3.6rem)] font-extrabold leading-[1.08] tracking-[-0.03em]">
+              <h1 className="mt-6 font-display text-[clamp(2.2rem,4.6vw,3.5rem)] font-extrabold leading-[1.1] tracking-[-0.03em]">
                 Tải <span className="text-brass">BA-VES Desktop</span> cho Windows để bắt đầu thực
                 hành BA thực chiến.
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-mist/90 sm:text-lg">
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-mist/90 sm:text-lg">
                 Ứng dụng Windows dành cho Sinh viên thực hành mô phỏng doanh nghiệp ảo, bảo mật API
                 Key cục bộ, soạn thảo hồ sơ chuẩn BABOK® và đăng nhập nhanh bằng Gmail.
               </p>
@@ -322,7 +315,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </div>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
@@ -347,7 +340,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
               </div>
 
               {downloadStarted && (
-                <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
+                <div className="mx-auto mt-5 flex max-w-xl flex-wrap items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100">
                   <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
                   <span>
                     Đang tải xuống{" "}
@@ -365,7 +358,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </div>
               )}
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-mist/75">
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-mist/80">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 size={13} className="text-brass" />
                   Windows 10 / 11 (x64)
@@ -389,7 +382,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
 
         {/* Official Windows Package Card */}
         <section className="mx-auto max-w-[1240px] px-6 py-20 lg:px-10">
-          <div className="max-w-2xl">
+          <div className="mx-auto max-w-2xl text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
               Phiên bản phát hành chính thức
             </p>
@@ -402,9 +395,9 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
             </p>
           </div>
 
-          <div className="mt-10 max-w-2xl">
-            <div className="relative flex flex-col justify-between rounded-2xl border-2 border-navy bg-white p-6 sm:p-7 shadow-lg shadow-navy/8">
-              <div>
+          <div className="mx-auto mt-10 max-w-4xl">
+            <div className="grid overflow-hidden rounded-2xl border-2 border-navy bg-white shadow-lg shadow-navy/8 md:grid-cols-[1.35fr_0.95fr]">
+              <div className="p-6 sm:p-8">
                 <div className="flex items-center justify-between gap-2">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-navy text-white">
                     <Monitor size={20} />
@@ -417,16 +410,13 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 <h3 className="mt-5 font-display text-xl font-extrabold text-navy">
                   BA-VES Desktop cho Windows
                 </h3>
-                <p className="mt-1 text-xs font-semibold text-slate">
-                  Windows 10 / 11 (64-bit) · Tệp {releaseInfo.fileName} · ~{releaseInfo.sizeMb} MB
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate">
+                <p className="mt-2.5 text-sm leading-relaxed text-slate">
                   Bộ cài đặt 1-Click chính thức (<span className="font-mono text-xs text-navy">.exe</span>
                   ), mở thẳng vào màn hình đăng nhập, hỗ trợ đăng nhập Gmail và tự động đồng bộ giao
                   diện mới nhất từ máy chủ.
                 </p>
 
-                <ul className="mt-4 grid gap-2 text-xs text-navy/90 sm:grid-cols-2">
+                <ul className="mt-5 grid gap-2.5 text-xs text-navy/90 sm:grid-cols-2">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
                     Tự tạo lối tắt Desktop &amp; Start Menu
@@ -446,15 +436,37 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
                 </ul>
               </div>
 
-              <div className="mt-6 border-t border-slate/10 pt-5">
+              <div className="flex flex-col justify-between border-t border-slate/15 bg-[#f8fafc] p-6 sm:p-8 md:border-l md:border-t-0">
+                <div className="space-y-3 text-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate">
+                    Thông tin gói cài đặt
+                  </p>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Hệ điều hành</span>
+                    <strong className="text-navy">Windows 10 / 11 (x64)</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Phiên bản</span>
+                    <strong className="font-mono text-emerald-700">v{releaseInfo.version}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate/10 pb-2.5">
+                    <span className="text-slate">Dung lượng</span>
+                    <strong className="font-mono text-navy">~{releaseInfo.sizeMb} MB</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate">Định dạng</span>
+                    <strong className="font-mono text-navy">.exe (1-Click)</strong>
+                  </div>
+                </div>
+
                 <a
                   href={releaseInfo.downloadUrl}
                   download={releaseInfo.fileName}
                   onClick={handleStartDownload}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-deep"
                 >
                   <ArrowDownToLine size={16} />
-                  <span>Tải cho Windows (64-bit · .exe)</span>
+                  <span>Tải cho Windows (.exe)</span>
                 </a>
               </div>
             </div>
@@ -464,7 +476,7 @@ export function DownloadPage({ navigate }: DownloadPageProps) {
         {/* Why Desktop Highlights */}
         <section className="border-y border-slate/10 bg-[#f6f9fc] py-20">
           <div className="mx-auto max-w-[1240px] px-6 lg:px-10">
-            <div className="max-w-2xl">
+            <div className="mx-auto max-w-2xl text-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brass">
                 Tại sao dùng BA-VES Desktop?
               </p>
