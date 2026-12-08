@@ -36,7 +36,7 @@ import {
 import { PayOsCheckoutModal } from "./PayOsCheckoutModal";
 import { CartPage } from "./CartPage";
 import { CheckoutPreviewModal, type CheckoutPreviewLine } from "./CheckoutPreviewModal";
-import { formatVnd, getLearnerPlanMeta } from "./learnerPlansCatalog";
+import { CLASSROOM_PLAN_CODE, formatVnd, getLearnerPlanMeta } from "./learnerPlansCatalog";
 import {
   difficultyLabelVi,
   normalizeDifficulty,
@@ -202,6 +202,11 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
     void syncPayOsCallback();
   }, []);
 
+  useEffect(() => {
+    if (activeTab !== "plans" || isLoading || hashQueryParam("plan") !== CLASSROOM_PLAN_CODE) return;
+    document.getElementById(CLASSROOM_PLAN_CODE)?.scrollIntoView({ block: "start" });
+  }, [activeTab, isLoading, plans]);
+
   const sortedPlans = useMemo(
     () =>
       [...plans].sort((a, b) => {
@@ -219,6 +224,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
       "PLAN-SCENARIO-ADVANCED",
       "PLAN-APPLICATION",
       "PLAN-INDUSTRY",
+      CLASSROOM_PLAN_CODE,
       "PLAN-ALL-ACCESS",
     ].includes(p.code)
   );
@@ -391,9 +397,16 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
     const id = e.scopeId;
     if (scope === "All" || scope === "3") {
       return {
-        title: "Toàn bộ thư viện kịch bản",
-        detail: "All Access — mọi Industry / Application / Scenario đang publish.",
+        title: "Toàn bộ thư viện kịch bản và quyền vào lớp",
+        detail: "All Access — mọi kịch bản đã xuất bản và quyền gửi yêu cầu vào lớp.",
         kind: "All Access",
+      };
+    }
+    if (scope === "Classroom" || scope === "4") {
+      return {
+        title: "Quyền gửi yêu cầu vào lớp",
+        detail: "Giảng viên phê duyệt trước khi học viên vào lớp và nhận bài tập.",
+        kind: "Lớp học",
       };
     }
     if ((scope === "Scenario" || scope === "2") && id != null) {
@@ -581,7 +594,7 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
 
         <div>
           <p className="font-mono text-[11px] font-bold uppercase text-slate">{p.code}</p>
-          <h3 className="mt-1 text-base font-bold leading-snug text-navy">{p.name}</h3>
+          <h3 id={p.code} className="mt-1 scroll-mt-24 text-base font-bold leading-snug text-navy">{p.name}</h3>
           <p className="mt-2 text-xs leading-5 text-slate line-clamp-3">
             {meta?.tagline || p.description}
           </p>
@@ -798,9 +811,9 @@ export function PaymentPage({ navigate }: PaymentPageProps) {
       {activeTab === "plans" && (
         <div className="space-y-8">
           <section>
-            <h2 className="mb-3 text-sm font-bold text-navy">Gói mô phỏng learner (1 → 4)</h2>
+            <h2 className="mb-3 text-sm font-bold text-navy">Gói mô phỏng và lớp học</h2>
             <p className="mb-3 text-[11px] text-slate">
-              Bấm thanh toán → chọn ngay Scenario / Application / Industry trong hộp thoại. Kịch bản Beginner gắn “Miễn phí” không cần mua.
+              Với gói Scenario, Application hoặc Industry, bạn chọn phạm vi trước khi thanh toán. Kịch bản Beginner gắn “Miễn phí” không cần mua.
             </p>
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               {corePlans.map((p) => renderPlanCard(p))}

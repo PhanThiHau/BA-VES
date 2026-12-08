@@ -13,14 +13,17 @@ import {
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import {
   cohortService,
   type AvailableCohortDto,
   type LearnerCohortDto,
 } from "../../services/cohortService";
 import { assignmentService } from "../../services/assignmentService";
-import { hashQueryParam, NAVIGATE_EVENT, navigateToPath, ROUTES } from "../../constants/routes";
+import { ApiError } from "../../services/apiClient";
+import { hashQueryParam, isHashRoutingMode, NAVIGATE_EVENT, navigateToPath, ROUTES } from "../../constants/routes";
 import type { RouteKey } from "../../types/models";
+import { CLASSROOM_PLAN_CODE } from "../commerce/learnerPlansCatalog";
 import { LearnerCohortDetailPage } from "./LearnerCohortDetailPage";
 
 interface LearnerCohortsPageProps {
@@ -68,6 +71,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
   const [classCodeInput, setClassCodeInput] = useState("");
   const [joiningCohortId, setJoiningCohortId] = useState<number | null>(null);
   const [joiningByCode, setJoiningByCode] = useState(false);
+  const [canRequestJoin, setCanRequestJoin] = useState<boolean | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -86,12 +90,14 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
   const loadData = async (search?: string) => {
     setLoading(true);
     try {
-      const [availRes, myCohortsRes, myAssignRes] = await Promise.allSettled([
+      const [availRes, myCohortsRes, myAssignRes, joinAccessRes] = await Promise.allSettled([
         cohortService.getAvailableCohorts(search),
         cohortService.getMyCohorts(),
         assignmentService.getMyAssignments(),
+        cohortService.getJoinAccess(),
       ]);
 
+      setCanRequestJoin(joinAccessRes.status === "fulfilled" ? joinAccessRes.value.canRequestJoin : null);
       if (availRes.status === "fulfilled") {
         setAvailableCohorts(availRes.value || []);
       }
@@ -147,6 +153,13 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
     void loadData(searchQuery);
   };
 
+  const handleJoinError = (err: unknown, fallback: string) => {
+    if (err instanceof ApiError && err.status === 403 && err.data?.type === "urn:baves:classroom-plan-required") {
+      setCanRequestJoin(false);
+    }
+    setFeedback({ type: "error", text: err instanceof Error ? err.message : fallback });
+  };
+
   const handleJoinById = async (cohort: AvailableCohortDto) => {
     setJoiningCohortId(cohort.id);
     setFeedback(null);
@@ -158,9 +171,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
       });
       await loadData(searchQuery);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Không thể gửi yêu cầu tham gia lớp học.";
-      setFeedback({ type: "error", text: message });
+      handleJoinError(err, "Không thể gửi yêu cầu tham gia lớp học.");
     } finally {
       setJoiningCohortId(null);
     }
@@ -168,7 +179,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
 
   const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!classCodeInput.trim()) return;
+    if (!classCodeInput.trim() || canRequestJoin === false) return;
     setJoiningByCode(true);
     setFeedback(null);
     try {
@@ -180,11 +191,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
       setClassCodeInput("");
       await loadData(searchQuery);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Không tìm thấy lớp học với mã này hoặc bạn đã gửi yêu cầu trước đó.";
-      setFeedback({ type: "error", text: message });
+      handleJoinError(err, "Không thể gửi yêu cầu bằng mã lớp.");
     } finally {
       setJoiningByCode(false);
     }
@@ -205,6 +212,7 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
 
   const activeJoinedCount = joinedCohorts.length;
   const pendingJoinedCount = myCohorts.filter((c) => isStatusPending(c.memberStatus)).length;
+  const classroomPlanHref = `${isHashRoutingMode() ? "#" : ""}${ROUTES.payment}?plan=${CLASSROOM_PLAN_CODE}`;
 
   if (detailCohortId != null && detailCohort) {
     return (
@@ -239,19 +247,27 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
             <input
               type="text"
               value={classCodeInput}
+              disabled={canRequestJoin === false}
               onChange={(e) => setClassCodeInput(e.target.value)}
               placeholder="VD: BA-2026-K1..."
               className="flex-1 rounded-xl bg-white/95 px-3.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
             />
             <button
               type="submit"
-              disabled={joiningByCode || !classCodeInput.trim()}
+              disabled={joiningByCode || !classCodeInput.trim() || canRequestJoin === false}
               className="rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white transition cursor-pointer shrink-0"
             >
               {joiningByCode ? "Đang gửi..." : "Gửi yêu cầu"}
             </button>
           </div>
         </form>
+
+        {canRequestJoin === false && (
+          <section className="mt-4 flex flex-wrap items-center gap-3" aria-label="Điều kiện gửi yêu cầu vào lớp">
+            <p className="text-sm">Bạn cần gói Lớp học hoặc All Access còn hiệu lực để gửi yêu cầu vào lớp mới.</p>
+            <Button href={classroomPlanHref} label="Xem gói Lớp học" />
+          </section>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-3 text-xs">
           <div className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2">
@@ -459,6 +475,8 @@ export function LearnerCohortsPage({ navigate }: LearnerCohortsPageProps) {
                           <Clock className="h-3.5 w-3.5" />
                           <span>Đã gửi yêu cầu · Chờ duyệt</span>
                         </button>
+                      ) : canRequestJoin === false ? (
+                        <Button href={classroomPlanHref} label="Xem gói Lớp học" width="100%" />
                       ) : (
                         <button
                           onClick={() => void handleJoinById(cohort)}

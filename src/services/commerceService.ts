@@ -8,6 +8,7 @@ export type PlanType =
   | "Subscription"
   | "ReviewCredit"
   | "Consultation"
+  | "Classroom"
   | "Addon";
 export type PlanStatus = "Draft" | "Published" | "Archived";
 export type OrderStatus = "Pending" | "Paid" | "Cancelled" | "Expired" | "Failed" | "Refunded";

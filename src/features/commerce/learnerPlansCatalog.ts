@@ -1,6 +1,7 @@
-/** Đặc quyền & định vị giá Learner packs 1–4 (+ add-on Expert / Consultation). Đồng bộ seed-learner-plans-v2.sql */
+/** Đặc quyền & định vị giá Learner packs 1–5 (+ add-on Expert / Consultation). */
 
-export type LearnerPlanTier = 1 | 2 | 3 | 4 | "addon";
+export const CLASSROOM_PLAN_CODE = "PLAN-CLASSROOM";
+export type LearnerPlanTier = 1 | 2 | 3 | 4 | 5 | "addon";
 
 export interface LearnerPlanPrivilege {
   label: string;
@@ -99,17 +100,33 @@ export const LEARNER_PLAN_META: Record<string, LearnerPlanMeta> = {
       { label: "1 buổi cố vấn 1-on-1", included: true },
     ],
   },
+  [CLASSROOM_PLAN_CODE]: {
+    code: CLASSROOM_PLAN_CODE,
+    tier: 4,
+    badge: "Gói 4 · Lớp học",
+    tagline: "Học theo lớp do giảng viên tổ chức",
+    listPriceVnd: 1_090_000,
+    durationLabel: "150 ngày",
+    scopeLabel: "Lớp học của giảng viên",
+    bestFor: "Học viên muốn học theo lớp và làm bài tập được giao",
+    privileges: [
+      { label: "Gửi yêu cầu vào lớp từ danh sách hoặc bằng mã lớp", included: true },
+      { label: "Nhận bài tập của lớp sau khi được giảng viên duyệt", included: true },
+      { label: "Mở khóa kho kịch bản tự luyện", included: false },
+    ],
+  },
   "PLAN-ALL-ACCESS": {
     code: "PLAN-ALL-ACCESS",
-    tier: 4,
-    badge: "Gói 4 · All-access",
+    tier: 5,
+    badge: "Gói 5 · All Access",
     tagline: "Toàn bộ catalog published của hệ thống",
     listPriceVnd: 1_490_000,
     durationLabel: "180 ngày",
-    scopeLabel: "All scenarios",
+    scopeLabel: "Toàn bộ kịch bản và quyền gửi yêu cầu vào lớp",
     bestFor: "Learner nghiêm túc / portfolio đa ngành",
     privileges: [
       { label: "Mọi kịch bản published trên BA-VES", included: true },
+      { label: "Gửi yêu cầu vào lớp của giảng viên", included: true },
       { label: "AI chấm — không giới hạn phiên trong hạn gói", included: true },
       { label: "Tặng 8 lượt Expert chấm", included: true },
       { label: "3 buổi cố vấn 1-on-1", included: true },

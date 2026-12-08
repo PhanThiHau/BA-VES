@@ -187,6 +187,11 @@ export class ApiError extends Error {
   }
 }
 
+function hasJsonContent(response: Response) {
+  const mediaType = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  return mediaType === "application/json" || mediaType?.endsWith("+json") === true;
+}
+
 /** Single-flight refresh — tránh race xoay refresh token giữa nhiều request/tab logic. */
 let refreshPromise: Promise<string> | null = null;
 let proactiveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -391,9 +396,7 @@ async function request<T>(
     return null as T;
   }
 
-  const contentType = response.headers.get("content-type");
-  const isJson = contentType && contentType.includes("application/json");
-  const data = isJson ? await response.json() : await response.text();
+  const data = hasJsonContent(response) ? await response.json() : await response.text();
 
   if (!response.ok) {
     let errorMessage = "Đã xảy ra lỗi máy chủ.";
@@ -545,9 +548,7 @@ async function requestPaged<T>(
     return { items: [], page: 1, pageSize: 10, total: 0, totalPages: 0 };
   }
 
-  const contentType = response.headers.get("content-type");
-  const isJson = contentType && contentType.includes("application/json");
-  const data = isJson ? await response.json() : await response.text();
+  const data = hasJsonContent(response) ? await response.json() : await response.text();
 
   if (!response.ok) {
     let errorMessage = "Đã xảy ra lỗi máy chủ.";

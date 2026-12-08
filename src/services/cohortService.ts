@@ -178,6 +178,10 @@ export const cohortService = {
     return apiClient.get<LearnerCohortDto[]>("/api/me/cohorts");
   },
 
+  async getJoinAccess(): Promise<{ canRequestJoin: boolean }> {
+    return apiClient.get<{ canRequestJoin: boolean }>("/api/cohorts/join-access");
+  },
+
   async getAvailableCohorts(search?: string): Promise<AvailableCohortDto[]> {
     const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
     const rows = await apiClient.get<
