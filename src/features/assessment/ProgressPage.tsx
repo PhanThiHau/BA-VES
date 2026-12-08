@@ -26,6 +26,7 @@ import { artifactService } from "../../services/artifactService";
 import { catalogService } from "../../services/catalogService";
 import {
   BABOK_KNOWLEDGE_AREAS,
+  CRITERION_KNOWLEDGE_AREA,
   resolveBabokAreaMeta,
   resolveCriterionKnowledgeArea,
   sortBabokAreas,
@@ -66,21 +67,64 @@ type CriterionPoint = {
   maxScore: number;
 };
 
-/** API hồ sơ năng lực gom theo BabokTask. Tiêu chí kẹt ở RADD thì radar chỉ còn một cạnh. */
-function areasFromCriterionScores(
+function knownCriterionArea(criterionCode?: string | null): string | null {
+  return CRITERION_KNOWLEDGE_AREA[(criterionCode || "").trim().toUpperCase()] ?? null;
+}
+
+/** Điểm chuyên gia giữ số, nhưng lấy mã tiêu chí từ AI nếu bản chuyên gia không map được vùng. */
+function placeExpertScore(score: CriterionPoint, aiById: Map<number, CriterionPoint>): CriterionPoint {
+  if (knownCriterionArea(score.criterionCode)) return score;
+  const twin = aiById.get(score.rubricCriterionId);
+  if (twin && knownCriterionArea(twin.criterionCode)) {
+    return {
+      ...score,
+      criterionCode: twin.criterionCode,
+      knowledgeAreaCode: twin.knowledgeAreaCode,
+    };
+  }
+  return score;
+}
+
+function percentOf(scores: CriterionPoint[]): number | null {
+  const usable = scores.filter((score) => Number(score.maxScore) > 0);
+  if (!usable.length) return null;
+  const total = usable.reduce((sum, score) => sum + Number(score.score), 0);
+  const max = usable.reduce((sum, score) => sum + Number(score.maxScore), 0);
+  return max > 0 ? (total / max) * 100 : null;
+}
+
+type ReportAreas = {
+  expertReview?: { criterionScores?: CriterionPoint[] | null } | null;
+  aiFeedback?: { criterionScores?: CriterionPoint[] | null } | null;
+};
+
+/**
+ * Cùng quy tắc với radar nghiệm thu của một scenario:
+ * vùng nào có điểm chuyên gia thì dùng điểm đó, vùng không có thì giữ điểm AI.
+ */
+function areasFromReports(
   base: CompetencyKnowledgeAreaDto[],
-  groups: CriterionPoint[][]
+  reports: ReportAreas[]
 ): CompetencyKnowledgeAreaDto[] {
   const buckets = new Map<string, number[]>();
-  for (const scores of groups) {
-    for (const score of scores) {
-      const maxScore = Number(score.maxScore);
-      if (!(maxScore > 0)) continue;
-      const area = resolveCriterionKnowledgeArea(score.criterionCode, score.knowledgeAreaCode);
-      if (!area) continue;
-      const list = buckets.get(area) ?? [];
-      list.push((Number(score.score) / maxScore) * 100);
-      buckets.set(area, list);
+  for (const report of reports) {
+    const ai = report.aiFeedback?.criterionScores ?? [];
+    const expert = report.expertReview?.criterionScores ?? [];
+    const aiById = new Map(ai.map((score) => [score.rubricCriterionId, score]));
+    const placedExpert = expert.map((score) => placeExpertScore(score, aiById));
+    for (const meta of Object.values(BABOK_KNOWLEDGE_AREAS)) {
+      const expertMatches = placedExpert.filter(
+        (score) => resolveCriterionKnowledgeArea(score.criterionCode, score.knowledgeAreaCode) === meta.code
+      );
+      const aiMatches = ai.filter(
+        (score) => resolveCriterionKnowledgeArea(score.criterionCode, score.knowledgeAreaCode) === meta.code
+      );
+      const matches = expertMatches.length > 0 ? expertMatches : aiMatches;
+      const percent = percentOf(matches);
+      if (percent == null) continue;
+      const list = buckets.get(meta.code) ?? [];
+      list.push(percent);
+      buckets.set(meta.code, list);
     }
   }
 
@@ -125,18 +169,6 @@ function areasFromCriterionScores(
   }
 
   return catalog;
-}
-
-function scoredCriteriaFromReport(report: {
-  aiFeedback?: { criterionScores?: CriterionPoint[] | null } | null;
-  expertReview?: { criterionScores?: CriterionPoint[] | null } | null;
-}): CriterionPoint[] {
-  const expert = report.expertReview?.criterionScores ?? [];
-  const expertIds = new Set(expert.map((score) => score.rubricCriterionId));
-  const ai = (report.aiFeedback?.criterionScores ?? []).filter(
-    (score) => !expertIds.has(score.rubricCriterionId)
-  );
-  return [...expert, ...ai];
 }
 
 function toAreaViews(areas: CompetencyKnowledgeAreaDto[]): AreaView[] {
@@ -192,18 +224,19 @@ export function ProgressPage({ navigate }: { navigate: (route: RouteKey) => void
           catalogService.getScenarios(undefined, true).catch(() => []),
         ]);
         const submissionIds = await submissionIdsForProgress(progressRes);
-        const reports = await Promise.all(
-          submissionIds.map((id) => assessmentService.getFinalReport(id).catch(() => null))
+        const reports = (
+          await Promise.all(submissionIds.map((id) => assessmentService.getFinalReport(id).catch(() => null)))
+        ).filter((report): report is NonNullable<typeof report> => report != null);
+        const usable = reports.filter(
+          (report) =>
+            (report.expertReview?.criterionScores?.length ?? 0) > 0 ||
+            (report.aiFeedback?.criterionScores?.length ?? 0) > 0
         );
-        const groups = reports
-          .filter((report): report is NonNullable<typeof report> => report != null)
-          .map(scoredCriteriaFromReport)
-          .filter((scores) => scores.length > 0);
         setProgress(
-          groups.length > 0
+          usable.length > 0
             ? {
                 ...progressRes,
-                knowledgeAreas: areasFromCriterionScores(progressRes.knowledgeAreas ?? [], groups),
+                knowledgeAreas: areasFromReports(progressRes.knowledgeAreas ?? [], usable),
               }
             : progressRes
         );
