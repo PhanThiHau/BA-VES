@@ -41,9 +41,8 @@ export function FieldLabel({
         </span>
         {typeof count === "number" && typeof max === "number" ? (
           <span
-            className={`font-mono text-[10px] font-medium ${
-              over ? "text-red-600" : "text-slate/75"
-            }`}
+            className={`font-mono text-[10px] font-medium ${over ? "text-red-600" : "text-slate/75"
+              }`}
           >
             {count}/{max}
           </span>

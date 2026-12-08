@@ -34,7 +34,6 @@ import { authoringFieldClass, FieldError, FieldLabel } from "./AuthoringFieldChr
 import {
   firstErrorMessage,
   normalizeCodeInput,
-  SCENARIO_LIMITS,
   validateRubricFields,
   type FieldErrors,
 } from "./scenarioValidation";
@@ -241,7 +240,6 @@ export function AuthoringRubricsManager({
     }
     const errors = validateRubricFields({
       name: rubricName,
-      description: rubricDesc,
       criteria: criteriaList,
     });
     setRubricErrors(errors);
@@ -482,17 +480,9 @@ export function AuthoringRubricsManager({
 
               <form noValidate onSubmit={handleSubmitForm} className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-                  <FieldLabel
-                    label="Tên bộ Rubric"
-                    required
-                    hint={`${SCENARIO_LIMITS.rubricNameMin}–${SCENARIO_LIMITS.rubricNameMax} ký tự`}
-                    count={rubricName.length}
-                    max={SCENARIO_LIMITS.rubricNameMax}
-                  >
+                  <FieldLabel label="Tên bộ Rubric" required>
                     <input
                       required
-                      minLength={SCENARIO_LIMITS.rubricNameMin}
-                      maxLength={SCENARIO_LIMITS.rubricNameMax}
                       type="text"
                       value={rubricName}
                       onChange={(e) => {
@@ -504,14 +494,9 @@ export function AuthoringRubricsManager({
                     />
                     <FieldError message={rubricErrors.name} />
                   </FieldLabel>
-                  <FieldLabel
-                    label="Mô tả"
-                    count={rubricDesc.length}
-                    max={SCENARIO_LIMITS.rubricDescMax}
-                  >
+                  <FieldLabel label="Mô tả">
                     <textarea
                       rows={2}
-                      maxLength={SCENARIO_LIMITS.rubricDescMax}
                       value={rubricDesc}
                       onChange={(e) => {
                         setRubricDesc(e.target.value);
@@ -584,14 +569,10 @@ export function AuthoringRubricsManager({
                           <div className="grid gap-3 sm:grid-cols-3">
                             <div>
                               <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
-                                Code <span className="text-red-600">*</span>{" "}
-                                <span className="font-mono font-normal">
-                                  ({crit.code.length}/{SCENARIO_LIMITS.criterionCodeMax})
-                                </span>
+                                Code <span className="text-red-600">*</span>
                               </label>
                               <input
                                 required
-                                maxLength={SCENARIO_LIMITS.criterionCodeMax}
                                 value={crit.code}
                                 onChange={(e) => {
                                   handleCriterionChange(idx, "code", normalizeCodeInput(e.target.value));
@@ -602,17 +583,11 @@ export function AuthoringRubricsManager({
                               <FieldError message={rubricErrors[`crit_${idx}_code`]} />
                             </div>
                             <div className="sm:col-span-2">
-                              <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
-                                <span>
-                                  Tên <span className="text-red-600">*</span>
-                                </span>
-                                <span className="font-mono font-normal">
-                                  {crit.name.length}/{SCENARIO_LIMITS.criterionNameMax}
-                                </span>
+                              <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
+                                Tên <span className="text-red-600">*</span>
                               </label>
                               <input
                                 required
-                                maxLength={SCENARIO_LIMITS.criterionNameMax}
                                 value={crit.name}
                                 onChange={(e) => {
                                   handleCriterionChange(idx, "name", e.target.value);
@@ -624,17 +599,11 @@ export function AuthoringRubricsManager({
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
-                              <span>
-                                Mô tả <span className="text-red-600">*</span>
-                              </span>
-                              <span className="font-mono font-normal">
-                                {crit.description.length}/{SCENARIO_LIMITS.criterionDescMax}
-                              </span>
+                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
+                              Mô tả <span className="text-red-600">*</span>
                             </label>
                             <textarea
                               required
-                              maxLength={SCENARIO_LIMITS.criterionDescMax}
                               rows={2}
                               value={crit.description}
                               onChange={(e) => {
@@ -712,15 +681,11 @@ export function AuthoringRubricsManager({
                             </div>
                           </div>
                           <div>
-                            <label className="mb-1 flex items-baseline justify-between text-[11px] font-bold text-[#667d93]">
-                              <span>Chỉ dẫn bằng chứng</span>
-                              <span className="font-mono font-normal">
-                                {(crit.evidenceGuidance || "").length}/{SCENARIO_LIMITS.criterionGuidanceMax}
-                              </span>
+                            <label className="mb-1 block text-[11px] font-bold text-[#667d93]">
+                              Chỉ dẫn bằng chứng
                             </label>
                             <textarea
                               rows={2}
-                              maxLength={SCENARIO_LIMITS.criterionGuidanceMax}
                               value={crit.evidenceGuidance || ""}
                               onChange={(e) => {
                                 handleCriterionChange(idx, "evidenceGuidance", e.target.value);

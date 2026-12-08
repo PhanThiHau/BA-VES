@@ -22,7 +22,6 @@ import { authoringFieldClass, FieldError, FieldLabel } from "./AuthoringFieldChr
 import {
   firstErrorMessage,
   normalizeCodeInput,
-  SCENARIO_LIMITS,
   summarizeExistingCodes,
   validateBlueprintFields,
   validateBusinessRuleFields,
@@ -884,14 +883,10 @@ export function AuthoringTab({
       newAppName: newAppForm.name,
       existingScenarioCodes: summarizeExistingCodes(scenarios),
       existingAppCodesInIndustry: appsInIndustry.map((a) => a.code),
-      summary: blueprint.summary,
       businessContext: blueprint.businessContext,
       businessProblem: blueprint.businessProblem,
       businessObjectives: blueprint.businessObjectives,
       baRole: blueprint.baRole,
-      inScope: blueprint.inScope,
-      outOfScope: blueprint.outOfScope,
-      knownConstraints: blueprint.knownConstraints,
       sprints,
     });
     setBlueprintErrors(errors);
@@ -1897,13 +1892,10 @@ export function AuthoringTab({
                   <FieldLabel
                     label="Mã kịch bản"
                     required
-                    hint="3–80 ký tự: A-Z, 0-9, -, _"
-                    count={newScenForm.code.length}
-                    max={SCENARIO_LIMITS.codeMax}
+                    hint="A-Z, 0-9, -, _"
                   >
                     <input
                       required
-                      maxLength={SCENARIO_LIMITS.codeMax}
                       className={authoringFieldClass(Boolean(blueprintErrors.code), "mt-1 font-mono font-normal")}
                       value={newScenForm.code}
                       onChange={(e) => {
@@ -1914,16 +1906,9 @@ export function AuthoringTab({
                     />
                     <FieldError message={blueprintErrors.code} />
                   </FieldLabel>
-                  <FieldLabel
-                    label="Tên kịch bản"
-                    required
-                    hint="5–200 ký tự"
-                    count={newScenForm.title.length}
-                    max={SCENARIO_LIMITS.titleMax}
-                  >
+                  <FieldLabel label="Tên kịch bản" required>
                     <input
                       required
-                      maxLength={SCENARIO_LIMITS.titleMax}
                       className={authoringFieldClass(Boolean(blueprintErrors.title), "mt-1 font-normal")}
                       value={newScenForm.title}
                       onChange={(e) => {
@@ -2012,27 +1997,25 @@ export function AuthoringTab({
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <div>
                           <input
-                            maxLength={SCENARIO_LIMITS.appCodeMax}
                             className={authoringFieldClass(Boolean(blueprintErrors.newAppCode), "font-mono font-normal")}
                             value={newAppForm.code}
                             onChange={(e) => {
                               setNewAppForm({ ...newAppForm, code: normalizeCodeInput(e.target.value) });
                               clearFieldError(setBlueprintErrors, "newAppCode");
                             }}
-                            placeholder="Mã ứng dụng (2–80 ký tự), VD: WMS_NEW"
+                            placeholder="Mã ứng dụng, VD: WMS_NEW"
                           />
                           <FieldError message={blueprintErrors.newAppCode} />
                         </div>
                         <div>
                           <input
-                            maxLength={SCENARIO_LIMITS.appNameMax}
                             className={authoringFieldClass(Boolean(blueprintErrors.newAppName), "font-normal")}
                             value={newAppForm.name}
                             onChange={(e) => {
                               setNewAppForm({ ...newAppForm, name: e.target.value });
                               clearFieldError(setBlueprintErrors, "newAppName");
                             }}
-                            placeholder="Tên ứng dụng (2–200 ký tự)"
+                            placeholder="Tên ứng dụng"
                           />
                           <FieldError message={blueprintErrors.newAppName} />
                         </div>
@@ -2042,16 +2025,10 @@ export function AuthoringTab({
                 </div>
               )}
               <div className="grid gap-4 lg:grid-cols-2">
-                <FieldLabel
-                  label="Tóm tắt"
-                  hint="Tùy chọn"
-                  count={blueprint.summary.length}
-                  max={SCENARIO_LIMITS.summaryMax}
-                >
+                <FieldLabel label="Tóm tắt" hint="Tùy chọn">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={2}
-                    maxLength={SCENARIO_LIMITS.summaryMax}
                     className={authoringFieldClass(Boolean(blueprintErrors.summary), "mt-1 break-words font-normal")}
                     value={blueprint.summary}
                     onChange={(e) => {
@@ -2098,17 +2075,10 @@ export function AuthoringTab({
                   )}
                 </FieldLabel>
               </div>
-              <FieldLabel
-                label="Bối cảnh doanh nghiệp (Business Context)"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.contextMin} ký tự`}
-                count={blueprint.businessContext.length}
-                max={SCENARIO_LIMITS.contextMax}
-              >
+              <FieldLabel label="Bối cảnh doanh nghiệp (Business Context)" required>
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={4}
-                  maxLength={SCENARIO_LIMITS.contextMax}
                   className={authoringFieldClass(Boolean(blueprintErrors.businessContext), "mt-1 font-normal")}
                   value={blueprint.businessContext}
                   onChange={(e) => {
@@ -2118,17 +2088,10 @@ export function AuthoringTab({
                 />
                 <FieldError message={blueprintErrors.businessContext} />
               </FieldLabel>
-              <FieldLabel
-                label="Vấn đề nghiệp vụ (Business Problem)"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.problemMin} ký tự`}
-                count={blueprint.businessProblem.length}
-                max={SCENARIO_LIMITS.problemMax}
-              >
+              <FieldLabel label="Vấn đề nghiệp vụ (Business Problem)" required>
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={6}
-                  maxLength={SCENARIO_LIMITS.problemMax}
                   className={authoringFieldClass(Boolean(blueprintErrors.businessProblem), "mt-1 font-normal")}
                   value={blueprint.businessProblem}
                   onChange={(e) => {
@@ -2138,17 +2101,10 @@ export function AuthoringTab({
                 />
                 <FieldError message={blueprintErrors.businessProblem} />
               </FieldLabel>
-              <FieldLabel
-                label="Mục tiêu kinh doanh (Business Objectives)"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.objectivesMin} ký tự`}
-                count={blueprint.businessObjectives.length}
-                max={SCENARIO_LIMITS.objectivesMax}
-              >
+              <FieldLabel label="Mục tiêu kinh doanh (Business Objectives)" required>
                 <AutoResizeTextarea
                   disabled={readOnly}
                   rows={5}
-                  maxLength={SCENARIO_LIMITS.objectivesMax}
                   className={authoringFieldClass(Boolean(blueprintErrors.businessObjectives), "mt-1 font-normal")}
                   value={blueprint.businessObjectives}
                   onChange={(e) => {
@@ -2158,16 +2114,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={blueprintErrors.businessObjectives} />
               </FieldLabel>
-              <FieldLabel
-                label="Vai trò BA (BA Role)"
-                required
-                hint={`${SCENARIO_LIMITS.baRoleMin}–${SCENARIO_LIMITS.baRoleMax} ký tự`}
-                count={blueprint.baRole.length}
-                max={SCENARIO_LIMITS.baRoleMax}
-              >
+              <FieldLabel label="Vai trò BA (BA Role)" required>
                 <AutoResizeTextarea
                   disabled={readOnly}
-                  maxLength={SCENARIO_LIMITS.baRoleMax}
                   rows={2}
                   className={authoringFieldClass(Boolean(blueprintErrors.baRole), "mt-1 font-normal")}
                   value={blueprint.baRole}
@@ -2185,7 +2134,7 @@ export function AuthoringTab({
                       Lộ trình sprint <span className="text-red-600">*</span>
                     </h3>
                     <p className="text-[11px] text-slate">
-                      Tối thiểu 1 sprint; thời hạn 1–365 (ngày/tuần). Gắn template deliverable ngay trên từng sprint (tối đa 1000 ký tự).
+                      Tối thiểu 1 sprint; thời hạn 1–365 (ngày/tuần). Gắn template deliverable ngay trên từng sprint (tùy chọn).
                     </p>
                   </div>
                   {!readOnly && (
@@ -2309,18 +2258,12 @@ export function AuthoringTab({
                         </>
                       )}
                       <div className="mt-2">
-                        <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate">
-                          <span>
-                            Nhiệm vụ sprint <span className="text-red-600">*</span>
-                          </span>
-                          <span className="font-mono text-[10px] text-slate/75">
-                            {sprint.focus.length}/{SCENARIO_LIMITS.sprintFocusMax}
-                          </span>
-                        </div>
+                        <span className="block text-[11px] font-semibold text-slate">
+                          Nhiệm vụ sprint <span className="text-red-600">*</span>
+                        </span>
                         <AutoResizeTextarea
                           disabled={readOnly}
                           rows={3}
-                          maxLength={SCENARIO_LIMITS.sprintFocusMax}
                           className={authoringFieldClass(Boolean(blueprintErrors[`sprint_${idx}_focus`]), "mt-1 font-normal")}
                           value={sprint.focus}
                           placeholder={sprintPlaceholder(idx)}
@@ -2350,15 +2293,10 @@ export function AuthoringTab({
                 </div>
               </div>
               <div className="grid gap-4 lg:grid-cols-3">
-                <FieldLabel
-                  label="In scope"
-                  count={blueprint.inScope.length}
-                  max={SCENARIO_LIMITS.scopeMax}
-                >
+                <FieldLabel label="In scope">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    maxLength={SCENARIO_LIMITS.scopeMax}
                     className={authoringFieldClass(Boolean(blueprintErrors.inScope), "mt-1 font-normal")}
                     value={blueprint.inScope}
                     onChange={(e) => {
@@ -2368,15 +2306,10 @@ export function AuthoringTab({
                   />
                   <FieldError message={blueprintErrors.inScope} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Out of scope"
-                  count={blueprint.outOfScope.length}
-                  max={SCENARIO_LIMITS.scopeMax}
-                >
+                <FieldLabel label="Out of scope">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    maxLength={SCENARIO_LIMITS.scopeMax}
                     className={authoringFieldClass(Boolean(blueprintErrors.outOfScope), "mt-1 font-normal")}
                     value={blueprint.outOfScope}
                     onChange={(e) => {
@@ -2386,15 +2319,10 @@ export function AuthoringTab({
                   />
                   <FieldError message={blueprintErrors.outOfScope} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Constraints"
-                  count={blueprint.knownConstraints.length}
-                  max={SCENARIO_LIMITS.scopeMax}
-                >
+                <FieldLabel label="Constraints">
                   <AutoResizeTextarea
                     disabled={readOnly}
                     rows={3}
-                    maxLength={SCENARIO_LIMITS.scopeMax}
                     className={authoringFieldClass(Boolean(blueprintErrors.knownConstraints), "mt-1 font-normal")}
                     value={blueprint.knownConstraints}
                     onChange={(e) => {
@@ -2747,15 +2675,9 @@ export function AuthoringTab({
             </div>
             <form noValidate onSubmit={handleSavePersona} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <FieldLabel
-                  label="Tên"
-                  required
-                  count={personaForm.name.length}
-                  max={SCENARIO_LIMITS.personaNameMax}
-                >
+                <FieldLabel label="Tên" required>
                   <input
                     required
-                    maxLength={SCENARIO_LIMITS.personaNameMax}
                     placeholder="VD: Trần Quốc Bảo"
                     className={authoringFieldClass(Boolean(personaErrors.name), "mt-1 font-normal")}
                     value={personaForm.name}
@@ -2766,15 +2688,9 @@ export function AuthoringTab({
                   />
                   <FieldError message={personaErrors.name} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Chức vụ / role"
-                  required
-                  count={personaForm.role.length}
-                  max={SCENARIO_LIMITS.personaRoleMax}
-                >
+                <FieldLabel label="Chức vụ / role" required>
                   <input
                     required
-                    maxLength={SCENARIO_LIMITS.personaRoleMax}
                     placeholder="VD: Store Operations Manager"
                     className={authoringFieldClass(Boolean(personaErrors.role), "mt-1 font-normal")}
                     value={personaForm.role}
@@ -2786,14 +2702,9 @@ export function AuthoringTab({
                   <FieldError message={personaErrors.role} />
                 </FieldLabel>
               </div>
-              <FieldLabel
-                label="Mục tiêu (Goals)"
-                count={personaForm.businessGoal.length}
-                max={SCENARIO_LIMITS.personaLongTextMax}
-              >
+              <FieldLabel label="Mục tiêu (Goals)">
                 <AutoResizeTextarea
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="VD: Xử lý mỗi lượt đổi trả dưới 3 phút, không ùn quầy"
                   className={authoringFieldClass(Boolean(personaErrors.businessGoal), "mt-1 font-normal")}
                   value={personaForm.businessGoal}
@@ -2804,14 +2715,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={personaErrors.businessGoal} />
               </FieldLabel>
-              <FieldLabel
-                label="Trách nhiệm / quyền hạn (Responsibilities)"
-                count={personaForm.authority.length}
-                max={SCENARIO_LIMITS.personaLongTextMax}
-              >
+              <FieldLabel label="Trách nhiệm / quyền hạn (Responsibilities)">
                 <AutoResizeTextarea
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Phạm vi quyết định, quyền duyệt, báo cáo cho ai…"
                   className={authoringFieldClass(Boolean(personaErrors.authority), "mt-1 font-normal")}
                   value={personaForm.authority}
@@ -2822,14 +2728,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={personaErrors.authority} />
               </FieldLabel>
-              <FieldLabel
-                label="Pain points / ranh giới kiến thức"
-                count={personaForm.knowledgeBoundary.length}
-                max={SCENARIO_LIMITS.personaLongTextMax}
-              >
+              <FieldLabel label="Pain points / ranh giới kiến thức">
                 <AutoResizeTextarea
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Khó khăn, giới hạn hiểu biết, điều không muốn bàn…"
                   className={authoringFieldClass(Boolean(personaErrors.knowledgeBoundary), "mt-1 font-normal")}
                   value={personaForm.knowledgeBoundary}
@@ -2840,14 +2741,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={personaErrors.knowledgeBoundary} />
               </FieldLabel>
-              <FieldLabel
-                label="Thông tin ẩn / business concerns"
-                count={personaForm.hiddenInformation.length}
-                max={SCENARIO_LIMITS.personaLongTextMax}
-              >
+              <FieldLabel label="Thông tin ẩn / business concerns">
                 <AutoResizeTextarea
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Chỉ tiết lộ khi learner hỏi đúng trọng tâm…"
                   className={authoringFieldClass(Boolean(personaErrors.hiddenInformation), "mt-1 font-normal")}
                   value={personaForm.hiddenInformation}
@@ -2858,14 +2754,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={personaErrors.hiddenInformation} />
               </FieldLabel>
-              <FieldLabel
-                label="Lập trường xung đột / bias"
-                count={personaForm.conflictingStance.length}
-                max={SCENARIO_LIMITS.personaLongTextMax}
-              >
+              <FieldLabel label="Lập trường xung đột / bias">
                 <AutoResizeTextarea
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.personaLongTextMax}
                   placeholder="Ưu tiên KPI bộ phận, xung đột với stakeholder khác…"
                   className={authoringFieldClass(Boolean(personaErrors.conflictingStance), "mt-1 font-normal")}
                   value={personaForm.conflictingStance}
@@ -2877,13 +2768,8 @@ export function AuthoringTab({
                 <FieldError message={personaErrors.conflictingStance} />
               </FieldLabel>
               <div className="grid grid-cols-2 gap-3">
-                <FieldLabel
-                  label="Communication style"
-                  count={personaForm.communicationStyle.length}
-                  max={SCENARIO_LIMITS.personaCommStyleMax}
-                >
+                <FieldLabel label="Communication style">
                   <input
-                    maxLength={SCENARIO_LIMITS.personaCommStyleMax}
                     placeholder="VD: Thẳng, ngắn, thích số liệu"
                     className={authoringFieldClass(Boolean(personaErrors.communicationStyle), "mt-1 font-normal")}
                     value={personaForm.communicationStyle}
@@ -2894,13 +2780,8 @@ export function AuthoringTab({
                   />
                   <FieldError message={personaErrors.communicationStyle} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Personality"
-                  count={personaForm.personality.length}
-                  max={SCENARIO_LIMITS.personaLongTextMax}
-                >
+                <FieldLabel label="Personality">
                   <input
-                    maxLength={SCENARIO_LIMITS.personaLongTextMax}
                     placeholder="VD: Thực dụng, dễ mất kiên nhẫn"
                     className={authoringFieldClass(Boolean(personaErrors.personality), "mt-1 font-normal")}
                     value={personaForm.personality}
@@ -2938,14 +2819,8 @@ export function AuthoringTab({
               </button>
             </div>
             <form noValidate onSubmit={handleCreateKnowledge} className="space-y-3">
-              <FieldLabel
-                label="Mã knowledge"
-                hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _"
-                count={newKnoForm.code.length}
-                max={SCENARIO_LIMITS.itemCodeMax}
-              >
+              <FieldLabel label="Mã knowledge" hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _">
                 <input
-                  maxLength={SCENARIO_LIMITS.itemCodeMax}
                   placeholder="VD: K-BORIS-01"
                   className={authoringFieldClass(Boolean(knowledgeErrors.code), "mt-1 font-mono font-normal")}
                   value={newKnoForm.code}
@@ -2956,16 +2831,9 @@ export function AuthoringTab({
                 />
                 <FieldError message={knowledgeErrors.code} />
               </FieldLabel>
-              <FieldLabel
-                label="Tiêu đề knowledge"
-                required
-                hint="3–200 ký tự"
-                count={newKnoForm.title.length}
-                max={SCENARIO_LIMITS.itemTitleMax}
-              >
+              <FieldLabel label="Tiêu đề knowledge" required>
                 <input
                   required
-                  maxLength={SCENARIO_LIMITS.itemTitleMax}
                   placeholder="VD: Cơ chế khấu trừ khuyến mãi theo tầng"
                   className={authoringFieldClass(Boolean(knowledgeErrors.title), "mt-1 font-normal")}
                   value={newKnoForm.title}
@@ -2976,17 +2844,10 @@ export function AuthoringTab({
                 />
                 <FieldError message={knowledgeErrors.title} />
               </FieldLabel>
-              <FieldLabel
-                label="Nội dung kiến thức"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.knowledgeContentMin} ký tự`}
-                count={newKnoForm.content.length}
-                max={SCENARIO_LIMITS.knowledgeContentMax}
-              >
+              <FieldLabel label="Nội dung kiến thức" required>
                 <AutoResizeTextarea
                   required
                   rows={3}
-                  maxLength={SCENARIO_LIMITS.knowledgeContentMax}
                   placeholder="Mô tả chi tiết quy trình, dữ liệu hoặc quy tắc thực tế..."
                   className={authoringFieldClass(Boolean(knowledgeErrors.content), "mt-1 font-normal")}
                   value={newKnoForm.content}
@@ -3134,14 +2995,8 @@ export function AuthoringTab({
                 </button>
               </div>
               <form noValidate onSubmit={handleCreateRule} className="space-y-3">
-                <FieldLabel
-                  label="Mã rule"
-                  hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _"
-                  count={newRuleForm.code.length}
-                  max={SCENARIO_LIMITS.itemCodeMax}
-                >
+                <FieldLabel label="Mã rule" hint="Tùy chọn (tự sinh nếu trống); A-Z, 0-9, -, _">
                   <input
-                    maxLength={SCENARIO_LIMITS.itemCodeMax}
                     placeholder="VD: BR-BORIS-01"
                     className={authoringFieldClass(Boolean(ruleErrors.code), "mt-1 font-mono font-normal")}
                     value={newRuleForm.code}
@@ -3152,16 +3007,9 @@ export function AuthoringTab({
                   />
                   <FieldError message={ruleErrors.code} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Tiêu đề rule"
-                  required
-                  hint="3–200 ký tự"
-                  count={newRuleForm.title.length}
-                  max={SCENARIO_LIMITS.itemTitleMax}
-                >
+                <FieldLabel label="Tiêu đề rule" required>
                   <input
                     required
-                    maxLength={SCENARIO_LIMITS.itemTitleMax}
                     placeholder="VD: Ngưỡng hoàn tiền tự động dưới 1 triệu"
                     className={authoringFieldClass(Boolean(ruleErrors.title), "mt-1 font-normal")}
                     value={newRuleForm.title}
@@ -3172,17 +3020,10 @@ export function AuthoringTab({
                   />
                   <FieldError message={ruleErrors.title} />
                 </FieldLabel>
-                <FieldLabel
-                  label="Mô tả rule"
-                  required
-                  hint={`Tối thiểu ${SCENARIO_LIMITS.ruleDescMin} ký tự`}
-                  count={newRuleForm.description.length}
-                  max={SCENARIO_LIMITS.ruleDescMax}
-                >
+                <FieldLabel label="Mô tả rule" required>
                   <AutoResizeTextarea
                     required
                     rows={3}
-                    maxLength={SCENARIO_LIMITS.ruleDescMax}
                     placeholder="Mô tả chi tiết rule (học viên phải phát hiện qua phỏng vấn)"
                     className={authoringFieldClass(Boolean(ruleErrors.description), "mt-1 font-normal")}
                     value={newRuleForm.description}
@@ -3243,16 +3084,9 @@ export function AuthoringTab({
               </button>
             </div>
             <form noValidate onSubmit={handleCreateEvent} className="space-y-3">
-              <FieldLabel
-                label="Tiêu đề biến cố"
-                required
-                hint="3–200 ký tự"
-                count={newEventForm.title.length}
-                max={SCENARIO_LIMITS.itemTitleMax}
-              >
+              <FieldLabel label="Tiêu đề biến cố" required>
                 <input
                   required
-                  maxLength={SCENARIO_LIMITS.itemTitleMax}
                   placeholder="VD: Chiến dịch Mega Sale 11.11 làm đơn trả tăng gấp 3,5 lần"
                   className={authoringFieldClass(Boolean(eventErrors.title), "mt-1 font-normal")}
                   value={newEventForm.title}
@@ -3287,17 +3121,10 @@ export function AuthoringTab({
                 </span>
                 <FieldError message={eventErrors.afterSprintNo} />
               </FieldLabel>
-              <FieldLabel
-                label="Mô tả biến cố"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.eventDescMin} ký tự`}
-                count={newEventForm.description.length}
-                max={SCENARIO_LIMITS.eventDescMax}
-              >
+              <FieldLabel label="Mô tả biến cố" required>
                 <AutoResizeTextarea
                   required
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.eventDescMax}
                   placeholder="Bối cảnh phát sinh biến cố giữa dự án..."
                   className={authoringFieldClass(Boolean(eventErrors.description), "mt-1 font-normal")}
                   value={newEventForm.description}
@@ -3308,17 +3135,10 @@ export function AuthoringTab({
                 />
                 <FieldError message={eventErrors.description} />
               </FieldLabel>
-              <FieldLabel
-                label="Nội dung sự kiện / Injected fact"
-                required
-                hint={`Tối thiểu ${SCENARIO_LIMITS.eventContentMin} ký tự`}
-                count={newEventForm.injectedFact.length}
-                max={SCENARIO_LIMITS.eventContentMax}
-              >
+              <FieldLabel label="Nội dung sự kiện / Injected fact" required>
                 <AutoResizeTextarea
                   required
                   rows={2}
-                  maxLength={SCENARIO_LIMITS.eventContentMax}
                   placeholder="Dữ kiện mới và yêu cầu thay đổi tiêm vào mô phỏng..."
                   className={authoringFieldClass(Boolean(eventErrors.injectedFact), "mt-1 font-normal")}
                   value={newEventForm.injectedFact}

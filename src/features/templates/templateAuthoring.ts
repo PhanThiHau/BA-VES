@@ -117,14 +117,12 @@ export function templateToDraft(template: ArtifactTemplateDto, cloneCode?: strin
 export function validateTemplateDraft(draft: TemplateDraft, creating: boolean, templates: ArtifactTemplateDto[]) {
   const code = draft.code.trim().toUpperCase();
   if (creating) {
-    if (code.length < 2 || code.length > 60 || !CODE_PATTERN.test(code)) {
-      return 'Mã mẫu cần 2–60 ký tự gồm chữ không dấu (A-Z), số, "-" hoặc "_".';
+    if (!code || !CODE_PATTERN.test(code)) {
+      return 'Mã mẫu không được trống và chỉ gồm chữ không dấu (A-Z), số, "-" hoặc "_".';
     }
     if (templates.some((item) => templateCode(item) === code)) return `Mã mẫu ${code} đã được sử dụng.`;
   }
-  const name = draft.name.trim();
-  if (name.length < 3 || name.length > 200) return "Tên mẫu phải từ 3 đến 200 ký tự.";
-  if (draft.description.trim().length > 1000) return "Mô tả mẫu tối đa 1000 ký tự.";
+  if (!draft.name.trim()) return "Tên mẫu không được để trống.";
   if (!draft.scaffold && !draft.sample && !draft.sections.length) return "Hãy soạn khung tài liệu, bài mẫu hoặc thêm một đề mục.";
   if (draft.scaffold.length > 250_000 || draft.sample.length > 250_000) {
     return "Nội dung khung tài liệu hoặc bài mẫu quá dài. Hãy rút gọn nội dung hoặc kích thước hình.";
@@ -134,11 +132,11 @@ export function validateTemplateDraft(draft: TemplateDraft, creating: boolean, t
   if (draft.checklist.some((item) => !item.title.trim())) return "Hãy nhập tiêu đề cho từng mục checklist.";
   const keys = draft.sections.map((item) => item.sectionKey.trim().toUpperCase());
   if (
-    keys.some((key) => !key || key.length > 80 || !CODE_PATTERN.test(key)) ||
+    keys.some((key) => !key || !CODE_PATTERN.test(key)) ||
     new Set(keys).size !== keys.length ||
-    draft.sections.some((item) => !item.title.trim() || item.title.trim().length > 200)
+    draft.sections.some((item) => !item.title.trim())
   ) {
-    return "Mỗi đề mục cần tiêu đề (1–200 ký tự) và một mã riêng hợp lệ (1–80 ký tự: A-Z, 0-9, -, _).";
+    return "Mỗi đề mục cần tiêu đề và một mã riêng hợp lệ (chữ không dấu, số, -, _).";
   }
   return null;
 }

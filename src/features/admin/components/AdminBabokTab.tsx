@@ -364,12 +364,9 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
               <FieldLabel
                 label="Mã tác vụ"
                 required
-                hint="2–80 ký tự (VD: BAPM-3.3)"
-                count={editor.form.code.length}
-                max={80}
+                hint="VD: BAPM-3.3"
               >
                 <input
-                  maxLength={80}
                   value={editor.form.code}
                   onChange={(e) => {
                     setEditor({ ...editor, form: { ...editor.form, code: normalizeCodeInput(e.target.value) } });
@@ -380,15 +377,8 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                 />
                 <FieldError message={formErrors.code} />
               </FieldLabel>
-              <FieldLabel
-                label="Tên tác vụ"
-                required
-                hint="3–200 ký tự"
-                count={editor.form.name.length}
-                max={200}
-              >
+              <FieldLabel label="Tên tác vụ" required>
                 <input
-                  maxLength={200}
                   value={editor.form.name}
                   onChange={(e) => {
                     setEditor({ ...editor, form: { ...editor.form, name: e.target.value } });
@@ -398,10 +388,9 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                 />
                 <FieldError message={formErrors.name} />
               </FieldLabel>
-              <FieldLabel label="Mục đích" count={editor.form.purpose.length} max={2000}>
+              <FieldLabel label="Mục đích">
                 <textarea
                   rows={2}
-                  maxLength={2000}
                   value={editor.form.purpose}
                   onChange={(e) => {
                     setEditor({ ...editor, form: { ...editor.form, purpose: e.target.value } });
@@ -411,10 +400,9 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                 />
                 <FieldError message={formErrors.purpose} />
               </FieldLabel>
-              <FieldLabel label="Mô tả" count={editor.form.description.length} max={4000}>
+              <FieldLabel label="Mô tả">
                 <textarea
                   rows={3}
-                  maxLength={4000}
                   value={editor.form.description}
                   onChange={(e) => {
                     setEditor({ ...editor, form: { ...editor.form, description: e.target.value } });
@@ -425,9 +413,8 @@ export function AdminBabokTab({ onChanged }: { onChanged?: () => void }) {
                 <FieldError message={formErrors.description} />
               </FieldLabel>
               <div className="grid grid-cols-2 gap-3">
-                <FieldLabel label="Phiên bản" required count={editor.form.babokVersion.length} max={50}>
+                <FieldLabel label="Phiên bản" required>
                   <input
-                    maxLength={50}
                     value={editor.form.babokVersion}
                     onChange={(e) => {
                       setEditor({ ...editor, form: { ...editor.form, babokVersion: e.target.value } });

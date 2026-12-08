@@ -271,7 +271,6 @@ export function CohortAssignmentTab({
     e.preventDefault();
     const errors = validateAssignmentFields({
       title: assignForm.title,
-      instructions: assignForm.instructions,
       attemptLimit: assignForm.attemptLimit,
       deadlineDate: assignForm.deadlineDate,
       requireDeadline: true,
@@ -388,7 +387,6 @@ export function CohortAssignmentTab({
     if (!editingAssignment) return;
     const errors = validateAssignmentFields({
       title: editAssignForm.title,
-      instructions: editAssignForm.instructions,
       attemptLimit: editAssignForm.attemptLimit,
       deadlineDate: editAssignForm.deadlineDate,
       requireDeadline: false,
@@ -470,7 +468,6 @@ export function CohortAssignmentTab({
     const errors = validateCohortFields({
       code: cohortForm.code,
       name: cohortForm.name,
-      description: cohortForm.description,
       startDate: cohortForm.startDate,
       endDate: cohortForm.endDate,
       existingCodes: localCohorts.map((c) => c.code),
@@ -564,7 +561,6 @@ export function CohortAssignmentTab({
     const errors = validateCohortFields({
       code: editCohortForm.code,
       name: editCohortForm.name,
-      description: editCohortForm.description,
       startDate: editCohortForm.startDate,
       endDate: editCohortForm.endDate,
       existingCodes: localCohorts.filter((c) => c.id !== editingCohort.id).map((c) => c.code),
@@ -828,14 +824,9 @@ export function CohortAssignmentTab({
               <FieldLabel
                 label="Tên bài tập"
                 required
-                hint="3–200 ký tự"
-                count={assignForm.title.length}
-                max={200}
               >
                 <input
                   required
-                  minLength={3}
-                  maxLength={200}
                   placeholder="VD: Bài tập số 1: Phỏng vấn tìm hiểu quy trình kho"
                   value={assignForm.title}
                   onChange={(e) => {
@@ -894,14 +885,9 @@ export function CohortAssignmentTab({
                 </div>
               </div>
 
-              <FieldLabel
-                label="Hướng dẫn làm bài"
-                count={assignForm.instructions.length}
-                max={4000}
-              >
+              <FieldLabel label="Hướng dẫn làm bài">
                 <textarea
                   rows={3}
-                  maxLength={4000}
                   placeholder="Yêu cầu nộp gì, phạm vi phỏng vấn, tiêu chí chấm..."
                   value={assignForm.instructions}
                   onChange={(e) => {
@@ -1020,17 +1006,9 @@ export function CohortAssignmentTab({
               </button>
             </div>
             <form noValidate onSubmit={(e) => void handleSaveEditAssignment(e)} className="mt-4 space-y-3">
-              <FieldLabel
-                label="Tên bài tập"
-                required
-                hint="3–200 ký tự"
-                count={editAssignForm.title.length}
-                max={200}
-              >
+              <FieldLabel label="Tên bài tập" required>
                 <input
                   required
-                  minLength={3}
-                  maxLength={200}
                   value={editAssignForm.title}
                   onChange={(e) => {
                     setEditAssignForm({ ...editAssignForm, title: e.target.value });
@@ -1040,14 +1018,9 @@ export function CohortAssignmentTab({
                 />
                 <FieldError message={editAssignErrors.title} />
               </FieldLabel>
-              <FieldLabel
-                label="Hướng dẫn"
-                count={editAssignForm.instructions.length}
-                max={4000}
-              >
+              <FieldLabel label="Hướng dẫn">
                 <textarea
                   rows={3}
-                  maxLength={4000}
                   value={editAssignForm.instructions}
                   onChange={(e) => {
                     setEditAssignForm({ ...editAssignForm, instructions: e.target.value });
@@ -1198,14 +1171,11 @@ export function CohortAssignmentTab({
                 <FieldLabel
                   label="Mã mời lớp"
                   required
-                  hint="2–80 ký tự: A-Z, 0-9, -, _"
-                  count={cohortForm.code.length}
-                  max={80}
+                  hint="Chữ in hoa A-Z, 0-9, -, _"
                 >
                   <div className="mt-1 flex gap-2">
                     <input
                       required
-                      maxLength={80}
                       placeholder="VD: BA-OMNI-A"
                       value={cohortForm.code}
                       onChange={(e) => {
@@ -1232,16 +1202,9 @@ export function CohortAssignmentTab({
                   </p>
                 </FieldLabel>
 
-                <FieldLabel
-                  label="Tên lớp học"
-                  required
-                  hint="3–200 ký tự"
-                  count={cohortForm.name.length}
-                  max={200}
-                >
+                <FieldLabel label="Tên lớp học" required>
                   <input
                     required
-                    maxLength={200}
                     placeholder="VD: Lớp Phân tích Nghiệp vụ Bán lẻ Đa kênh"
                     value={cohortForm.name}
                     onChange={(e) => {
@@ -1253,14 +1216,9 @@ export function CohortAssignmentTab({
                   <FieldError message={cohortErrors.name} />
                 </FieldLabel>
 
-                <FieldLabel
-                  label="Mô tả lớp học"
-                  count={cohortForm.description.length}
-                  max={2000}
-                >
+                <FieldLabel label="Mô tả lớp học">
                   <textarea
                     rows={2}
-                    maxLength={2000}
                     placeholder="Mô tả mục tiêu đào tạo của lớp..."
                     value={cohortForm.description}
                     onChange={(e) => {
@@ -1343,13 +1301,10 @@ export function CohortAssignmentTab({
               <FieldLabel
                 label="Mã lớp"
                 required
-                hint="2–80 ký tự: A-Z, 0-9, -, _"
-                count={editCohortForm.code.length}
-                max={80}
+                hint="Chữ in hoa A-Z, 0-9, -, _"
               >
                 <input
                   required
-                  maxLength={80}
                   value={editCohortForm.code}
                   onChange={(e) => {
                     setEditCohortForm({ ...editCohortForm, code: normalizeCodeInput(e.target.value) });
@@ -1360,16 +1315,9 @@ export function CohortAssignmentTab({
                 <FieldError message={editCohortErrors.code} />
               </FieldLabel>
 
-              <FieldLabel
-                label="Tên lớp học"
-                required
-                hint="3–200 ký tự"
-                count={editCohortForm.name.length}
-                max={200}
-              >
+              <FieldLabel label="Tên lớp học" required>
                 <input
                   required
-                  maxLength={200}
                   value={editCohortForm.name}
                   onChange={(e) => {
                     setEditCohortForm({ ...editCohortForm, name: e.target.value });
@@ -1380,14 +1328,9 @@ export function CohortAssignmentTab({
                 <FieldError message={editCohortErrors.name} />
               </FieldLabel>
 
-              <FieldLabel
-                label="Mô tả lớp học"
-                count={editCohortForm.description.length}
-                max={2000}
-              >
+              <FieldLabel label="Mô tả lớp học">
                 <textarea
                   rows={2}
-                  maxLength={2000}
                   value={editCohortForm.description}
                   onChange={(e) => {
                     setEditCohortForm({ ...editCohortForm, description: e.target.value });

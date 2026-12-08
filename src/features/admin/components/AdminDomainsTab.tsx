@@ -100,7 +100,6 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
     const errors = validateCatalogFields({
       code: industryEditor.form.code,
       name: industryEditor.form.name,
-      description: industryEditor.form.description,
       displayOrder: industryEditor.form.displayOrder,
       existingCodes: industries.filter((i) => i.id !== industryEditor.id).map((i) => i.code),
       isApplication: false,
@@ -157,7 +156,6 @@ export function AdminDomainsTab({ onChanged }: { onChanged?: () => void }) {
     const errors = validateCatalogFields({
       code: applicationEditor.form.code,
       name: applicationEditor.form.name,
-      description: applicationEditor.form.description,
       displayOrder: applicationEditor.form.displayOrder,
       existingCodes: appsInSameIndustry.map((a) => a.code),
       isApplication: true,
@@ -449,12 +447,9 @@ function CatalogFields({
       <FieldLabel
         label="Mã"
         required
-        hint="2–80 ký tự: A-Z, 0-9, -, _"
-        count={form.code.length}
-        max={80}
+        hint="Chữ in hoa A-Z, 0-9, -, _"
       >
         <input
-          maxLength={80}
           value={form.code}
           onChange={(e) => {
             onChange({ ...form, code: normalizeCodeInput(e.target.value) });
@@ -465,9 +460,8 @@ function CatalogFields({
         />
         <FieldError message={errors.code} />
       </FieldLabel>
-      <FieldLabel label="Tên" required hint="2–200 ký tự" count={form.name.length} max={200}>
+      <FieldLabel label="Tên" required>
         <input
-          maxLength={200}
           value={form.name}
           onChange={(e) => {
             onChange({ ...form, name: e.target.value });
@@ -478,9 +472,8 @@ function CatalogFields({
         />
         <FieldError message={errors.name} />
       </FieldLabel>
-      <FieldLabel label="Mô tả" count={form.description.length} max={1000}>
+      <FieldLabel label="Mô tả">
         <textarea
-          maxLength={1000}
           value={form.description}
           onChange={(e) => {
             onChange({ ...form, description: e.target.value });
