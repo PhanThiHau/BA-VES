@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect } from "react";
 import {
   Edit3,
   Plus,
@@ -18,7 +18,6 @@ import {
   navigateToPath,
   portalTabPath,
 } from "../../constants/routes";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { resolveAvatarUrl, userService, USERS_PAGE_SIZE } from "../../services/userService";
 import type { UserProfile } from "../../services/authService";
@@ -348,46 +347,6 @@ export function AdminPage() {
     }
   };
 
-  const tabHeaders: Record<AdminTabId, { title: string; description?: string; actions?: ReactNode }> = {
-    overview: {
-      title: "Tổng quan hệ thống",
-      description: "Sức khỏe nền tảng, catalog và ưu tiên vận hành.",
-      actions: (
-        <Button
-          variant="secondary"
-          onClick={() => void handleRefreshAll()}
-          className="gap-1.5 border-navy/20 bg-white text-xs font-semibold text-navy"
-        >
-          <RefreshCw size={14} className={isRefreshing || isLoadingUsers ? "animate-spin" : ""} />
-          Làm mới
-        </Button>
-      ),
-    },
-    authoring: {
-      title: "Kịch bản hệ thống",
-      description:
-        "Soạn kịch bản toàn hệ thống. Sau Expert duyệt sẽ xuất bản lên Scenario Library.",
-    },
-    users: {
-      title: "Tài khoản & phân quyền",
-      description: "RBAC, khóa/mở tài khoản và vai trò hệ thống.",
-    },
-    domains: {
-      title: "Lĩnh vực & ứng dụng",
-      description: "Ngành, ứng dụng và kịch bản trong catalog.",
-    },
-    babok: {
-      title: "Khung chuẩn BABOK",
-      description: "Vùng tri thức và tác vụ đánh giá năng lực.",
-    },
-    payments: {
-      title: "Thanh toán",
-      description: "Doanh thu và các đơn học viên mua gói.",
-    },
-  };
-
-  const currentHeader = tabHeaders[currentTab];
-
   return (
     <>
       {toast && (
@@ -412,13 +371,6 @@ export function AdminPage() {
           </button>
         </div>
       )}
-
-      <PageHeader
-        eyebrow="Quản trị"
-        title={currentHeader.title}
-        description={currentHeader.description}
-        actions={currentHeader.actions}
-      />
 
       {currentTab === "overview" && (
         <AdminOverviewTab

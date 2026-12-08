@@ -1,7 +1,6 @@
-import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { isRunningInElectron } from "../../constants/desktopRelease";
-import { hashQueryParam } from "../../constants/routes";
 import { useApp } from "../../contexts/AppContext";
 import { authService } from "../../services/authService";
 import type { RouteKey } from "../../types/models";
@@ -10,33 +9,9 @@ import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
-type WebPortalRoleKey = "instructor" | "expert";
-
-const WEB_PORTAL_ROLES: { key: WebPortalRoleKey; label: string; subtitle: string }[] = [
-  {
-    key: "instructor",
-    label: "Giảng viên",
-    subtitle: "Cổng Giảng viên — soạn kịch bản, quản lý lớp & theo dõi năng lực",
-  },
-  {
-    key: "expert",
-    label: "Chuyên gia BA",
-    subtitle: "Cổng Chuyên gia BA — thẩm định kịch bản, chấm bài & cố vấn 1-on-1",
-  },
-];
-
-function readInitialWebRole(): WebPortalRoleKey | null {
-  const raw = hashQueryParam("role")?.trim().toLowerCase();
-  if (raw === "instructor" || raw === "expert") return raw;
-  return null;
-}
-
 export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const inElectron = isRunningInElectron();
   const { setRole, setSelectedDomainId, setUser } = useApp();
-  const [selectedWebRole, setSelectedWebRole] = useState<WebPortalRoleKey | null>(() =>
-    readInitialWebRole()
-  );
   const [accountName, setAccountName] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
@@ -103,32 +78,8 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
         <p className="mt-1 text-xs text-slate">
           {inElectron
             ? "Truy cập không gian thực hành mô phỏng doanh nghiệp trên BA-VES Desktop"
-            : WEB_PORTAL_ROLES.find((r) => r.key === selectedWebRole)?.subtitle ||
-              "Cổng Web dành cho Giảng viên & Chuyên gia BA"}
+            : "Cổng Web dành cho Giảng viên & Chuyên gia BA"}
         </p>
-        {!inElectron && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            {WEB_PORTAL_ROLES.map((item) => {
-              const active = selectedWebRole === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setSelectedWebRole(active ? null : item.key)}
-                  className={classNames(
-                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition-colors cursor-pointer",
-                    active
-                      ? "border-navy bg-navy text-white shadow-xs"
-                      : "border-navy/15 bg-mist/40 text-navy hover:border-navy/40"
-                  )}
-                >
-                  <ShieldCheck size={11} className={active ? "text-brass" : "text-brass"} />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {apiError && (

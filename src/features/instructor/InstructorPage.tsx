@@ -1,7 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
-import { Plus, Users } from "lucide-react";
-import { PageHeader } from "../../components/common/PageHeader";
-import { Button } from "../../components/ui/Button";
+import { useState, useEffect } from "react";
 import { useApp } from "../../contexts/AppContext";
 import {
   getPortalTabFromLocation,
@@ -430,62 +427,8 @@ export function InstructorPage() {
     setCohorts((prev) => [...prev, newCohort]);
   };
 
-  const tabHeaders: Record<
-    TabId,
-    { title: string; description?: string; actions?: ReactNode }
-  > = {
-    overview: {
-      title: "Tổng quan",
-      description: "Điều hành lớp, kịch bản mô phỏng và hàng đợi chấm.",
-      actions: (
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => setActiveTab("authoring")}
-            className="gap-1.5 border-navy/20 bg-white text-xs font-semibold text-navy"
-          >
-            <Plus size={15} /> Kịch bản mô phỏng
-          </Button>
-          <Button onClick={() => setActiveTab("cohorts")} className="gap-1.5 text-xs font-semibold text-white">
-            <Users size={15} /> Giao bài
-          </Button>
-        </div>
-      ),
-    },
-    authoring: {
-      title: "Kịch bản mô phỏng",
-      description: "Danh sách kịch bản và tạo kịch bản mới.",
-      actions: (
-        <Button onClick={() => setActiveTab("cohorts")} className="gap-1.5 text-xs font-semibold">
-          <Users size={15} /> Giao bài
-        </Button>
-      ),
-    },
-    cohorts: {
-      title: "Lớp học",
-      description: "Quản lý lớp và giao bài tập.",
-    },
-    analytics: {
-      title: "Bảng điểm",
-      description: "Thống kê năng lực theo lớp.",
-    },
-  };
-
-  const currentHeader = tabHeaders[activeTab];
-
-  const hidePageHeader = activeTab === "cohorts";
-
   return (
     <>
-      {hidePageHeader ? null : (
-        <PageHeader
-          eyebrow="Giảng viên"
-          title={currentHeader.title}
-          description={currentHeader.description}
-          actions={currentHeader.actions}
-        />
-      )}
-
       {activeTab === "overview" && (
         <OverviewTab
           scenarios={scenarios}

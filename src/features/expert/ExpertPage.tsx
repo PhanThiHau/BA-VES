@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect } from "react";
 import {
   CalendarCheck2,
   CheckCircle2,
@@ -17,7 +17,6 @@ import {
   navigateToPath,
   portalTabPath,
 } from "../../constants/routes";
-import { PageHeader } from "../../components/common/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { assessmentService, type ReviewRequestDto } from "../../services/assessmentService";
 import {
@@ -284,82 +283,16 @@ export function ExpertPage() {
   ).length;
   const activeBookingsCount = bookings.filter((b) => isActiveBookingStatus(b.status)).length;
 
-  const tabHeaders: Record<ExpertTabId, { title: string; description?: string; actions?: ReactNode }> = {
-    overview: {
-      title: "Tổng quan",
-      description: "Xem việc cần làm: duyệt kịch bản, chấm hồ sơ và lịch hẹn.",
-      actions: (
-        <Button
-          variant="secondary"
-          onClick={() => void refreshAll()}
-          className="gap-1.5 border-navy/20 bg-white text-xs font-semibold text-navy"
-        >
-          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
-          Làm mới
-        </Button>
-      ),
-    },
-    approvals: {
-      title: "Duyệt kịch bản",
-      description: "Xử lý hàng đợi chờ duyệt và xem lại các kịch bản bạn đã duyệt/từ chối.",
-    },
-    reviews: {
-      title: "Chấm hồ sơ",
-      description: "Chấm điểm và góp ý bài nộp của học viên.",
-      actions: (
-        <Button
-          variant="secondary"
-          onClick={() => void loadReviews()}
-          className="gap-1.5 border-navy/20 bg-white text-xs font-semibold text-navy"
-        >
-          <RefreshCw size={14} className={loadingReviews ? "animate-spin" : ""} />
-          Làm mới
-        </Button>
-      ),
-    },
-    bookings: {
-      title: "Lịch hẹn",
-      description: undefined,
-      actions: (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (bookingSubTab === "inbox") void loadBookings();
-          }}
-          className="gap-1.5 border-navy/20 bg-white text-xs font-semibold text-navy h-8 px-3"
-        >
-          <RefreshCw size={13} className={loadingBookings ? "animate-spin" : ""} />
-          Làm mới
-        </Button>
-      ),
-    },
-    rubrics: {
-      title: "Tiêu chí chấm",
-      description: undefined,
-    },
-  };
-
-  const header = tabHeaders[activeTab];
-
   return (
     <div
       className={`flex h-full min-h-0 w-full flex-1 flex-col ${
         activeTab === "bookings"
-          ? "gap-1.5 overflow-hidden"
+          ? "gap-2 overflow-hidden"
           : activeTab === "rubrics"
-            ? "gap-1.5 overflow-auto"
+            ? "gap-2 overflow-auto"
             : "gap-3 overflow-auto"
       }`}
     >
-      <div className="shrink-0">
-        <PageHeader
-          eyebrow="Chuyên gia"
-          title={header.title}
-          description={header.description}
-          actions={header.actions}
-        />
-      </div>
-
       {activeTab === "overview" && (
         <ExpertOverviewTab
           pendingReviews={pendingReviewsCount}
@@ -389,20 +322,30 @@ export function ExpertPage() {
                 className="w-full rounded-xl border border-navy/15 bg-offwhite/50 py-2 pl-9 pr-3 text-xs font-medium text-navy focus:border-brass focus:bg-white focus:outline-none focus:ring-2 focus:ring-brass/20"
               />
             </div>
-            <div className="flex rounded-xl border border-navy/15 bg-offwhite p-1">
-              {(["ALL", "PENDING", "REVIEWED"] as const).map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => setReviewFilter(filter)}
-                  className={classNames(
-                    "rounded-lg px-2.5 py-1 text-[11px] font-bold transition",
-                    reviewFilter === filter ? "bg-white text-navy shadow-xs" : "text-slate hover:text-navy"
-                  )}
-                >
-                  {filter === "ALL" ? "Tất cả" : filter === "PENDING" ? "Chờ duyệt" : "Đã duyệt"}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-xl border border-navy/15 bg-offwhite p-1">
+                {(["ALL", "PENDING", "REVIEWED"] as const).map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    onClick={() => setReviewFilter(filter)}
+                    className={classNames(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-bold transition",
+                      reviewFilter === filter ? "bg-white text-navy shadow-xs" : "text-slate hover:text-navy"
+                    )}
+                  >
+                    {filter === "ALL" ? "Tất cả" : filter === "PENDING" ? "Chờ duyệt" : "Đã duyệt"}
+                  </button>
+                ))}
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() => void loadReviews()}
+                className="h-8 gap-1.5 border-navy/20 bg-white px-3 text-xs font-semibold text-navy"
+              >
+                <RefreshCw size={13} className={loadingReviews ? "animate-spin" : ""} />
+                Làm mới
+              </Button>
             </div>
           </div>
 
@@ -502,34 +445,47 @@ export function ExpertPage() {
 
       {activeTab === "bookings" && (
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
-          <div className="inline-flex shrink-0 self-start rounded-lg border border-navy/15 bg-offwhite p-0.5">
-            <button
-              type="button"
-              onClick={() => setBookingSubTab("setup")}
-              className={classNames(
-                "rounded-md px-3 py-1 text-[11px] font-bold transition cursor-pointer",
-                bookingSubTab === "setup"
-                  ? "bg-[#0F2B46] text-white shadow-sm"
-                  : "text-slate-600 hover:text-navy"
-              )}
-            >
-              Set up lịch trống
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBookingSubTab("inbox");
-                void loadBookings();
-              }}
-              className={classNames(
-                "rounded-md px-3 py-1 text-[11px] font-bold transition cursor-pointer",
-                bookingSubTab === "inbox"
-                  ? "bg-[#0F2B46] text-white shadow-sm"
-                  : "text-slate-600 hover:text-navy"
-              )}
-            >
-              Nhận lịch ({activeBookingsCount})
-            </button>
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg border border-navy/15 bg-offwhite p-0.5">
+              <button
+                type="button"
+                onClick={() => setBookingSubTab("setup")}
+                className={classNames(
+                  "rounded-md px-3 py-1 text-[11px] font-bold transition cursor-pointer",
+                  bookingSubTab === "setup"
+                    ? "bg-[#0F2B46] text-white shadow-sm"
+                    : "text-slate-600 hover:text-navy"
+                )}
+              >
+                Set up lịch trống
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingSubTab("inbox");
+                  void loadBookings();
+                }}
+                className={classNames(
+                  "rounded-md px-3 py-1 text-[11px] font-bold transition cursor-pointer",
+                  bookingSubTab === "inbox"
+                    ? "bg-[#0F2B46] text-white shadow-sm"
+                    : "text-slate-600 hover:text-navy"
+                )}
+              >
+                Nhận lịch ({activeBookingsCount})
+              </button>
+            </div>
+
+            {bookingSubTab === "inbox" && (
+              <Button
+                variant="secondary"
+                onClick={() => void loadBookings()}
+                className="h-8 gap-1.5 border-navy/20 bg-white px-3 text-xs font-semibold text-navy"
+              >
+                <RefreshCw size={13} className={loadingBookings ? "animate-spin" : ""} />
+                Làm mới
+              </Button>
+            )}
           </div>
 
           {bookingSubTab === "setup" && (
