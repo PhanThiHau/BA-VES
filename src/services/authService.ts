@@ -2,6 +2,7 @@ import { apiClient, clearStoredAuth, getStoredTokens, setStoredTokens } from "./
 
 export interface UserProfile {
   id: number;
+  userName?: string | null;
   email: string | null;
   fullName: string;
   avatarUrl: string | null;
@@ -21,13 +22,14 @@ export interface AuthResponse {
 }
 
 export interface RegisterPayload {
+  userName: string;
   email: string;
   password: string;
   fullName: string;
 }
 
 export interface LoginPayload {
-  email: string;
+  userName: string;
   password: string;
 }
 

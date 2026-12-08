@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
-import { normalizeMultilineText } from "../../../components/common/ReadableProse";
-import { scenarioAuthoringService } from "../../../services/scenarioAuthoringService";
+import {
+  scenarioAuthoringService,
+  type ScenarioReviewQueueItemDto,
+} from "../../../services/scenarioAuthoringService";
 import { AuthoringTab } from "../../instructor/components/AuthoringTab";
 import {
   type AgentKnowledgeItem,
   type ScenarioEventConfig,
   type ScenarioVersion,
   type StakeholderPersona,
-  eventTriggerFromApi,
-  knowledgeAccessTypeFromApi,
-  knowledgeCategoryFromApi,
   pickPreferredVersionsPerScenario,
   upsertScenarioByCode,
 } from "../../instructor/instructorData";
@@ -52,145 +51,64 @@ function resolveScenarioDomain(
  * Admin soạn kịch bản toàn hệ thống (reuse AuthoringTab của Instructor).
  * Sau Expert duyệt → publish vào Scenario Library (backend gắn IsFreeAccess).
  */
+function mapListItem(item: ScenarioReviewQueueItemDto): ScenarioVersion {
+  return {
+    id: `SCV-${item.versionId}`,
+    versionNumber: `v${item.versionNo}.0`,
+    scenarioId: item.code,
+    scenarioTitle: item.title,
+    domain: resolveScenarioDomain(item.industryName, item.code),
+    status: authoringStatus(item.status, item.status === "Published"),
+    reviewComment: item.reviewComment || undefined,
+    baselineProblem: item.businessContext || "",
+    groundTruth: item.businessProblem || "",
+    summary: item.summary || undefined,
+    businessContext: item.businessContext,
+    businessProblem: item.businessProblem,
+    businessObjectives: item.businessObjectives,
+    baRole: item.baRole,
+    assignment: item.assignment,
+    inScope: item.inScope || undefined,
+    outOfScope: item.outOfScope || undefined,
+    knownConstraints: item.knownConstraints || undefined,
+    stakeholdersCount: item.personaCount,
+    eventsCount: item.eventCount,
+    evidenceCount: item.knowledgeItemCount,
+    rubricCriteriaCount: 5,
+    updatedAt: item.submittedForReviewAt
+      ? new Date(item.submittedForReviewAt).toLocaleDateString("vi-VN")
+      : "Mới cập nhật",
+  };
+}
+
 export function AdminAuthoringTab() {
   const [scenarios, setScenarios] = useState<ScenarioVersion[]>([]);
   const [personas, setPersonas] = useState<StakeholderPersona[]>([]);
   const [knowledgeItems, setKnowledgeItems] = useState<AgentKnowledgeItem[]>([]);
   const [events, setEvents] = useState<ScenarioEventConfig[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [listLoading, setListLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadMine() {
       setLoadError(null);
+      setListLoading(true);
       try {
         const mine = await scenarioAuthoringService.listMyVersions();
         if (cancelled) return;
 
-        const loadedPersonas: StakeholderPersona[] = [];
-        const loadedKnowledge: AgentKnowledgeItem[] = [];
-        const loadedEvents: ScenarioEventConfig[] = [];
-
-        const preferredMine = pickPreferredVersionsPerScenario(mine);
-        const defResults = await Promise.allSettled(
-          preferredMine.map((item) => scenarioAuthoringService.getDefinition(item.versionId))
-        );
-
-        const mappedScenarios: ScenarioVersion[] = preferredMine.map((item, idx) => {
-          const defRes = defResults[idx];
-          const def = defRes?.status === "fulfilled" ? defRes.value : null;
-          const status = authoringStatus(item.status, item.status === "Published");
-
-          const personaCodeByName = new Map<string, string>();
-          if (def?.personas) {
-            for (const [index, ag] of def.personas.entries()) {
-              const pCode = `P${String(index + 1).padStart(2, "0")}`;
-              personaCodeByName.set(ag.name, pCode);
-              const concernsRaw = ag.businessConcerns || "";
-              const stanceMarker = "Lập trường xung đột:";
-              const stanceIdx = concernsRaw.indexOf(stanceMarker);
-              const hiddenInformation =
-                stanceIdx >= 0 ? concernsRaw.slice(0, stanceIdx).trim() : concernsRaw;
-              const conflictingStance =
-                stanceIdx >= 0
-                  ? concernsRaw.slice(stanceIdx + stanceMarker.length).trim()
-                  : "";
-              loadedPersonas.push({
-                id: `AG-${ag.id}`,
-                code: pCode,
-                scenarioId: item.code,
-                name: ag.name,
-                role: ag.stakeholderRole,
-                department: ag.department || "",
-                businessGoal: ag.goals || "",
-                authority: ag.responsibilities || "",
-                knowledgeBoundary: ag.painPoints || "",
-                hiddenInformation,
-                conflictingStance,
-                communicationStyle: ag.communicationStyle || "",
-                personality: ag.personality || "",
-                status: "Đã kiểm thử đạt",
-              });
-            }
-          }
-
-          if (def?.knowledgeItems) {
-            for (const ks of def.knowledgeItems) {
-              const personaAccess = (ks.accessList || []).map((a) => ({
-                personaCode: personaCodeByName.get(a.personaName) || a.personaName,
-                accessType: knowledgeAccessTypeFromApi(a.accessType),
-                isHidden: !!a.isHidden,
-              }));
-              loadedKnowledge.push({
-                id: `KS-${ks.id}`,
-                code: ks.code,
-                scenarioId: item.code,
-                title: ks.title,
-                category: knowledgeCategoryFromApi(ks.category),
-                content: normalizeMultilineText(ks.content),
-                confidentiality: personaAccess.some((a) => a.isHidden) ? "Tuyệt mật" : "Nội bộ",
-                knownByStakeholders: personaAccess.map((a) => a.personaCode),
-                personaAccess,
-              });
-            }
-          }
-
-          if (def?.events) {
-            for (const ev of def.events) {
-              const afterMatch = (ev.triggerConditionJson || "").match(
-                /"afterSprintNo"\s*:\s*(\d+)/
-              );
-              const afterSprintNo = afterMatch ? Number(afterMatch[1]) : undefined;
-              const triggerType = eventTriggerFromApi(ev.triggerType, ev.triggerConditionJson);
-              loadedEvents.push({
-                id: `EV-${ev.id}`,
-                scenarioId: item.code,
-                title: ev.title,
-                triggerType,
-                afterSprintNo,
-                triggerCondition:
-                  triggerType === "after_sprint_ends"
-                    ? `Sau khi kết thúc Sprint ${afterSprintNo || 1}`
-                    : triggerType === "message_count"
-                      ? "Theo số tin nhắn"
-                      : triggerType === "time_elapsed"
-                        ? "Theo thời gian đã trôi"
-                        : "Instructor/Admin kích hoạt thủ công",
-                description: normalizeMultilineText(ev.description),
-                impactedRequirements: [],
-                injectedFact: normalizeMultilineText(ev.eventContent),
-              });
-            }
-          }
-
-          return {
-            id: `SCV-${item.versionId}`,
-            versionNumber: `v${item.versionNo}.0`,
-            scenarioId: item.code,
-            scenarioTitle: item.title,
-            domain: resolveScenarioDomain(item.industryName, item.code),
-            status,
-            reviewComment: item.reviewComment || def?.reviewComment || undefined,
-            baselineProblem: def?.businessContext || item.businessContext || "",
-            groundTruth: def?.businessProblem || item.businessProblem || "",
-            stakeholdersCount: def?.personas?.length ?? item.personaCount,
-            eventsCount: def?.events?.length ?? item.eventCount,
-            evidenceCount: def?.knowledgeItems?.length ?? item.knowledgeItemCount,
-            rubricCriteriaCount: 5,
-            updatedAt: item.submittedForReviewAt
-              ? new Date(item.submittedForReviewAt).toLocaleDateString("vi-VN")
-              : "Mới cập nhật",
-          };
-        });
-
-        setScenarios(mappedScenarios);
-        setPersonas(loadedPersonas);
-        setKnowledgeItems(loadedKnowledge);
-        setEvents(loadedEvents);
+        // Chi tiết (persona, knowledge, event) tải khi mở từng kịch bản.
+        setScenarios(pickPreferredVersionsPerScenario(mine).map(mapListItem));
+        setPersonas([]);
+        setKnowledgeItems([]);
+        setEvents([]);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Không tải được kịch bản Admin.";
         setLoadError(message);
+      } finally {
+        if (!cancelled) setListLoading(false);
       }
     }
 
@@ -309,6 +227,7 @@ export function AdminAuthoringTab() {
         onReplaceScenarioAssets={handleReplaceScenarioAssets}
         onSubmitForReview={handleSubmitForReview}
         listMode="admin"
+        listLoading={listLoading}
       />
     </div>
   );

@@ -41,8 +41,6 @@ import {
 } from "../../../components/common/ReadableProse";
 import { classNames } from "../../../utils/format";
 import { catalogService, type ApplicationItem, type IndustryItem } from "../../../services/catalogService";
-import { useApp } from "../../../contexts/AppContext";
-import { isAdminRole } from "../../../utils/roles";
 import {
   difficultyFromApi,
   eventTriggerFromApi,
@@ -279,6 +277,8 @@ interface AuthoringTabProps {
   onSubmitForReview: (scenarioId: string) => void;
   /** Trang admin chỉ có một danh sách. Trang instructor tách kịch bản của tôi và thư viện hệ thống. */
   listMode?: "admin" | "instructor";
+  /** Danh sách chưa về — tránh hiện trạng thái trống trong lúc chờ. */
+  listLoading?: boolean;
 }
 
 const emptyBlueprint = (): BlueprintDraft => ({
@@ -322,9 +322,8 @@ export function AuthoringTab({
   onReplaceScenarioAssets,
   onSubmitForReview,
   listMode = "instructor",
+  listLoading = false,
 }: AuthoringTabProps) {
-  const { user } = useApp();
-  const isAdminAuthor = isAdminRole(user?.roles);
   /** Danh sách, tạo kịch bản mới, hoặc trang soạn version — không gắn form dưới danh sách. */
   const [workspaceSection, setWorkspaceSection] = useState<"list" | "create" | "editor">("list");
   const isCreatePage = workspaceSection === "create";
@@ -598,7 +597,8 @@ export function AuthoringTab({
   }, [scenarios, selectedScenarioId, isCreatingNew]);
 
   useEffect(() => {
-    if (isCreatingNew || !currentScenario || !activeDbId) return;
+    // Danh sách không cần full definition. Chỉ tải khi mở trang soạn.
+    if (!isEditorPage || isCreatingNew || !currentScenario || !activeDbId) return;
     if (skipNextDefinitionFetchRef.current) {
       skipNextDefinitionFetchRef.current = false;
       return;
@@ -642,7 +642,7 @@ export function AuthoringTab({
     return () => {
       cancelled = true;
     };
-  }, [isCreatingNew, currentScenario?.id, currentScenario?.scenarioId]);
+  }, [isEditorPage, isCreatingNew, currentScenario?.id, currentScenario?.scenarioId]);
 
   const applyDefinitionToUi = (def: ScenarioDefinitionDto) => {
     const resolvedSprints = sprintsFromDefinition(def.sprints).map((s) => ({
@@ -832,8 +832,7 @@ export function AuthoringTab({
       outOfScope: blueprint.outOfScope.trim() || undefined,
       knownConstraints: blueprint.knownConstraints.trim() || undefined,
       difficulty: blueprint.difficulty,
-      // Theo role: Admin → library toàn hệ thống; Instructor → chỉ list của họ.
-      isFreeAccess: isAdminAuthor,
+      isFreeAccess: Number(blueprint.difficulty) === 0 && blueprint.isFreeAccess,
       personas: personaPayload,
       knowledgeItems: knowledgePayload,
       businessRules: businessRules.map((r) => ({
@@ -936,7 +935,7 @@ export function AuthoringTab({
           outOfScope: blueprint.outOfScope.trim() || undefined,
           knownConstraints: blueprint.knownConstraints.trim() || undefined,
           difficulty: blueprint.difficulty,
-          isFreeAccess: isAdminAuthor,
+          isFreeAccess: Number(blueprint.difficulty) === 0 && blueprint.isFreeAccess,
           personas: [],
           knowledgeItems: [],
           businessRules: businessRules,
@@ -1624,9 +1623,14 @@ export function AuthoringTab({
         <div className="reveal-up reveal-delay-1 space-y-5">
           <section className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wide text-navy">
-              {listMode === "admin" ? "Kịch bản" : "Kịch bản của tôi"} ({myScenarios.length})
+              {listMode === "admin" ? "Kịch bản" : "Kịch bản của tôi"} (
+              {listLoading ? "…" : myScenarios.length})
             </h3>
-            {myScenarios.length === 0 ? (
+            {listLoading && myScenarios.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate/25 bg-white px-3 py-4 text-xs text-slate">
+                Đang tải danh sách kịch bản...
+              </p>
+            ) : myScenarios.length === 0 ? (
               <p className="rounded-xl border border-dashed border-slate/25 bg-white px-3 py-4 text-xs text-slate">
                 Chưa có kịch bản tự soạn. Bấm “Tạo kịch bản mới” để bắt đầu.
               </p>
@@ -1691,7 +1695,7 @@ export function AuthoringTab({
             </h3>
             {libraryScenarios.length === 0 ? (
               <p className="rounded-xl border border-dashed border-slate/25 bg-white px-3 py-4 text-xs text-slate">
-                Chưa có kịch bản thư viện (IsFreeAccess) để tham khảo / giao bài.
+                Chưa có kịch bản đã ban hành để tham khảo / giao bài.
               </p>
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -2000,10 +2004,11 @@ export function AuthoringTab({
                     className={`${fieldClass} mt-1 font-normal`}
                     value={blueprint.difficulty}
                     onChange={(e) => {
+                      const difficulty = Number(e.target.value);
                       updateBlueprint({
                         ...blueprint,
-                        difficulty: Number(e.target.value),
-                        isFreeAccess: isAdminAuthor,
+                        difficulty,
+                        isFreeAccess: difficulty === 0 ? blueprint.isFreeAccess : false,
                       });
                     }}
                   >
@@ -2011,6 +2016,22 @@ export function AuthoringTab({
                     <option value={1}>Intermediate</option>
                     <option value={2}>Advanced</option>
                   </select>
+                  {Number(blueprint.difficulty) === 0 && (
+                    <label className="mt-2 flex items-start gap-2 text-[11px] font-medium text-slate">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5"
+                        disabled={readOnly}
+                        checked={blueprint.isFreeAccess}
+                        onChange={(e) =>
+                          updateBlueprint({ ...blueprint, isFreeAccess: e.target.checked })
+                        }
+                      />
+                      <span>
+                        Cho học viên học miễn phí. Chỉ Beginner, tối đa 2 kịch bản trong toàn hệ thống.
+                      </span>
+                    </label>
+                  )}
                 </label>
               </div>
               <label className="block text-xs font-bold text-navy">

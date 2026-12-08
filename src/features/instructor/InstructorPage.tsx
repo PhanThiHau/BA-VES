@@ -166,7 +166,7 @@ export function InstructorPage() {
           setAssignments(mappedAssignments);
         }
 
-        // Của tôi (mọi trạng thái) + Thư viện hệ thống (published IsFreeAccess).
+        // Của tôi (mọi trạng thái) + thư viện hệ thống (mọi kịch bản đã ban hành).
         const mine =
           mineVersionsRes.status === "fulfilled" && mineVersionsRes.value
             ? mineVersionsRes.value
@@ -302,7 +302,6 @@ export function InstructorPage() {
         const libraryScenarios: ScenarioVersion[] = libraryRaw
           .filter(
             (s) =>
-              s.isFreeAccess &&
               s.hasPublishedVersion &&
               s.publishedVersionId &&
               !mineCodes.has(s.code.toUpperCase())
@@ -317,7 +316,7 @@ export function InstructorPage() {
             baselineProblem: s.description || "",
             groundTruth: "",
             isSystemLibrary: true,
-            isFreeAccess: true,
+            isFreeAccess: Boolean(s.isFreeAccess),
             stakeholdersCount: 0,
             eventsCount: 0,
             evidenceCount: 0,

@@ -543,7 +543,14 @@ export function SettingsModal() {
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate">Email đăng nhập</label>
+                          <label className="mb-1 block text-xs font-bold text-slate">Tên tài khoản</label>
+                          <input
+                            type="text"
+                            disabled
+                            value={user?.userName || "—"}
+                            className="mb-3 h-9 w-full cursor-not-allowed rounded-xl border border-slate/20 bg-offwhite px-3 text-xs font-semibold text-slate"
+                          />
+                          <label className="mb-1 block text-xs font-bold text-slate">Email</label>
                           <input
                             type="email"
                             disabled
@@ -561,7 +568,8 @@ export function SettingsModal() {
                     ) : (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <ProfileField label="Họ và tên" value={user?.fullName || "—"} />
-                        <ProfileField label="Email đăng nhập" value={user?.email || "—"} />
+                        <ProfileField label="Tên tài khoản" value={user?.userName || "—"} />
+                        <ProfileField label="Email" value={user?.email || "—"} />
                         <ProfileField label="Số điện thoại" value={user?.phoneNumber || "Chưa cập nhật"} />
                         <ProfileField label="Vai trò" value={roleLabels.join(", ") || "—"} />
                         <ProfileField

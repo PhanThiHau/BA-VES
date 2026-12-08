@@ -118,6 +118,7 @@ export function AdminPage() {
   const [userFormTarget, setUserFormTarget] = useState<UserProfile | null>(null);
   const [userForm, setUserForm] = useState({
     fullName: "",
+    userName: "",
     email: "",
     password: "",
     roles: ["LEARNER"] as string[],
@@ -253,7 +254,7 @@ export function AdminPage() {
   const openCreateUser = () => {
     setUserFormMode("create");
     setUserFormTarget(null);
-    setUserForm({ fullName: "", email: "", password: "", roles: ["LEARNER"] });
+    setUserForm({ fullName: "", userName: "", email: "", password: "", roles: ["LEARNER"] });
   };
 
   const openEditUser = (user: UserProfile) => {
@@ -261,6 +262,7 @@ export function AdminPage() {
     setUserFormTarget(user);
     setUserForm({
       fullName: user.fullName || "",
+      userName: user.userName || "",
       email: user.email || "",
       password: "",
       roles: mapRolesForUi(user.roles),
@@ -270,12 +272,26 @@ export function AdminPage() {
   const closeUserForm = () => {
     setUserFormMode(null);
     setUserFormTarget(null);
-    setUserForm({ fullName: "", email: "", password: "", roles: ["LEARNER"] });
+    setUserForm({ fullName: "", userName: "", email: "", password: "", roles: ["LEARNER"] });
   };
 
   const handleSaveUserForm = async () => {
-    if (!userForm.fullName.trim() || !userForm.email.trim()) {
-      showToast("Cần nhập họ tên và email.", "error");
+    const accountName = userForm.userName.trim();
+    const accountUnchanged =
+      userFormMode === "edit" &&
+      accountName.toLowerCase() === (userFormTarget?.userName || "").trim().toLowerCase();
+    if (!userForm.fullName.trim() || !userForm.email.trim() || !accountName) {
+      showToast("Cần nhập họ tên, tên tài khoản và email.", "error");
+      return;
+    }
+    if (
+      !accountUnchanged &&
+      !/^[A-Za-z][A-Za-z0-9._-]{2,31}$/.test(accountName)
+    ) {
+      showToast(
+        "Tên tài khoản phải từ 3 đến 32 ký tự, bắt đầu bằng chữ cái và chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.",
+        "error"
+      );
       return;
     }
     if (userForm.roles.length === 0) {
@@ -296,6 +312,7 @@ export function AdminPage() {
       const apiRoles = mapRolesForApi(userForm.roles);
       if (userFormMode === "create") {
         const created = await userService.createUser({
+          userName: accountName,
           email: userForm.email.trim(),
           fullName: userForm.fullName.trim(),
           password: userForm.password,
@@ -304,6 +321,7 @@ export function AdminPage() {
         showToast(`Đã tạo ${created.fullName}.`);
       } else if (userFormMode === "edit" && userFormTarget) {
         const updated = await userService.updateUser(userFormTarget.id, {
+          userName: accountName,
           email: userForm.email.trim(),
           fullName: userForm.fullName.trim(),
           newPassword: userForm.password.trim() || null,
@@ -510,7 +528,10 @@ export function AdminPage() {
                                 {u.fullName?.slice(0, 1) || "U"}
                               </span>
                             )}
-                            <span className="block font-bold text-navy">{u.fullName}</span>
+                            <span>
+                              <span className="block font-bold text-navy">{u.fullName}</span>
+                              <span className="block text-[11px] font-medium text-slate">{u.userName || "—"}</span>
+                            </span>
                           </div>
                         </td>
                         <td className="px-4 py-3.5 font-medium text-slate">{u.email || "—"}</td>
@@ -663,6 +684,20 @@ export function AdminPage() {
                   placeholder="Nguyễn Văn A"
                 />
               </label>
+              <label className="block text-xs font-bold text-navy">
+                Tên tài khoản *
+                <input
+                  required
+                  value={userForm.userName}
+                  onChange={(e) => setUserForm({ ...userForm, userName: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-slate/20 px-3 py-2 text-xs font-normal outline-none focus:border-navy/40"
+                  placeholder="gv.nguyen"
+                  autoComplete="off"
+                />
+              </label>
+              <p className="-mt-1 text-[11px] leading-4 text-slate">
+                Dùng tên này để đăng nhập. Giảng viên và chuyên gia nhận tài khoản do quản trị viên cấp.
+              </p>
               <label className="block text-xs font-bold text-navy">
                 Email *
                 <input

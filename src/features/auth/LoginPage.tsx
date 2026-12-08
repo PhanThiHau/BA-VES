@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, Mail, Monitor, ShieldCheck } from "lucide-react";
+import { ArrowRight, Download, Eye, EyeOff, LockKeyhole, Monitor, ShieldCheck, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { isRunningInElectron } from "../../constants/desktopRelease";
 import { hashQueryParam } from "../../constants/routes";
@@ -42,11 +42,11 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
   const [selectedWebRole, setSelectedWebRole] = useState<WebPortalRoleKey | null>(() =>
     readInitialWebRole()
   );
-  const [email, setEmail] = useState("");
+  const [accountName, setAccountName] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ accountName?: string; password?: string }>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [desktopRequiredNotice, setDesktopRequiredNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -56,8 +56,8 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
     setApiError(null);
     setDesktopRequiredNotice(false);
     const nextErrors: typeof errors = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      nextErrors.email = "Vui lòng nhập địa chỉ email hợp lệ.";
+    if (accountName.trim().length < 3) {
+      nextErrors.accountName = "Vui lòng nhập tên tài khoản.";
     }
     if (password.length < 6) {
       nextErrors.password = "Mật khẩu phải chứa ít nhất 6 ký tự.";
@@ -68,7 +68,7 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
     setSubmitting(true);
     try {
       const res = await authService.login({
-        email: email.trim(),
+        userName: accountName.trim(),
         password,
       });
 
@@ -92,7 +92,7 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
       if (appRole === "learner") setSelectedDomainId("all");
       navigate(homeRouteForRoles(res.user.roles));
     } catch (err: any) {
-      setApiError(err.message || "Email hoặc mật khẩu không chính xác.");
+      setApiError(err.message || "Tên tài khoản hoặc mật khẩu không đúng.");
     } finally {
       setSubmitting(false);
     }
@@ -160,34 +160,38 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
       )}
 
       <form onSubmit={submit} className="mt-4 space-y-3.5" noValidate>
-        {/* Email Field */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
-            Email
+            Tên tài khoản
           </label>
           <div
             className={classNames(
               "group mt-1 flex min-h-11 items-center gap-2.5 rounded-xl border bg-white px-3 transition-all duration-200",
-              errors.email
+              errors.accountName
                 ? "border-rose-400 ring-2 ring-rose-100"
                 : "border-slate/20 hover:border-slate/40 focus-within:border-brass focus-within:ring-2 focus-within:ring-brass/20"
             )}
           >
-            <Mail size={16} className="shrink-0 text-slate group-focus-within:text-navy" />
+            <UserRound size={16} className="shrink-0 text-slate group-focus-within:text-navy" />
             <input
-              value={email}
+              value={accountName}
               onChange={(event) => {
-                setEmail(event.target.value);
-                setErrors((current) => ({ ...current, email: undefined }));
+                setAccountName(event.target.value);
+                setErrors((current) => ({ ...current, accountName: undefined }));
               }}
               className="w-full bg-transparent text-sm text-navy outline-none placeholder:text-slate/40"
-              placeholder="user@example.com"
-              autoComplete="email"
+              placeholder={inElectron ? "sv.nguyen" : "gv.nguyen"}
+              autoComplete="username"
             />
           </div>
-          {errors.email && (
-            <span className="mt-1 block text-xs text-rose-600">{errors.email}</span>
+          {errors.accountName && (
+            <span className="mt-1 block text-xs text-rose-600">{errors.accountName}</span>
           )}
+          <p className="mt-1 text-[11px] text-slate">
+            {inElectron
+              ? "Dùng tên tài khoản đã đăng ký, hoặc đăng nhập bằng Gmail bên dưới."
+              : "Dùng tên tài khoản do quản trị viên cấp."}
+          </p>
         </div>
 
         {/* Password Field */}
@@ -268,13 +272,15 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
         </button>
       </form>
 
-      <GoogleSignInButton
-        navigate={navigate}
-        onError={(message, desktopRequired) => {
-          setDesktopRequiredNotice(Boolean(desktopRequired));
-          setApiError(message);
-        }}
-      />
+      {inElectron && (
+        <GoogleSignInButton
+          navigate={navigate}
+          onError={(message, desktopRequired) => {
+            setDesktopRequiredNotice(Boolean(desktopRequired));
+            setApiError(message);
+          }}
+        />
+      )}
 
       {/* Footer: Desktop cho phép Sinh viên tự đăng ký; Web chỉ dành cho tài khoản do Admin cấp */}
       {inElectron ? (

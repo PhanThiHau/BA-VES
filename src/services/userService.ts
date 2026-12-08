@@ -32,6 +32,7 @@ export interface UpdateUserStatusPayload {
 }
 
 export interface CreateAdminUserPayload {
+  userName: string;
   email: string;
   fullName: string;
   password: string;
@@ -39,6 +40,7 @@ export interface CreateAdminUserPayload {
 }
 
 export interface UpdateAdminUserPayload {
+  userName: string;
   email: string;
   fullName: string;
   newPassword?: string | null;

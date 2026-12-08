@@ -7,11 +7,14 @@ import type { RouteKey } from "../../types/models";
 import { classNames } from "../../utils/format";
 import { AuthLayout } from "./AuthLayout";
 
-type RegisterErrors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
+type RegisterErrors = Partial<Record<"name" | "userName" | "email" | "password" | "confirm" | "terms", string>>;
+
+const ACCOUNT_NAME = /^[A-Za-z][A-Za-z0-9._-]{2,31}$/;
 
 export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const inElectron = isRunningInElectron();
   const [name, setName] = useState("");
+  const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -45,6 +48,11 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
       next.name = "Vui lòng nhập họ và tên của bạn.";
     }
 
+    if (!ACCOUNT_NAME.test(userName.trim())) {
+      next.userName =
+        "Tên tài khoản phải từ 3 đến 32 ký tự, bắt đầu bằng chữ cái và chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
+    }
+
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       next.email = "Vui lòng nhập địa chỉ email hợp lệ.";
     }
@@ -73,6 +81,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
     try {
       const res = await authService.register({
         fullName: name.trim(),
+        userName: userName.trim(),
         email: email.trim(),
         password,
       });
@@ -150,7 +159,7 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
             Đăng ký thành công!
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate">
-            Chào mừng <strong className="text-navy">{name}</strong>. Tài khoản Sinh viên / Học viên của bạn đã sẵn sàng trên ứng dụng BA-VES Desktop.
+            Chào mừng <strong className="text-navy">{name}</strong>. Bạn có thể đăng nhập bằng tên tài khoản <strong className="text-navy">{userName.trim()}</strong> hoặc bằng Gmail.
           </p>
 
           <button
@@ -227,6 +236,26 @@ export function RegisterPage({ navigate }: { navigate: (route: RouteKey) => void
             />
           </div>
           {errors.name && <span className="mt-1 block text-xs text-rose-600">{errors.name}</span>}
+        </div>
+
+        <div>
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-navy">
+            Tên tài khoản
+          </label>
+          <div className={inputFrame(errors.userName)}>
+            <UserRound size={16} className="shrink-0 text-slate group-focus-within:text-navy" />
+            <input
+              value={userName}
+              onChange={(e) => {
+                setUserName(e.target.value);
+                setErrors((c) => ({ ...c, userName: undefined }));
+              }}
+              className="w-full bg-transparent text-sm text-navy outline-none placeholder:text-slate/40"
+              placeholder="sv.nguyen"
+              autoComplete="username"
+            />
+          </div>
+          {errors.userName && <span className="mt-1 block text-xs text-rose-600">{errors.userName}</span>}
         </div>
 
         {/* Email */}
