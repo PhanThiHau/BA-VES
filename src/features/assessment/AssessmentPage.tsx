@@ -18,7 +18,7 @@ import {
 import { artifactService } from "../../services/artifactService";
 import { simulationService, type SprintBoardDto } from "../../services/simulationService";
 import { getAiGradeReadiness } from "../../utils/aiGradeReadiness";
-import { resolveBabokAreaMeta, sortBabokAreas } from "./babokCatalog";
+import { resolveBabokAreaMeta, resolveCriterionKnowledgeArea, sortBabokAreas } from "./babokCatalog";
 import { BabokRadarChart } from "./BabokRadarChart";
 import { escapePrintHtml, printStructuredReport } from "./printReportHtml";
 
@@ -454,12 +454,10 @@ export function AssessmentPage({
 
         const computedAreas: KnowledgeAreaScore[] = Array.from(areaMap.values()).map((area) => {
           const meta = resolveBabokAreaMeta(area.code, area.name);
-          const expertMatches = expertScores.filter(
-            (c) => (c.knowledgeAreaCode || "").toUpperCase() === area.code.toUpperCase()
-          );
-          const aiMatches = aiScores.filter(
-            (c) => (c.knowledgeAreaCode || "").toUpperCase() === area.code.toUpperCase()
-          );
+          const areaOf = (c: { criterionCode?: string | null; knowledgeAreaCode?: string | null }) =>
+            resolveCriterionKnowledgeArea(c.criterionCode, c.knowledgeAreaCode);
+          const expertMatches = expertScores.filter((c) => areaOf(c) === area.code.toUpperCase());
+          const aiMatches = aiScores.filter((c) => areaOf(c) === area.code.toUpperCase());
           const matches = expertMatches.length > 0 ? expertMatches : aiMatches;
 
           if (matches.length === 0) {

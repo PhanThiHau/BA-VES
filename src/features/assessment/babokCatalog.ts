@@ -60,6 +60,29 @@ export const BABOK_KNOWLEDGE_AREAS: Record<string, BabokKnowledgeAreaMeta> = {
   },
 };
 
+/** Tiêu chí rubric chuẩn → vùng tri thức. Dùng khi BabokTask vẫn đang trỏ hết về RADD. */
+export const CRITERION_KNOWLEDGE_AREA: Record<string, string> = {
+  COMPLETENESS: "RADD",
+  USERSTORIES: "RADD",
+  FEASIBILITY: "SA",
+  CHECKLIST: "SA",
+  TRACEABILITY: "RLCM",
+  CLARITY: "EC",
+  ELICITATION: "EC",
+  PLANNING: "BAPM",
+  STAKEHOLDER: "BAPM",
+  VALUE: "SE",
+};
+
+export function resolveCriterionKnowledgeArea(
+  criterionCode?: string | null,
+  knowledgeAreaCode?: string | null
+): string {
+  const mapped = CRITERION_KNOWLEDGE_AREA[(criterionCode || "").trim().toUpperCase()];
+  if (mapped) return mapped;
+  return (knowledgeAreaCode || "").trim().toUpperCase();
+}
+
 export function resolveBabokAreaMeta(code: string, fallbackName?: string): BabokKnowledgeAreaMeta {
   const key = code.trim().toUpperCase();
   const known = BABOK_KNOWLEDGE_AREAS[key];
