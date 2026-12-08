@@ -6,6 +6,7 @@ import type { RouteKey } from "../../types/models";
 import { classNames } from "../../utils/format";
 import { homeRouteForRoles, resolveAppRole } from "../../utils/roles";
 import { AuthLayout } from "./AuthLayout";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void }) {
   const { setRole, setSelectedDomainId, setUser } = useApp();
@@ -176,6 +177,11 @@ export function LoginPage({ navigate }: { navigate: (route: RouteKey) => void })
           )}
         </button>
       </form>
+
+      <GoogleSignInButton
+        navigate={navigate}
+        onError={(message) => setApiError(message)}
+      />
 
       {/* Switch to Register */}
       <div className="mt-5 text-center text-xs text-slate">
